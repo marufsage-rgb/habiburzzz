@@ -106,3 +106,22 @@ export interface CourtSpokenPhrase {
   englishMeaning: string;
   importanceTipAr: string;
 }
+
+export interface CustomCaseNote {
+  id: string;
+  title: string;
+  category: 'mol' | 'court' | 'evidence' | 'sanad';
+  content: string;
+  createdAt: string;
+}
+
+export interface CaseBackupData {
+  version: string;
+  exportedAt: string;
+  lang: Language;
+  currentTab: string;
+  molNoAmountsMode: boolean;
+  checkedChecklistIds: Record<string, boolean>;
+  customNotes: CustomCaseNote[];
+  caseMetadata: CaseMetadata;
+}

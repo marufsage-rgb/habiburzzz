@@ -68,7 +68,7 @@ export const FinancialReconciliationSheet: React.FC<FinancialReconciliationSheet
               <span>كشف محاولة الاستيلاء على مكافأة نهاية الخدمة (مقارنة الأجر الفعلي بالعقد الصوري)</span>
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
-              لماذا ادعت الشركة أن الراتب 60 বা 80 ريالاً؟ الفارق المالي الضخم يوضح الدافع الحقيقي للتحايل:
+              لماذا ادعت الشركة أن الراتب 60 أو 80 ريالاً؟ الفارق المالي الضخم يوضح الدافع الحقيقي للتحايل:
             </p>
           </div>
           <span className="text-xs font-mono text-stone-500 bg-stone-100 px-2.5 py-1 rounded">
@@ -183,7 +183,7 @@ export const FinancialReconciliationSheet: React.FC<FinancialReconciliationSheet
       <div className="bg-amber-50/60 border border-amber-300 rounded-xl p-5 space-y-3 font-sans text-xs">
         <h4 className="font-bold text-amber-950 text-sm flex items-center gap-2 font-arabic-heading">
           <AlertCircle className="w-4 h-4 text-amber-700" />
-          <span>التفنيد المحاسبي لفرية العجز المالي المزعوم (2,200 বা 3,000 ريال):</span>
+          <span>التفنيد المحاسبي لفرية العجز المالي المزعوم (2,200 أو 3,000 ريال):</span>
         </h4>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-stone-800 leading-relaxed">
           <div className="p-3 bg-white rounded-lg border border-amber-200 space-y-1.5">

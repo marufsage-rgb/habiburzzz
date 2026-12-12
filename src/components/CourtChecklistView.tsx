@@ -7,33 +7,18 @@ import { Language } from '../types/legal';
 interface CourtChecklistViewProps {
   lang: Language;
   onOpenPrintDossier: () => void;
+  checkedItems: Record<string, boolean>;
+  onToggleCheck: (id: string) => void;
 }
 
 export const CourtChecklistView: React.FC<CourtChecklistViewProps> = ({
   lang,
-  onOpenPrintDossier
+  onOpenPrintDossier,
+  checkedItems,
+  onToggleCheck
 }) => {
-  const [checkedItems, setCheckedItems] = useState<Record<string, boolean>>({
-    'check-1-civil-id': true,
-    'check-2-passport-note': true,
-    'check-3-mol-slip': true,
-    'check-4-court-summons': true,
-    'check-5-arabic-dossier': true,
-    'check-6-bank-muscat': true,
-    'check-7-deductions-loan': true,
-    'check-8-deposit-slips': true,
-    'check-9-software-ledgers': true,
-    'check-10-branch-sales': true,
-    'check-11-customer-sheets': true,
-    'check-12-designation-mismatch': true,
-    'check-13-password-tampering': true,
-    'check-14-ooredoo-notice': true,
-    'check-15-medical-cert': true,
-    'check-16-protest-letters': true,
-  });
-
   const toggleCheck = (id: string) => {
-    setCheckedItems(prev => ({ ...prev, [id]: !prev[id] }));
+    onToggleCheck(id);
   };
 
   const sections = [

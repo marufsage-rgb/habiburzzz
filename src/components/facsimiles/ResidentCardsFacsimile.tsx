@@ -190,7 +190,7 @@ export const ResidentCardsFacsimile: React.FC = () => {
           </div>
           <div className="p-2 bg-white rounded border border-stone-200">
             <strong className="text-rose-700 block mb-1">2. حرمان العامل من حقوقه:</strong>
-            تسجيل مسمى مهني متدنٍ أدى لحرمان العامل من راتب المهنة الحقيقي ومن مكافأة نهاية الخدمة العادلة، وسهل تهديده بالترحيل القسري وتنزيل الراتب إلى 70 বা 80 ريالاً.
+            تسجيل مسمى مهني متدنٍ أدى لحرمان العامل من راتب المهنة الحقيقي ومن مكافأة نهاية الخدمة العادلة، وسهل تهديده بالترحيل القسري وتنزيل الراتب إلى 70 أو 80 ريالاً.
           </div>
           <div className="p-2 bg-white rounded border border-stone-200">
             <strong className="text-emerald-700 block mb-1">3. احتساب الراتب الفعلي:</strong>

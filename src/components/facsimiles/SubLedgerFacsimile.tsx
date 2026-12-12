@@ -132,7 +132,7 @@ export const SubLedgerFacsimile: React.FC = () => {
               <td className="p-2.5 border-r border-stone-800 text-emerald-300 font-bold">06-07-2024</td>
               <td className="p-2.5 border-r border-stone-800 text-emerald-400">Final Stmt</td>
               <td className="p-2.5 border-r border-stone-800 text-emerald-200 font-bold">
-                الرصيد الختامي بعد التسويات: রصيد دائن لصالح العامل حبيب الرحمن
+                الرصيد الختامي بعد التسويات: رصيد دائن لصالح العامل حبيب الرحمن
               </td>
               <td className="p-2.5 border-r border-stone-800 text-right text-stone-500">—</td>
               <td className="p-2.5 border-r border-stone-800 text-right text-emerald-400 font-bold">21.800</td>
@@ -150,7 +150,7 @@ export const SubLedgerFacsimile: React.FC = () => {
           <ShieldAlert className="w-5 h-5 shrink-0 mt-0.5 text-rose-400" />
           <div className="text-xs space-y-1">
             <p className="font-bold text-rose-200">
-              تفنيد العجز المالي المزعوم (2,200 বা 3,000 ريال) أمام محكمة العمل:
+              تفنيد العجز المالي المزعوم (2,200 أو 3,000 ريال) أمام محكمة العمل:
             </p>
             <p className="text-stone-300 leading-relaxed">
               تثبت بيانات هذا الكشف المحاسبي المأخوذ من كمبيوتر الشركة قيام الإدارة بالتحايل وإقحام ديون وسلفيات عمال آخرين (مثل العامل شاه جهان والعامل حافظ بإجمالي 650 ريالاً)، فضلاً عن استقطاع 600 ريال مصاريف حجر صحي وتذاكر بالمخالفة للمادة (56) من قانون العمل.
