@@ -4,22 +4,43 @@ import {
   FileText, CheckCircle2, AlertTriangle, ExternalLink, Eye, Download, Printer
 } from 'lucide-react';
 import { EVIDENCE_DOCUMENTS } from '../data/legalCaseData';
-import { EvidenceDocument, Language } from '../types/legal';
+import {
+  ChainOfCustodyEntry,
+  EvidenceDocument,
+  Language,
+  VeritasEvidenceItem,
+} from '../types/legal';
 import { SubLedgerFacsimile } from './facsimiles/SubLedgerFacsimile';
 import { DesertionFacsimile } from './facsimiles/DesertionFacsimile';
 import { ResidentCardsFacsimile } from './facsimiles/ResidentCardsFacsimile';
 import { OoredooNoticeFacsimile } from './facsimiles/OoredooNoticeFacsimile';
 import { BankMuscatWpsFacsimile } from './facsimiles/BankMuscatWpsFacsimile';
 import { DriveEvidenceTablet } from './DriveEvidenceTablet';
+import { GoogleDriveEvidencePanel } from './GoogleDriveEvidencePanel';
 
 interface EvidencePhotosVaultProps {
   lang: Language;
   onOpenPrintDossier: () => void;
+  veritasEvidence?: VeritasEvidenceItem[];
+  custodyLog?: ChainOfCustodyEntry[];
+  onRecordEvidenceFile?: (payload: {
+    evidenceId: string;
+    fileName: string;
+    sha256: string;
+    source: string;
+    driveFolder: string;
+    driveFileId?: string;
+    driveFileUrl?: string;
+    notes?: string;
+  }) => void;
 }
 
 export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
   lang,
-  onOpenPrintDossier
+  onOpenPrintDossier,
+  veritasEvidence = [],
+  custodyLog = [],
+  onRecordEvidenceFile,
 }) => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -122,6 +143,16 @@ export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
 
       {/* Drive Evidence Tablet Infographic (from court_evidence_drive_archive) */}
       <DriveEvidenceTablet lang={lang} />
+
+      {/* Live Google Drive Sign-In, 14-Folder Sync & SHA-256 Upload Panel */}
+      {onRecordEvidenceFile && veritasEvidence.length > 0 && (
+        <GoogleDriveEvidencePanel
+          lang={lang}
+          evidenceItems={veritasEvidence}
+          custodyLog={custodyLog}
+          onRecordEvidenceFile={onRecordEvidenceFile}
+        />
+      )}
 
       {/* Main Two-Column Layout: Left List / Selector, Right Detailed Viewer */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

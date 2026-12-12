@@ -6,6 +6,7 @@ import {
   PhoneCall,
   Download,
   HardDrive,
+  Compass,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LegalMemorandumPage } from './components/LegalMemorandumPage';
@@ -19,9 +20,19 @@ import { CourtChecklistView } from './components/CourtChecklistView';
 import { SanadGrievanceModal } from './components/SanadGrievanceModal';
 import { BackupRestoreModal } from './components/BackupRestoreModal';
 import { MasterPromptView } from './components/MasterPromptView';
+import { BanglaResearchBenefitsHub } from './components/BanglaResearchBenefitsHub';
+import { MainWorkingExplainer } from './components/MainWorkingExplainer';
 import { CASE_METADATA, FINANCIAL_CLAIMS } from './data/legalCaseData';
 import { COURT_CHECKLIST_ITEMS } from './data/grievanceData';
-import { CaseBackupData, CustomCaseNote, Language } from './types/legal';
+import { DEFAULT_VERITAS_EVIDENCE } from './data/veritasEvidenceData';
+import {
+  CaseBackupData,
+  ChainOfCustodyEntry,
+  CustomCaseNote,
+  EvidenceStatus,
+  Language,
+  VeritasEvidenceItem,
+} from './types/legal';
 import { generateFullWebHtml } from './utils/fullHtmlExporter';
 
 import courtDossierImg from './assets/images/oman_court_dossier_seal_1791183072126.jpg';
@@ -93,6 +104,30 @@ export default function App() {
     return [];
   });
 
+  const [veritasEvidence, setVeritasEvidence] = useState<VeritasEvidenceItem[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && Array.isArray(JSON.parse(saved).veritasEvidence)) {
+        return JSON.parse(saved).veritasEvidence;
+      }
+    } catch {
+      // ignore
+    }
+    return DEFAULT_VERITAS_EVIDENCE;
+  });
+
+  const [custodyLog, setCustodyLog] = useState<ChainOfCustodyEntry[]>(() => {
+    try {
+      const saved = localStorage.getItem(STORAGE_KEY);
+      if (saved && Array.isArray(JSON.parse(saved).custodyLog)) {
+        return JSON.parse(saved).custodyLog;
+      }
+    } catch {
+      // ignore
+    }
+    return [];
+  });
+
   const [showPdfPreview, setShowPdfPreview] = useState<boolean>(false);
   const [showSanadModal, setShowSanadModal] = useState<boolean>(false);
   const [showBackupModal, setShowBackupModal] = useState<boolean>(false);
@@ -108,12 +143,22 @@ export default function App() {
           molNoAmountsMode,
           checkedChecklistIds,
           customNotes,
+          veritasEvidence,
+          custodyLog,
         })
       );
     } catch {
       // ignore storage quota errors
     }
-  }, [currentTab, lang, molNoAmountsMode, checkedChecklistIds, customNotes]);
+  }, [
+    currentTab,
+    lang,
+    molNoAmountsMode,
+    checkedChecklistIds,
+    customNotes,
+    veritasEvidence,
+    custodyLog,
+  ]);
 
   const totalDues = FINANCIAL_CLAIMS.reduce((acc, curr) => acc + curr.amountOMR, 0);
 
@@ -123,6 +168,58 @@ export default function App() {
 
   const handleToggleChecklistItem = (id: string) => {
     setCheckedChecklistIds((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const handleUpdateEvidenceStatus = (id: string, status: EvidenceStatus) => {
+    setVeritasEvidence((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status } : item))
+    );
+  };
+
+  const handleRecordEvidenceFile = (payload: {
+    evidenceId: string;
+    fileName: string;
+    sha256: string;
+    source: string;
+    driveFolder: string;
+    driveFileId?: string;
+    driveFileUrl?: string;
+    notes?: string;
+  }) => {
+    const timestamp = new Date().toISOString();
+    // Never auto-mark VERIFIED; advance UNVERIFIED -> EXTRACTED when original file is attached
+    setVeritasEvidence((prev) =>
+      prev.map((item) => {
+        if (item.id !== payload.evidenceId) return item;
+        const nextStatus: EvidenceStatus =
+          item.status === 'UNVERIFIED' ? 'EXTRACTED' : item.status;
+        return {
+          ...item,
+          status: nextStatus,
+          source: payload.source,
+          sha256: payload.sha256,
+          fileName: payload.fileName,
+          driveFileId: payload.driveFileId || item.driveFileId,
+          driveFileUrl: payload.driveFileUrl || item.driveFileUrl,
+          receivedAt: timestamp,
+          note: payload.notes || item.note,
+        };
+      })
+    );
+    const entry: ChainOfCustodyEntry = {
+      id: `custody-${Date.now()}`,
+      evidenceId: payload.evidenceId,
+      fileName: payload.fileName,
+      sha256: payload.sha256,
+      source: payload.source,
+      driveFolder: payload.driveFolder,
+      driveFileId: payload.driveFileId,
+      driveFileUrl: payload.driveFileUrl,
+      receivedAt: timestamp,
+      recordedStatus: 'EXTRACTED',
+      notes: payload.notes,
+    };
+    setCustodyLog((prev) => [entry, ...prev]);
   };
 
   const handleAddNote = (note: Omit<CustomCaseNote, 'id' | 'createdAt'>) => {
@@ -144,6 +241,8 @@ export default function App() {
     if (typeof data.molNoAmountsMode === 'boolean') setMolNoAmountsMode(data.molNoAmountsMode);
     if (data.checkedChecklistIds) setCheckedChecklistIds(data.checkedChecklistIds);
     if (Array.isArray(data.customNotes)) setCustomNotes(data.customNotes);
+    if (Array.isArray(data.veritasEvidence)) setVeritasEvidence(data.veritasEvidence);
+    if (Array.isArray(data.custodyLog)) setCustodyLog(data.custodyLog);
   };
 
   const handleResetDefaults = () => {
@@ -152,6 +251,8 @@ export default function App() {
     setMolNoAmountsMode(true);
     setCheckedChecklistIds(getDefaultChecklistState());
     setCustomNotes([]);
+    setVeritasEvidence(DEFAULT_VERITAS_EVIDENCE);
+    setCustodyLog([]);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -160,7 +261,13 @@ export default function App() {
   };
 
   const handleQuickDownloadFullHtml = () => {
-    const html = generateFullWebHtml(checkedChecklistIds, customNotes, molNoAmountsMode);
+    const html = generateFullWebHtml(
+      checkedChecklistIds,
+      customNotes,
+      molNoAmountsMode,
+      veritasEvidence,
+      custodyLog
+    );
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
@@ -252,26 +359,70 @@ export default function App() {
               {/* Quick Case Metrics Grid */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-3 border-t border-stone-800 text-xs">
                 <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
-                  <span className="text-stone-400 block text-[10px] font-mono">مدة الخدمة المتواصلة</span>
-                  <span className="text-sm sm:text-base font-bold text-white font-mono">11 سنة (منذ 2015)</span>
-                </div>
-
-                <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
-                  <span className="text-stone-400 block text-[10px] font-mono">الراتب الفعلي المثبت (WPS)</span>
-                  <span className="text-sm sm:text-base font-bold text-emerald-400 font-mono">250.000 OMR / شهر</span>
-                </div>
-
-                <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
-                  <span className="text-stone-400 block text-[10px] font-mono">العجز المالي المزعوم (باطل)</span>
-                  <span className="text-sm sm:text-base font-bold text-rose-400 font-mono">2,200 OMR (مفند)</span>
+                  <span className="text-stone-400 block text-[10px] font-mono">
+                    {lang === 'ar'
+                      ? 'مدة الخدمة المتواصلة'
+                      : lang === 'bn'
+                      ? 'মোট চাকরির মেয়াদ'
+                      : 'Continuous Service'}
+                  </span>
+                  <span className="text-sm sm:text-base font-bold text-white font-mono">
+                    {lang === 'ar'
+                      ? '11 سنة (منذ 2015)'
+                      : lang === 'bn'
+                      ? '১১ বছর (২০১৫ থেকে)'
+                      : '11 Years (Since 2015)'}
+                  </span>
                 </div>
 
                 <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
                   <span className="text-stone-400 block text-[10px] font-mono">
-                    {molNoAmountsMode ? 'وضع وزارة العمل النشط' : 'إجمالي المطالبات العمالية'}
+                    {lang === 'ar'
+                      ? 'الراتب الفعلي المثبت (WPS)'
+                      : lang === 'bn'
+                      ? 'ব্যাংক আসল বেতন (WPS)'
+                      : 'Verified WPS Salary'}
+                  </span>
+                  <span className="text-sm sm:text-base font-bold text-emerald-400 font-mono">
+                    250.000 OMR / {lang === 'ar' ? 'شهر' : lang === 'bn' ? 'মাস' : 'mo'}
+                  </span>
+                </div>
+
+                <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
+                  <span className="text-stone-400 block text-[10px] font-mono">
+                    {lang === 'ar'
+                      ? 'العجز المالي المزعوم (باطل)'
+                      : lang === 'bn'
+                      ? 'ভুয়া শর্টেজ দাবি (খণ্ডিত)'
+                      : 'Alleged Shortage (Rebutted)'}
+                  </span>
+                  <span className="text-sm sm:text-base font-bold text-rose-400 font-mono">
+                    2,200 OMR ({lang === 'ar' ? 'مفند' : lang === 'bn' ? 'বাতিলযোগ্য' : 'Disproven'})
+                  </span>
+                </div>
+
+                <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
+                  <span className="text-stone-400 block text-[10px] font-mono">
+                    {molNoAmountsMode
+                      ? lang === 'ar'
+                        ? 'وضع وزارة العمل النشط'
+                        : lang === 'bn'
+                        ? 'সক্রিয় মন্ত্রণালয় মোড'
+                        : 'Active MOL Mode'
+                      : lang === 'ar'
+                      ? 'إجمالي المطالبات العمالية'
+                      : lang === 'bn'
+                      ? 'মোট আইনগত পাওনা দাবি'
+                      : 'Total Statutory Claims'}
                   </span>
                   <span className="text-sm sm:text-base font-bold text-amber-400 font-mono">
-                    {molNoAmountsMode ? 'المشروعية والمرسوم 53/2023' : `${totalDues.toFixed(3)} OMR`}
+                    {molNoAmountsMode
+                      ? lang === 'ar'
+                        ? 'المشروعية والمرسوم 53/2023'
+                        : lang === 'bn'
+                        ? 'শুধু আইনি বৈধতা মোড'
+                        : 'Legality & Decree 53/2023'
+                      : `${totalDues.toFixed(3)} OMR`}
                   </span>
                 </div>
               </div>
@@ -283,14 +434,22 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-4 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
                 >
                   <FileText className="w-4 h-4" />
-                  <span>{lang === 'ar' ? 'معاينة ملف PDF الملون' : 'Preview Color PDF Dossier'}</span>
+                  <span>
+                    {lang === 'ar'
+                      ? 'معاينة ملف PDF الملون'
+                      : lang === 'bn'
+                      ? 'কালার PDF প্রিভিউ'
+                      : 'Preview Color PDF Dossier'}
+                  </span>
                 </button>
                 <button
                   onClick={handleTriggerPrint}
                   className="inline-flex items-center gap-2 px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
                 >
                   <Printer className="w-4 h-4" />
-                  <span>{lang === 'ar' ? 'طباعة فورية (A4)' : 'Direct Print A4'}</span>
+                  <span>
+                    {lang === 'ar' ? 'طباعة فورية (A4)' : lang === 'bn' ? 'সরাসরি A4 প্রিন্ট' : 'Direct Print A4'}
+                  </span>
                 </button>
                 <button
                   onClick={handleQuickDownloadFullHtml}
@@ -311,7 +470,13 @@ export default function App() {
                   className="inline-flex items-center gap-2 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg text-xs font-medium transition-colors"
                 >
                   <MessageSquare className="w-4 h-4 text-blue-400" />
-                  <span>{lang === 'ar' ? 'دليل المرافعة الشفهية' : 'Verbal Pleading'}</span>
+                  <span>
+                    {lang === 'ar'
+                      ? 'دليل المرافعة الشفهية'
+                      : lang === 'bn'
+                      ? 'আদালতে মৌখিক বক্তব্য'
+                      : 'Verbal Pleading'}
+                  </span>
                 </button>
                 <button
                   onClick={() => setCurrentTab('master-prompt')}
@@ -320,10 +485,30 @@ export default function App() {
                   <FileText className="w-4 h-4 text-amber-300" />
                   <span>{lang === 'ar' ? 'البرومبت الشامل (Master Prompt)' : lang === 'bn' ? 'মাস্টার প্রম্পট' : 'Full Master Prompt'}</span>
                 </button>
+                <button
+                  onClick={() => setCurrentTab('bangla-hub')}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-800/90 hover:bg-emerald-700 text-emerald-50 rounded-lg text-xs font-bold transition-colors border border-emerald-500/40"
+                >
+                  <Compass className="w-4 h-4 text-emerald-300" />
+                  <span>
+                    {lang === 'ar'
+                      ? 'الدليل والبحث والفرص (بنغالي)'
+                      : lang === 'bn'
+                      ? 'সব ফিচার, রিসার্চ ও ভবিষ্যৎ'
+                      : 'All Working & Future Guide'}
+                  </span>
+                </button>
               </div>
             </div>
           </div>
         </div>
+
+        {/* Contextual Working & Future Step Explained Text Banner */}
+        <MainWorkingExplainer
+          currentTab={currentTab}
+          lang={lang}
+          onSelectTab={setCurrentTab}
+        />
 
         {/* Tab Views */}
         <div className="no-print">
@@ -333,6 +518,10 @@ export default function App() {
               molNoAmountsMode={molNoAmountsMode}
               onToggleMolNoAmounts={setMolNoAmountsMode}
               onOpenPrintDossier={() => setShowPdfPreview(true)}
+              evidence={veritasEvidence}
+              custodyLog={custodyLog}
+              onUpdateEvidenceStatus={handleUpdateEvidenceStatus}
+              onRecordEvidenceFile={handleRecordEvidenceFile}
             />
           )}
 
@@ -347,6 +536,9 @@ export default function App() {
             <EvidencePhotosVault
               lang={lang}
               onOpenPrintDossier={() => setShowPdfPreview(true)}
+              veritasEvidence={veritasEvidence}
+              custodyLog={custodyLog}
+              onRecordEvidenceFile={handleRecordEvidenceFile}
             />
           )}
 
@@ -380,6 +572,17 @@ export default function App() {
               molNoAmountsMode={molNoAmountsMode}
               checkedChecklistIds={checkedChecklistIds}
               customNotes={customNotes}
+            />
+          )}
+
+          {currentTab === 'bangla-hub' && (
+            <BanglaResearchBenefitsHub
+              lang={lang}
+              onSelectTab={setCurrentTab}
+              onOpenPdfPreview={() => setShowPdfPreview(true)}
+              onOpenSanadModal={() => setShowSanadModal(true)}
+              onOpenBackupModal={() => setShowBackupModal(true)}
+              onDownloadFullHtml={handleQuickDownloadFullHtml}
             />
           )}
         </div>
@@ -442,6 +645,8 @@ export default function App() {
         molNoAmountsMode={molNoAmountsMode}
         checkedChecklistIds={checkedChecklistIds}
         customNotes={customNotes}
+        veritasEvidence={veritasEvidence}
+        custodyLog={custodyLog}
         onRestoreBackup={handleRestoreBackup}
         onResetDefaults={handleResetDefaults}
         onAddNote={handleAddNote}

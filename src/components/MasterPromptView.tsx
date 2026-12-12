@@ -17,6 +17,7 @@ import {
   COURT_SPOKEN_PHRASES,
 } from '../data/legalCaseData';
 import { SANAD_GRIEVANCE_LETTER, COURT_CHECKLIST_ITEMS } from '../data/grievanceData';
+import { TAB_EXPLAINERS, FUTURE_ROADMAP_PHASES } from '../data/tabExplainersData';
 import { CustomCaseNote, Language } from '../types/legal';
 
 interface MasterPromptViewProps {
@@ -98,11 +99,29 @@ ${FINANCIAL_CLAIMS.map(
 
     const customNotesBlock =
       customNotes.length > 0
-        ? `\nSECTION 8 — USER CUSTOM CASE NOTES & UPDATES (${customNotes.length})\n` +
+        ? `\nSECTION 9 — USER CUSTOM CASE NOTES & UPDATES (${customNotes.length})\n` +
           customNotes
             .map((n, i) => `  ${i + 1}. [${n.category.toUpperCase()} | ${n.createdAt.slice(0, 10)}] ${n.title}: ${n.content}`)
             .join('\n')
         : '';
+
+    const appWorkflowExplainedBlock = Object.values(TAB_EXPLAINERS)
+      .map(
+        (exp, idx) =>
+          `  ${idx + 1}. ${exp.title.en} (${exp.title.bn})
+     - How It Works: ${exp.howItWorks.en}
+     - Case Benefit: ${exp.caseBenefit.en}
+     - Future Action: ${exp.futureAction.en}`
+      )
+      .join('\n\n');
+
+    const futurePhasesExplainedBlock = FUTURE_ROADMAP_PHASES.map(
+      (phase) =>
+        `  * ${phase.phase.en} [${phase.timeline.en}] — ${phase.title.en}
+    Summary: ${phase.summary.en}
+    Steps:
+${phase.steps.en.map((s) => `      - ${s}`).join('\n')}`
+    ).join('\n\n');
 
     const builderDirective =
       variant === 'html-builder'
@@ -142,13 +161,13 @@ SECTION 2 — MANDATORY ARABIC LEGAL STATEMENT FOR THE JUDGE / MOL RESEARCHER
 عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (1005/1215/2026).
 أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.
 
-SECTION 3 — OMAN LABOUR LAW (ROYAL DECREE NO. 53/2023) & 2026 FRAMEWORK DECREES
-- Articles 3 & 4 + MOL Rules: Any contract term waiving statutory worker rights (such as the sham 60 OMR contract) is void; employers are strictly prohibited from terminating or filing Huroob/absconding actions against an employee for submitting an active MOL complaint.
-- Articles 29 & 114: Prohibits employing a worker outside their licensed profession ("Waiter" / "Loader" vs 8+ years Branch Sales Manager) or falsifying permit/Omanization records.
-- Articles 53, 54, 55, 56, 58 & 59: WPS Bank Muscat salary deposits (250 OMR) legally govern actual wage; employers bear all commercial risks ("Customer Baki") and business operational costs (Ooredoo 217 OMR branch Wi-Fi bill, COVID quarantine 600 OMR); total wage deductions cannot exceed 25% without a court judgment and proven gross negligence.
-- Article 61 (End-of-Service Gratuity): Mandatory payout of 15 days' basic salary/year for years 1-3 and 30 days' basic salary/year for years 4+ calculated on actual 250 OMR basic salary.
-- Article 66 (Protected Sick Leave): Certified medical leave (27/01/2026 certificate) must be paid; the 25 OMR sick-leave pay cut is unlawful.
-- Illegal Passport Retention & Visa Transfer (NOC / Tanazul): Withholding an employee's original passport is strictly illegal; work permits align with 24-month Resident Cards (50 OMR/month late employer fine), and workers may legally transfer sponsors when an employer breaches obligations or fails to register accurate contracts within 30 days.
+SECTION 3 — OMAN LABOUR LAW (ROYAL DECREE NO. 53/2023 — VERIFIED TEXT)
+- Article 12(3) (Pending Complaint / Retaliation Protection): Official Ministry text treats termination or retaliatory action because a worker submitted a complaint, report, or lawsuit against the employer as unfair dismissal unless malicious.
+- Article 53 & Articles 29, 114 (Contract & Role Assignment): Employer may not breach the contract or assign materially different work ("Waiter"/"Loader" vs 8+ years Branch Sales Manager) except within statutory exceptions without harming rights or imposing uncompensated burdens.
+- Articles 55–66, especially 63–68 (Disciplinary Process & Deductions): Official law governs disciplinary rules, written notice, investigation, and worker defence; Article 68 caps deduction at 25% of gross monthly wage specifically for proven intentional loss/damage after investigation and written notice (never generalized without proof). Bank Muscat WPS deposits govern actual wage over the sham 60 OMR contract.
+- Article 61 (End-of-Service Benefit — NOT Article 37): Official Ministry text provides an end-of-service benefit for workers not covered by the Social Protection Law at not less than one basic wage per year of service (counting pre-law service). Exact final figure must be recalculated from verified service dates, worker status, and verified final basic wage without assuming unverified 15/30-day formulas.
+- Article 82 (Certified Sick Leave — NOT Article 66): Official Ministry text establishes paid sick leave percentages based on certified illness duration up to the annual statutory limit (27/01/2026 certificate vs 25 OMR pay cut).
+- Illegal Passport Retention & Visa Transfer (NOC / Tanazul): Withholding an employee's original passport is strictly unlawful; all factual assertions remain UNVERIFIED until original documents or human review are recorded.
 
 SECTION 4 — CHRONOLOGICAL DISPUTE & DESERTION TIMELINE
 ${timelineBlock}
@@ -171,6 +190,13 @@ ${checklistBlock}
 
 Spoken Court Defense Script (Arabic / Pronunciation / English / Bangla):
 ${spokenBlock}
+
+SECTION 8 — MAIN APPLICATION WORKING & 3-PHASE FUTURE OPTIONS (EXPLAINED TEXT)
+How Every App Section Works & Links to Your Case:
+${appWorkflowExplainedBlock}
+
+Strategic 3-Phase Future Options Roadmap (Huroob Shield -> NOC -> Career Independence):
+${futurePhasesExplainedBlock}
 ${customNotesBlock}
 `;
   }, [variant, checkedChecklistIds, customNotes, totalClaims]);

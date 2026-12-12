@@ -1,0 +1,1119 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ملف المحكمة العمالية ووزارة العمل — حبيب الرحمن عبد البارك (1005/1215/2026)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #f5f5f4;
+      --paper: #ffffff;
+      --ink: #1c1917;
+      --muted: #57534e;
+      --border: #d6d3d1;
+      --emerald: #064e3b;
+      --amber: #92400e;
+      --rose: #9f1239;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Cairo', system-ui, -apple-system, sans-serif;
+      line-height: 1.75;
+      font-size: 14px;
+    }
+    .amiri-title, .amiri-h2, .amiri-sub, .amiri-quote, h1, h2, h3 {
+      font-family: 'Amiri', serif;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: #1c1917;
+      color: #fafaf9;
+      padding: 12px 20px;
+      border-bottom: 1px solid #292524;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    .topbar-title { font-weight: 700; font-size: 16px; color: #fbbf24; font-family: 'Amiri', serif; }
+    .nav-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .nav-btn {
+      background: #292524;
+      color: #e7e5e4;
+      border: 1px solid #44403c;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .nav-btn.active, .nav-btn:hover { background: #d97706; color: #fff; border-color: #d97706; }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn-print {
+      background: #059669;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 12px;
+    }
+    .btn-backup {
+      background: #1d4ed8;
+      color: #fff;
+      border: none;
+      padding: 7px 14px;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-family: 'Cairo', sans-serif;
+      font-size: 12px;
+    }
+    .container { max-width: 1060px; margin: 24px auto; padding: 0 16px 60px; }
+    .panel {
+      background: var(--paper);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 32px;
+      margin-bottom: 24px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    .official-head {
+      border-bottom: 2px solid var(--emerald);
+      padding-bottom: 18px;
+      margin-bottom: 22px;
+      text-align: center;
+    }
+    .official-head h1 { font-size: 26px; margin: 10px 0 6px; color: #0c0a09; }
+    .amiri-h2 {
+      font-size: 21px;
+      color: var(--emerald);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 6px;
+      margin: 22px 0 14px;
+    }
+    .meta-bar {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: monospace;
+    }
+    .split-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 14px;
+      margin: 12px 0;
+    }
+    .card {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 16px;
+      margin-bottom: 14px;
+      background: #ffffff;
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      border-bottom: 1px solid #f5f5f4;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+    }
+    .badge-dark { background: #1c1917; color: #fbbf24; padding: 2px 10px; border-radius: 5px; font-size: 11px; font-weight: 700; }
+    .badge-amber { background: #fef3c7; color: #92400e; padding: 3px 10px; border-radius: 5px; font-size: 12px; font-weight: 700; }
+    .mono, .mono-muted { font-family: ui-monospace, SFMono-Regular, monospace; }
+    .mono-muted { font-size: 11px; color: var(--muted); }
+    .amiri-quote {
+      background: #fffbeb;
+      border-right: 4px solid #b45309;
+      padding: 16px;
+      margin: 10px 0;
+      border-radius: 8px;
+      font-size: 18px;
+      line-height: 2;
+      white-space: pre-line;
+      color: #0c0a09;
+    }
+    .box-blue { background: #eff6ff; border: 1px solid #bfdbfe; padding: 12px; border-radius: 8px; font-size: 13px; }
+    .box-green { background: #ecfdf5; border: 1px solid #a7f3d0; padding: 12px; border-radius: 8px; font-size: 13px; }
+    .box-stone { background: #fafaf9; border: 1px solid #e7e5e4; padding: 10px; border-radius: 8px; font-size: 12px; }
+    .tip-bar { background: #fffbeb; border: 1px solid #fde68a; padding: 8px 12px; border-radius: 6px; font-size: 12px; color: #78350f; margin-top: 8px; }
+    .kpi-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-top: 10px; }
+    .kpi { border: 1px solid var(--border); border-radius: 8px; padding: 8px; text-align: center; background: #fafaf9; }
+    .kpi-hi { background: #fffbeb; border-color: #f59e0b; }
+    .kpi span { display: block; font-size: 11px; color: var(--muted); }
+    .kpi strong { font-family: monospace; font-size: 12px; }
+    .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .tag { background: #dbeafe; color: #1e40af; padding: 2px 8px; border-radius: 4px; font-size: 11px; }
+    table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: 12.5px; }
+    th, td { border: 1px solid var(--border); padding: 9px 10px; text-align: right; vertical-align: top; }
+    th { background: #f5f5f4; font-family: 'Amiri', serif; font-size: 14px; }
+    .center { text-align: center; }
+    .bold-green { font-weight: 700; color: #065f46; }
+    .total-row { background: #1c1917; color: #ffffff; font-weight: 700; }
+    .total-row td { border-color: #1c1917; }
+    .small-muted { font-size: 11px; color: var(--muted); font-weight: 400; margin-top: 3px; }
+    .timeline-item { border-right: 3px solid #d6d3d1; padding: 10px 16px; margin-bottom: 12px; background: #fafaf9; border-radius: 6px; }
+    .timeline-item.actor-worker { border-right-color: #059669; }
+    .timeline-item.actor-employer { border-right-color: #e11d48; }
+    .timeline-item.actor-authority { border-right-color: #2563eb; }
+    .tl-head { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+    .tl-impact { font-size: 12px; color: #78350f; background: #fef3c7; padding: 6px 10px; border-radius: 5px; margin-top: 6px; }
+    .check-row { display: flex; align-items: flex-start; gap: 10px; padding: 10px; border: 1px solid var(--border); border-radius: 8px; margin-bottom: 8px; background: #fafaf9; cursor: pointer; }
+    .check-row.checked { background: #ffffff; border-color: #10b981; }
+    .check-title { font-weight: 700; font-size: 13px; }
+    .amiri-sub { font-size: 13px; font-weight: 700; color: #92400e; }
+    .check-desc { font-size: 11.5px; color: var(--muted); }
+    .btn-mini { background: #f5f5f4; border: 1px solid var(--border); padding: 3px 10px; border-radius: 5px; cursor: pointer; font-family: 'Cairo', sans-serif; font-size: 11px; }
+    .drive-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; margin-top: 10px; }
+    .drive-link { display: block; padding: 8px 10px; border: 1px solid #bfdbfe; background: #eff6ff; border-radius: 6px; color: #1e3a8a; text-decoration: none; font-family: monospace; font-size: 12px; font-weight: 700; text-align: center; }
+    @media print {
+      @page { size: A4 portrait; margin: 12mm 14mm; }
+      body { background: #ffffff; font-size: 11pt; }
+      .topbar, .no-print, .btn-mini { display: none !important; }
+      .container { max-width: 100%; margin: 0; padding: 0; }
+      .panel { display: block !important; border: none; box-shadow: none; padding: 0; margin-bottom: 24px; }
+      .page-break { page-break-before: always; break-before: page; }
+      .card, .timeline-item { page-break-inside: avoid; break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <div class="topbar">
+    <div class="topbar-title">ملف الدعوى العمالية — سلطنة عمان (حبيب الرحمن عبد البارك)</div>
+    <div class="nav-pills">
+      <button class="nav-btn active" onclick="filterSection('all', this)">عرض الملف الكامل</button>
+      <button class="nav-btn" onclick="filterSection('sec-mol', this)">صحيفة وزارة العمل</button>
+      <button class="nav-btn" onclick="filterSection('sec-sanad', this)">تظلم سند (الهروب)</button>
+      <button class="nav-btn" onclick="filterSection('sec-evidence', this)">الأدلة والصور</button>
+      <button class="nav-btn" onclick="filterSection('sec-checklist', this)">قائمة المحكمة</button>
+      
+      <button class="nav-btn" onclick="filterSection('sec-spoken', this)">المرافعة الشفهية</button>
+      <button class="nav-btn" onclick="filterSection('sec-bangla', this)">বাংলা রিসার্চ ও ভবিষ্যৎ</button>
+      <button class="nav-btn" onclick="filterSection('sec-prompt', this)">البرومبت الشامل</button>
+    </div>
+    <div class="actions">
+      <button class="btn-backup" onclick="downloadEmbeddedBackup()">تحميل نسخة JSON احتياطية</button>
+      <button class="btn-print" onclick="window.print()">طباعة ملونة A4 / حفظ PDF</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- SECTION 1: FORMAL MOL LEGAL MEMORANDUM -->
+    <section class="panel" id="sec-mol">
+      <div class="official-head">
+        <div style="font-family: 'Amiri', serif; font-weight: 700; font-size: 18px; color: #064e3b;">
+          سَلْطَنَةُ عُمَان — وِزَارَةُ العَمَل / المَجْلِسُ الأَعْلَى لِلْقَضَاءِ
+        </div>
+        <div style="font-size: 13px; color: #44403c;">
+          دائرة تسوية منازعات العمل (مسقط) — المحكمة الابتدائية ببركاء (الدائرة العمالية / فردي مدني)
+        </div>
+        <h1>مُذَكِّرَةُ تَظَلُّمٍ قَانُونِيَّةٍ وَدَفْعٍ بِبُطْلَانِ بَلَاغِ تَرْكِ العَمَلِ (الهُرُوبِ) وَتَفْنِيدِ العَجْزِ الوَهْمِي</h1>
+        <div class="meta-bar">
+          <span>رقم الشكوى: <strong>REF2603150080 / REF2607290085</strong></span>
+          <span>التظلم: <strong>REFXG 20261009001</strong></span>
+          <span>الدعوى: <strong>1005/1215/2026</strong></span>
+          <span>الرقم المدني: <strong>103352388</strong></span>
+          <span>تاريخ التصدير: <strong>2026-12-12</strong></span>
+        </div>
+      </div>
+
+      <div class="split-grid">
+        <div class="box-stone">
+          <strong>المدعي (العامل المتظلم):</strong>
+          <div>حبيب الرحمن عبد البارك (معروف (Maruf))</div>
+          <div class="mono-muted">Civil ID: 103352388 · Work Permit: 10706994</div>
+          <div>الوظيفة الفعلية: مدير فرع بركاء ومسؤول مبيعات أول (١١ سنة خدمة)</div>
+        </div>
+        <div class="box-stone">
+          <strong>المدعى عليها (صاحب العمل):</strong>
+          <div>شركة اليرموك الحديثة للتجارة ش.م.م</div>
+          <div class="mono-muted">CR Number: 1834525</div>
+          <div>البلاغ المطعون ببطلانه: DCA-20260802114 (بعد رفض البلاغ الأول DCA-20260615063)</div>
+        </div>
+      </div>
+
+      <h2 class="amiri-h2">النص الرسمي الموجّه لفضيلة القاضي والباحث العمالي</h2>
+      <blockquote class="amiri-quote">سَعَادَةَ القَاضِي / البَاحِثَ العُمَالِيَّ:
+قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (DCA-20260802114) بِتَارِيخِ 02/08/2026.
+عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (1005/1215/2026).
+أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.</blockquote>
+
+      <h2 class="amiri-h2">أحكام المرسوم السلطاني رقم (٥٣ / ٢٠٢٣) والمشروعية القانونية</h2>
+      <p>١. <strong>أسبقية النزاع وبطلان بلاغ الهروب:</strong> قيد العامل شكواه الرسمية (REF2603150080) بتاريخ ١٥/٠٣/٢٠٢٦، أي قبل تاريخ الهروب المزعوم (٣٠/٠٣/٢٠٢٦) بـ ١٥ يوماً، ثم قُيدت الشكوى (REF2607290085) وأُحيل النزاع لمحكمة بركاء برقم (1005/1215/2026). وتمنع لوائح وزارة العمل معاقبة الشاكي أو تقييد بلاغ ترك عمل أثناء تداول الشكوى.</p>
+      <p>٢. <strong>بطلان العقد الصوري (٦٠ ريالاً) وحماية الأجور (WPS):</strong> تثبت إيداعات بنك مسقط (WPS) تقاضي العامل راتباً فعلياً قدره ٢٥٠ ريالاً عمانياً شهرياً وليس ٦٠ ريالاً كما ورد بالعقد الصوري ومهنة (نادل طعام / عامل شحن)، وبموجب المادة (٣) والمادة (٥٣) يبطل أي اتفاق ينتقص من حقوق الأجير.</p>
+      <p>٣. <strong>تفنيد العجز الوهمي (Shortage) وبراءة الذمة:</strong> يظهر كشف الحساب الفرعي للشركة (MARUF LOAN A/C) بتاريخ ٠٦/٠٧/٢٠٢٤ رصيداً دائناً لصالح العامل (+21.80 OMR Credit)، وتم اصطناع العجز عبر تغيير كلمة سر النظام (Master Password) ودس سلفيات عمال آخرين وديون زبائن تجارية بالمخالفة للمادتين (٥٨) و(٥٩).</p>
+      <p>٤. <strong>حجز جواز السفر:</strong> تحتفظ الشركة بجواز السفر الأصلي للعامل بصفة غير مشروعة منذ الوصول، وتمنع اللوائح العمانية حجز الجوازات إلا مؤقتاً لإجراءات التجديد.</p>
+    </section>
+
+    <!-- SECTION 2: SANAD GRIEVANCE LETTER -->
+    <section class="panel page-break" id="sec-sanad">
+      <h2 class="amiri-h2">طلب تظلم عاجل لإلغاء بلاغ ترك العمل الكيدي (مكتب سند ووزارة العمل)</h2>
+      <div class="meta-bar" style="justify-content: flex-start; margin-bottom: 12px;">
+        <span>رقم البلاغ: <strong>DCA-20260802114</strong></span>
+        <span>رقم التظلم: <strong>REFXG 20261009001</strong></span>
+        <span>البلاغ المرفوض سابقاً: <strong>DCA-20260615063</strong></span>
+      </div>
+      <div class="card" style="white-space: pre-line; background: #fafaf9; line-height: 2;">
+        إلى الفاضل / مدير دائرة متابعة بلاغات ترك العمل والتفتيش العمالي المحترم
+وزارة العمل — سلطنة عمان
+نسخة إلى: فضيلة قاضي الدائرة العمالية بالمحكمة الابتدائية ببركاء (الدعوى رقم 1005/1215/2026)
+
+السلام عليكم ورحمة الله وبركاته،،
+
+الموضوع: تظلم عاجل وطلب إلغاء بلاغ ترك العمل الكيدي رقم (DCA-20260802114)
+
+أتقدم أنا العامل / حبيب الرحمن عبد البارك، بنجلاديشي الجنسية، حامل البطاقة الشخصية رقم (103352388) ورقم تصريح العمل (10706994)، بهذا التظلم الرسمي طالباً شطب وإلغاء بلاغ ترك العمل المقيد ضدي من قبل صاحب العمل (شركة اليرموك الحديثة للتجارة ش.م.م - س.ت: 1834525) بتاريخ 02/08/2026م، وذلك للأسباب القانونية والموضوعية التالية:
+
+١. أسبقية قيد النزاع العمالي الرسمي:
+قمت بتسجيل شكوى عمالية رسمية لدى دائرة تسوية منازعات العمل بوزارة العمل برقم (REF2603150080) بتاريخ 15/03/2026م ضد المنشأة للمطالبة بمستحقات 11 عاماً، في حين أن الشركة تدعي كذباً في بلاغها اللاحق أنني تركت العمل بتاريخ 30/03/2026م (أي بعد تاريخ لجوئي للوزارة بـ 15 يوماً!). فكيف يعقل لعامل يتابع شكواه الرسمية أن يُسجل ضده بلاغ هروب؟
+
+٢. الحظر القانوني لاتخاذ إجراءات ضد العامل الشاكي:
+تنص لوائح وزارة العمل الصريحة على أنه: &quot;لا يسمح لصاحب العمل بإنهاء خدمة العامل أو اتخاذ أي إجراء ضده بسبب تقديمه شكوى إلى وزارة العمل&quot;. ويعد تسجيل البلاغ في ظل وجود شكوى قائمة مخالفة صريحة للنظام.
+
+٣. سابقة رفض الوزارة للبلاغ الأول لنفس السبب:
+سبق للشركة أن تقدمت ببلاغ هروب أول برقم (DCA-20260615063) بتاريخ 15/06/2026م، وقامت وزارة العمل الموقرة بـ رفضه (Rejected) لثبوت كيديته ووجود النزاع العمالي، إلا أن الشركة تحايلت وأعادت تقديمه في 02/08/2026 وسددت قيمة تذكرة طرد (148 ريالاً) للضغط عليّ والتخلص مني.
+
+٤. الدعوى متداولة أمام المحكمة الابتدائية ببركاء:
+النزاع محال رسمياً إلى القضاء بالدعوى رقم (1005/1215/2026) لدى الدائرة فردي مدني بمحكمة بركاء، وقد حضرت الجلسة القضائية المحددة في 29/06/2026م وأنا متواجد داخل السلطنة وملتزم بكافة الإجراءات.
+
+الطلبات:
+بناءً على ما تقدم، أطلب من عدالتكم:
+١. شطب وإلغاء بلاغ ترك العمل رقم (DCA-20260802114) نهائياً من سجلات الوزارة والنظام الإلكتروني.
+٢. إعادة الوضع القانوني لحالته الطبيعية ووقف أي إجراءات ترحيل أو تعميم إلى حين الفصل النهائي في الدعوى القضائية العمالية.
+٣. تمكيني من نقل الكفالة (التنازل) إلى صاحب عمل آخر نظراً لتعسف الكفيل وامتناعه عن صرف راتبي.
+      </div>
+      <h3 class="amiri-h2" style="font-size: 17px;">التسلسل الزمني لكشف كيدية بلاغ الهروب</h3>
+      
+      <div class="timeline-item actor-worker">
+        <div class="tl-head">
+          <strong>قيد الشكوى العمالية الأولى رسمياً (REF2603150080)</strong>
+          <span class="mono-muted">15 مارس 2026 · رقم الشكوى REF2603150080</span>
+        </div>
+        <p>تقدم العامل حبيب الرحمن بشكوى رسمية في دائرة تسوية منازعات العمل ضد شركة اليرموك للتجارة الحديثة للمطالبة بمستحقاته وتعديل أجره، وبدأت الإجراءات القانونية.</p>
+        <div class="tl-impact"><strong>الأثر القانوني:</strong> سريان الحماية القانونية للعامل ومنع صاحب العمل من اتخاذ أي إجراء تعسفي أو إنهاء الخدمة وفقاً لتعليمات وزارة العمل.</div>
+      </div>
+
+      <div class="timeline-item actor-employer">
+        <div class="tl-head">
+          <strong>التاريخ المزعوم لبلاغ الهروب الكيدي</strong>
+          <span class="mono-muted">30 مارس 2026 · كيدية واضحة</span>
+        </div>
+        <p>ادعت الشركة كذباً في بلاغها اللاحق أن العامل هرب في هذا التاريخ، بينما كان العامل متواجداً في مقر عمله ومراجعاً لجهات الاختصاص لشكواه المقيدة قبل هذا التاريخ بـ 15 يوماً!</p>
+        <div class="tl-impact"><strong>الأثر القانوني:</strong> تناقض فاضح يدمر مصداقية البلاغ ويثبت صفته الكيدية أمام المحكمة.</div>
+      </div>
+
+      <div class="timeline-item actor-employer">
+        <div class="tl-head">
+          <strong>محاولة الكفيل الأولى لتقييد بلاغ هروب (مرفوض)</strong>
+          <span class="mono-muted">15 يونيو 2026 · البلاغ الأول: مرفوض Rejected</span>
+        </div>
+        <p>قدمت الشركة بلاغ هروب برقم DCA-20260615063، وقامت وزارة العمل بـ رفضه (Rejected) بسبب وجود نزاع عمالي قائم وعدم صحة ادعاءات المنشأة.</p>
+        <div class="tl-impact"><strong>الأثر القانوني:</strong> قرار إداري من الوزارة برفض البلاغ يثبت سابقة سوء نية صاحب العمل.</div>
+      </div>
+
+      <div class="timeline-item actor-authority">
+        <div class="tl-head">
+          <strong>جلسة المحكمة الابتدائية ببركاء (الدعوى 1005/1215/2026)</strong>
+          <span class="mono-muted">29 يونيو 2026 · جلسة قضائية رسمية</span>
+        </div>
+        <p>انعقاد جلسة قضائية للنظر في مطالبات العامل العمالية بعد إحالة ملف النزاع من وزارة العمل إلى المجلس الأعلى للقضاء.</p>
+        <div class="tl-impact"><strong>الأثر القانوني:</strong> تأكيد اختصاص المحكمة وسريان ولايتها القضائية على أطراف النزاع.</div>
+      </div>
+
+      <div class="timeline-item actor-employer">
+        <div class="tl-head">
+          <strong>إعادة تقديم بلاغ الهروب الكيدي وسداد تذكرة الترحيل</strong>
+          <span class="mono-muted">02 أغسطس 2026 · البلاغ الكيدي DCA-20260802114</span>
+        </div>
+        <p>قامت الشركة بالتحايل وإعادة إدخال بلاغ برقم DCA-20260802114 وسداد 148 ريالاً كقيمة تذكرة طرد، مستغلة إجراءات إدارية، في محاولة لمنع العامل من حضور جلسات المحكمة.</p>
+        <div class="tl-impact"><strong>الأثر القانوني:</strong> مخالفة جسيمة توجب إلغاء البلاغ فوراً والتعويض عن الضرر النفسي والمهني الذي لحق بالعامل.</div>
+      </div>
+
+      <div class="timeline-item actor-authority">
+        <div class="tl-head">
+          <strong>موعد الجلسة الحاسمة لتسوية النزاع العمالي</strong>
+          <span class="mono-muted">14 سبتمبر 2026 · الجلسة الحاسمة القادمة</span>
+        </div>
+        <p>جلسة محددة من قبل دائرة تسوية منازعات العمل لحسم النزاع وسماع بينات العامل ودفوعه بالأدلة المادية القاطعة.</p>
+        <div class="tl-impact"><strong>الأثر القانوني:</strong> تقديم هذه المذكرة وحافظة المستندات لحسم القضية وإلزام الشركة بالوفاء.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: EVIDENCE & PHOTOS VAULT -->
+    <section class="panel page-break" id="sec-evidence">
+      <h2 class="amiri-h2">حافظة الأدلة والمستندات والصور الرسمية</h2>
+      
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-dark">المستند #1</span>
+          <span class="mono-muted">2021-01-01 إلى 2024-07-06 · Voucher/Ledger MARUF-LOAN</span>
+        </div>
+        <h3 class="amiri-title">كشف الحساب الفرعي لنظام المحاسبة (Sub-Ledger MARUF LOAN A/C)</h3>
+        <div class="sub-en">Company Accounting Sub-Ledger Statement (MARUF LOAN A/C)</div>
+        <p>كشف رسمي صادر من البرنامج المحاسبي لشركة اليرموك (محمد حنيف لمواد البناء والألمنيوم). يثبت قيام الإدارة بدس سلفيات موظفين آخرين (مثل SHAJAHAN بمبلغ 300 و250 ر.ع، وHAFEZ بمبلغ 100 ر.ع) في حساب العامل لتضخيم رصيد المديونية صورياً وإجبار العامل على سداد مبالغ تذاكر الطيران والحجر الصحي (600 ر.ع) بخصم 50 ر.ع شهرياً.</p>
+        <div class="split-grid">
+          <div class="box-blue">
+            <strong>الشرح القانوني:</strong>
+            <p>مخالفة صريحة للمادتين 56 و59 من قانون العمل العماني (مرسوم سلطاني 53/2023) التي تحظر استقطاع مبالغ من أجر العامل دون إذن كتابي رسمي أو حكم قضائي، وبطلان تحميل العامل ديون تجارية أو سلفيات تخص عمالاً آخرين.</p>
+            <div class="tags"><span class="tag">المادة 56 - حظر استقطاع الأجور دون مسوغ</span><span class="tag">المادة 59 - تحديد الحد الأقصى للاستقطاعات بـ 15% إلى 25%</span></div>
+          </div>
+          <div class="box-green">
+            <strong>تفنيد العجز وبلاغ الهروب:</strong>
+            <p>يفند هذا الكشف قطيعاً ادعاء الشركة بوجود عجز قدره 2,200 أو 3,000 ريال؛ حيث يظهر الكشف في 06/07/2024 أن الرصيد النهائي كان دائناً لصالح العامل بمبلغ (21.80 OMR Credit)، مما يثبت تصفية الحسابات سابقاً، وأن العجز المزعوم لاحقاً تم افتعاله بعد تغيير كلمة سر النظام (Master Password) أثناء إجازة العامل.</p>
+          </div>
+        </div>
+        <div class="kpi-row"><div class="kpi kpi-hi"><span>رصيد دائن لصالح العامل (06/07/2024)</span><strong>21.800 ر.ع Credit</strong></div><div class="kpi "><span>سلفيات مدسوسة (SHAJAHAN &amp; HAFEZ)</span><strong>650.000 ر.ع</strong></div><div class="kpi "><span>خصم تذاكر وحجر كورونا الجائر</span><strong>600.000 ر.ع</strong></div><div class="kpi "><span>العجز الوهمي المزعوم من الشركة</span><strong>2,200.000 ر.ع (باطل)</strong></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-dark">المستند #2</span>
+          <span class="mono-muted">2026-06-15 و 2026-08-02 · DCA-20260802114 / DCA-20260615063</span>
+        </div>
+        <h3 class="amiri-title">سجل بلاغات ترك العمل الإلكتروني بوزارة العمل (إثبات كيدية البلاغ)</h3>
+        <div class="sub-en">Ministry of Labour Official Desertion Requests Record</div>
+        <p>مستند رسمي من بوابة وزارة العمل يوضح تقديم الكفيل لبلاغي هروب: الأول برقم DCA-20260615063 بتاريخ 15/06/2026 وقامت الوزارة برفضه (Rejected)، والثاني برقم DCA-20260802114 بتاريخ 02/08/2026 وتم قبوله بعد قيام الشركة بدفع تذكرة 148 ريال بزعم هروب العامل في 30/03/2026.</p>
+        <div class="split-grid">
+          <div class="box-blue">
+            <strong>الشرح القانوني:</strong>
+            <p>تنص المادة (4) والتعليمات الوزارية بوزارة العمل على أنه: &#39;لا يحق لصاحب العمل إنهاء خدمة العامل أو اتخاذ أي إجراء ضده بسبب تقديمه شكوى لوزارة العمل&#39;. كما أن قيد بلاغ هروب في ظل وجود نزاع عمالي قائم يعد باطلاً بطلاناً مطلقاً وجريمة بلاغ كاذب.</p>
+            <div class="tags"><span class="tag">تعليمات حظر الإجراءات الانتقامية ضد الشاكي</span><span class="tag">المادة 40 - بطلان البلاغات الكيدية وقت النزاع القائم</span></div>
+          </div>
+          <div class="box-green">
+            <strong>تفنيد العجز وبلاغ الهروب:</strong>
+            <p>التاريخ المزعوم لهروب العامل (30/03/2026) يكذبه واقع الحال الرسمي؛ فالشخص قام بقيد شكواه العمالية الرسمية (REF2603150080) قبل ذلك بتاريخ 15/03/2026 وكان يحضر جلسات تسوية النزاع ويمتلك إشعارات المحكمة برقم 1005/1215/2026. البلاغ كيدي ومقايضة صريحة للتهرب من مستحقات 11 عاماً.</p>
+          </div>
+        </div>
+        <div class="kpi-row"><div class="kpi kpi-hi"><span>تاريخ الشكوى العمالية الأصلية</span><strong>15/03/2026 (أسبق من الادعاء)</strong></div><div class="kpi "><span>البلاغ الأول المرفوض من الوزارة</span><strong>DCA-20260615063 (Rejected)</strong></div><div class="kpi "><span>البلاغ الكيدي اللاحق المقبول</span><strong>DCA-20260802114 (Approved)</strong></div><div class="kpi "><span>مبلغ التذكرة المودع من الكفيل للترحيل</span><strong>148.000 ر.ع</strong></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-dark">المستند #3</span>
+          <span class="mono-muted">2018م إلى 2025م · Visa No. 98123291 / Civil ID 103352388</span>
+        </div>
+        <h3 class="amiri-title">أدلة صور بطاقات المقيم وتغيير التأشيرة (إثبات التلاعب بالمهن والراتب)</h3>
+        <div class="sub-en">5 Official Resident Cards &amp; Visa Mutation Evidence</div>
+        <p>صور أصلية متسلسلة لبطاقات الإقامة وتأشيرة العمل الصادرة من شرطة عمان السلطانية: بطاقة 2018 (نادل طعام)، بطاقة 2019 (نادل طعام)، بطاقة 2025 (عامل شحن وتفريغ)، بالإضافة إلى البطاقة الذكية الحالية ورخصة القيادة العمانية السارية لمدة 4 سنوات.</p>
+        <div class="split-grid">
+          <div class="box-blue">
+            <strong>الشرح القانوني:</strong>
+            <p>مخالفة لأحكام تشغيل العامل في غير المهنة المرخص له بها ومخالفة قوانين التعمين وتزوير بيانات عقد العمل الرسمي، واستخدام ذلك كوسيلة ضغط للتهديد بتنزيل الراتب إلى 70 أو 80 ريالاً بعد 11 عاماً من الإدارة.</p>
+            <div class="tags"><span class="tag">المادة 29 - مطابقة العمل للمهنة المرخصة</span><span class="tag">المادة 114 - عقوبات التلاعب ببيانات تصاريح العمل</span></div>
+          </div>
+          <div class="box-green">
+            <strong>تفنيد العجز وبلاغ الهروب:</strong>
+            <p>يثبت المستند أن الشركة استغلت العامل بتسجيله صورياً في مهن متدنية (نادل ثم عامل شحن براتب صوري 60 ر.ع) للتهرب من نسب التعمين المقررة وتفادي سداد مكافأة نهاية الخدمة، في حين أنه كان يباشر إدارة فرع بركاء والمبيعات ويحقق إيرادات تجاوزت 53,000 ريال شهرياً.</p>
+          </div>
+        </div>
+        <div class="kpi-row"><div class="kpi "><span>المهنة المسجلة بالتأشيرة (صورياً)</span><strong>نادل طعام / عامل شحن</strong></div><div class="kpi kpi-hi"><span>العمل الفعلي الممارس (11 سنة)</span><strong>مدير فرع ومسؤول مبيعات أول</strong></div><div class="kpi "><span>أعلى مبيعات شهرية محققة بالفرع</span><strong>53,000.000 ر.ع</strong></div><div class="kpi "><span>صلاحية رخصة القيادة العمانية</span><strong>سارية (خبرة 4 سنوات)</strong></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-dark">المستند #4</span>
+          <span class="mono-muted">2025-01-27 · Account No. 20721115 / Law Office Letter</span>
+        </div>
+        <h3 class="amiri-title">إنذار شركة أوريدو القضائي وخصم فاتورة الإنترنت التجارية من الراتب</h3>
+        <div class="sub-en">Ooredoo Legal Demand Notice &amp; Salary Deduction Record</div>
+        <p>إنذار قانوني صادر من مكتب الدكتور خالد بن سالم الوهيبي (محامون ومستشارون قانونيون) للمطالبة بمبلغ 95.755 ر.ع لصالح شركة أوريدو. طلبت الشركة من العامل استخراج خط الإنترنت باسمه ورقم بطاقته لخدمة فرع ورشة الألمنيوم، ثم امتنعت عن سداد الفواتير أثناء إجازته، وخصمت 217 ريالاً إجمالياً من راتبه بالكامل.</p>
+        <div class="split-grid">
+          <div class="box-blue">
+            <strong>الشرح القانوني:</strong>
+            <p>لا يجوز قانوناً تحميل الأجير نفقات التشغيل أو أدوات العمل ومرافقه وفقاً لقانون العمل، ويحق للعامل استرداد مبلغ 217 ريالاً المستقطع تعسفياً بدون وجه حق.</p>
+            <div class="tags"><span class="tag">المادة 54 - التزام صاحب العمل بنفقات العمل التشغيلية</span><span class="tag">المادة 58 - بطلان الخصم دون حكم قضائي</span></div>
+          </div>
+          <div class="box-green">
+            <strong>تفنيد العجز وبلاغ الهروب:</strong>
+            <p>يبرهن على منهجية الشركة في إلقاء التزاماتها التجارية ونفقاتها التشغيلية على عاتق العامل الضعيف، ثم خصمها من راتبه الأساسي الشحيح ومطالبته بمبالغ لم يستهلكها.</p>
+          </div>
+        </div>
+        <div class="kpi-row"><div class="kpi "><span>مبلغ المطالبة الأصلية</span><strong>95.755 ر.ع</strong></div><div class="kpi kpi-hi"><span>المبلغ الإجمالي المخصوم من الراتب</span><strong>217.000 ر.ع (شامل الغرامات)</strong></div><div class="kpi "><span>المستفيد الفعلي من الخدمة</span><strong>محل وورشة شركة اليرموك</strong></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-dark">المستند #5</span>
+          <span class="mono-muted">2018 - 2026 · Bank Muscat Account Statement</span>
+        </div>
+        <h3 class="amiri-title">كشوفات حساب بنك مسقط ونظام حماية الأجور (WPS)</h3>
+        <div class="sub-en">Bank Muscat Salary &amp; Wage Protection System (WPS) Proof</div>
+        <p>كشوفات الحساب المصرفي الصادرة من بنك مسقط تثبت إيداع الراتب الفعلي بانتظام بمبالغ تتراوح بين 200 إلى 250 ريال عماني شهرياً تحت بند Salary، مما يدحض العقد الصوري المودع بوزارة العمل براتب 60 ريالاً فقط.</p>
+        <div class="split-grid">
+          <div class="box-blue">
+            <strong>الشرح القانوني:</strong>
+            <p>استقرار أحكام المحكمة العليا العمانية على أن كشوفات تحويل الرواتب البنكية (WPS) هي الفيصل في تحديد الأجر الفعلي، وتعتبر العقود المسجلة بأقل من ذلك عقوداً صورية باطلة جزئياً لصالح الأجير.</p>
+            <div class="tags"><span class="tag">المادة 1 من قانون العمل - تعريف الأجر الفعلي والشامل</span><span class="tag">المادة 53 - إلزامية الصرف عبر البنوك المعتمدة</span></div>
+          </div>
+          <div class="box-green">
+            <strong>تفنيد العجز وبلاغ الهروب:</strong>
+            <p>العبرة في القانون بالأجر الفعلي المقبوض وليس بالرقم الصوري المسجل للتحايل. كشف الحساب يعد حجة قاطعة أمام الدائرة العمالية في احتساب مكافأة نهاية الخدمة وبدل الإجازات على أساس 250 ريالاً.</p>
+          </div>
+        </div>
+        <div class="kpi-row"><div class="kpi kpi-hi"><span>الراتب الفعلي المثبت بالبنك</span><strong>250.000 ر.ع (شهرياً)</strong></div><div class="kpi "><span>الراتب الصوري المسجل بالعقد</span><strong>60.000 ر.ع (صوري باطل)</strong></div><div class="kpi "><span>العمولة الشهرية الموقوفة</span><strong>50.000 ر.ع</strong></div><div class="kpi "><span>فارق مكافأة نهاية الخدمة الضائع</span><strong>+1,554.000 ر.ع لصالح العامل</strong></div></div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-dark">المستند #6</span>
+          <span class="mono-muted">2026-06-29 و 2026-07-27 · 1005/1215/2026</span>
+        </div>
+        <h3 class="amiri-title">إشعار وقيد الدعوى العمالية بالمحكمة الابتدائية ببركاء</h3>
+        <div class="sub-en">Barka Preliminary Court Case Registration &amp; Notice</div>
+        <p>إشعار رسمي من المجلس الأعلى للقضاء بقيد الطلب رقم 1005/1215/2026 لدى الدائرة فردي مدني بمحكمة بركاء لنظر النزاع بعد تعذر التسوية الودية، وتأكيد حق العامل في مباشرة دعواه أمام القضاء العادل.</p>
+        <div class="split-grid">
+          <div class="box-blue">
+            <strong>الشرح القانوني:</strong>
+            <p>حق التقاضي مكفول بموجب النظام الأساسي للدولة وقانون العمل، وتعتبر أي محاولة لإخراج العامل من البلاد قسراً أثناء تداول الدعوى بمثابة تعطيل لمجرى العدالة.</p>
+            <div class="tags"><span class="tag">المادة 7 من قانون العمل - كفالة حق الشكوى والتقاضي</span><span class="tag">المادة 120 - استمرار الإقامة لحين الفصل في الدعوى</span></div>
+          </div>
+          <div class="box-green">
+            <strong>تفنيد العجز وبلاغ الهروب:</strong>
+            <p>لجوء العامل للقضاء وتثبيت حقه ينفي تماماً فرية الهروب؛ فالشخص موجود في سلطنة عمان ويتابع جلساته القضائية بشجاعة وأمانة مطالباً بحقه بعد 11 سنة خدمة.</p>
+          </div>
+        </div>
+        <div class="kpi-row"><div class="kpi kpi-hi"><span>رقم الدعوى القضائية</span><strong>1005/1215/2026</strong></div><div class="kpi "><span>المحكمة المختصة</span><strong>المحكمة الابتدائية ببركاء</strong></div><div class="kpi "><span>الدائرة</span><strong>فردي مدني / عمالي</strong></div></div>
+      </div>
+      <div class="card">
+        <h3 class="amiri-title">روابط أرشيف جوجل درايف السحابي (2018 – 2026)</h3>
+        <div class="drive-links">
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1BrPWN6UxqpvMnUDymhTfxKlpptLqrALc?usp=sharing" target="_blank">المجلد الرئيسي (Master Drive)</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1BXux5a9Uh57yOfz6YCjjtlfqKkMyh4_z?usp=drive_link" target="_blank">2018 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/19teRKlvVxHMh-yh357wFaL9J--XNWhNb?usp=drive_link" target="_blank">2019 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1EV-NtBLsuPnQk8S4kBH35-vdyPskNaxC?usp=drive_link" target="_blank">2021 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1CjkxAXnXSJF4SfITdcNnn_pq4JPj6E2A?usp=drive_link" target="_blank">2022 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1NEOtCIVOqZ84vNcitGgrcAfmr86WzfYh?usp=drive_link" target="_blank">2023 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1XdOXNcLnBTCo6OsjXVz-g15RivZ1uJ08?usp=drive_link" target="_blank">2024 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/1uhBUWBPAryIa1mhFa_B3maWMud_faznQ?usp=drive_link" target="_blank">2025 Records</a>
+          <a class="drive-link" href="https://drive.google.com/drive/folders/19tKV2xN3GoXt9-PNuNhW4hDgA3_5I3nq?usp=drive_link" target="_blank">2026 Records</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: BARKA COURT CHECKLIST -->
+    <section class="panel page-break" id="sec-checklist">
+      <h2 class="amiri-h2">قائمة المستندات المعتمدة لجلسة المحكمة الابتدائية ببركاء (١٦ بنداً × ٣ نسخ)</h2>
+      
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Original Resident Card (Civil ID: 103352388) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">أصل بطاقة المقيم (الرقم المدني: 103352388)</div>
+          <div class="check-desc">Physical card and clean printed copy. Work permit reference: 10706994. Valid active status.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Passport Copies &amp; Withholding Note <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">نسخ جواز السفر ومذكرة إثبات احتجازه لدى الكفيل</div>
+          <div class="check-desc">Printed copy of passport and visa. Formal statement indicating original passport is illegally held by employer.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Ministry of Labour Complaint Slip <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">إيصال قيد الشكوى العمالية بوزارة العمل (REF2603150080)</div>
+          <div class="check-desc">Official printout for Complaint Ref: REF2603150080 registered on March 15, 2026.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Barka Court Registration Summons <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">إشعار قيد الدعوى بمحكمة بركاء (1005/1215/2026)</div>
+          <div class="check-desc">Official SMS / Judicial Council printout for Case No: 1005/1215/2026.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">3-Page Arabic Court Dossier <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">مذكرة الدعوى القضائية العربية ومطالبة الأجور</div>
+          <div class="check-desc">Official court petition statement citing Oman Labor Law Articles 37, 55, 58, 66.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Bank Muscat WPS Statements (2022–2026) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">كشوفات حساب بنك مسقط ونظام حماية الأجور (250 ر.ع)</div>
+          <div class="check-desc">Official bank statements proving 250 OMR basic monthly wage deposits, disproving 60 OMR contract claim.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Unauthorized Deduction Records (&#39;Loan AC&#39;) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">سجلات الاستقطاعات غير القانونية (قرض وهمي، حجر كورونا 600 ر.ع)</div>
+          <div class="check-desc">Bank and ledger line items showing 50 OMR/mo salary cuts, 600 OMR COVID quarantine penalty, and 217 OMR Ooredoo bill cuts.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Daily Bank Sales Deposit Receipts <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">إيصالات إيداع مبيعات الفرع اليومية الممهورة باسم العامل</div>
+          <div class="check-desc">Stamped deposit receipts bearing Plaintiff&#39;s Civil ID, proving personal cash handling and branch sales deposits.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Accounting Software Ledgers (250 DR) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">كشوفات برنامج المحاسبة الصادرة بحساب 250 DR</div>
+          <div class="check-desc">Internal accounting software screenshots showing salary recorded under 250 DR and invoices issued under user ID.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Branch Sales Records (Up to 53,000 OMR/mo) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">سجلات مبيعات فرع بركاء القياسية (حتى 53,000 ر.ع شهرياً)</div>
+          <div class="check-desc">Monthly performance logs showing Barka branch revenue management from 2018 to 2026.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Signed Customer Running Balance Sheets <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">كشوفات الحساب الجارية الموقعة للزبائن</div>
+          <div class="check-desc">Ledger documents containing Plaintiff&#39;s signature, proving managerial credit control over branch customer accounts.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Designation Mismatch Proofs <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">إثبات مخالفة المهنة (نادل / عامل شحن مقابل مدير فرع 8 سنوات)</div>
+          <div class="check-desc">Documentation showing &#39;Waiter/Loader&#39; visa title contrasted against actual 8-year role as Branch Manager.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Software Password Tampering Evidence <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">إثبات تغيير كلمة سر النظام واصطناع عجز 2,200 ريال أثناء الإجازة</div>
+          <div class="check-desc">Logs showing management changed master password during Plaintiff&#39;s leave to create banoat 2,200 OMR cash shortage.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Ooredoo Official Legal Notice (217 OMR) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">إنذار مكتب المحاماة الرسمي لشركة أوريدو (217 ر.ع)</div>
+          <div class="check-desc">Formal notice for internet line registered under Civil ID for company branch operational use.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Medical Leave Certificate (27/01/2026) <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">شهادة الإجازة المرضية المعتمدة (27/01/2026)</div>
+          <div class="check-desc">Doctor-certified medical leave slip protected under Article 66 of Oman Labor Law.</div>
+        </div>
+      </label>
+
+      <label class="check-row">
+        <input type="checkbox" checked onchange="this.parentElement.classList.toggle('checked', this.checked)" />
+        <div>
+          <div class="check-title">Written Objection &amp; Protest Letters <span class="mono-muted">(3 copies)</span></div>
+          <div class="amiri-sub">خطابات الاعتراض والاحتجاج المكتوبة المسلمة للإدارة</div>
+          <div class="check-desc">Copies of formal written protest letters objecting to illegal wage cuts and arbitrary demotion.</div>
+        </div>
+      </label>
+    </section>
+
+    
+
+    <!-- SECTION 6: SPOKEN DEFENSE -->
+    <section class="panel page-break" id="sec-spoken">
+      <h2 class="amiri-h2">دليل المرافعة الشفهية أمام القاضي (عربي / نطق صوتي / بنغالي)</h2>
+      
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-amber">1. عند افتتاح الجلسة والتعريف بالصفة والوظيفة</span>
+          <button class="btn-mini" onclick="copyText(this, "سيدي القاضي، أنا خادم هذه الشركة بكل أمانة لمدة ١١ عاماً كمدير فرع ومسؤول مبيعات، ولست عاملاً عادياً أو نادلاً كما زوروا في الأوراق.")">نسخ العبارة</button>
+        </div>
+        <blockquote class="amiri-quote">سيدي القاضي، أنا خادم هذه الشركة بكل أمانة لمدة ١١ عاماً كمدير فرع ومسؤول مبيعات، ولست عاملاً عادياً أو نادلاً كما زوروا في الأوراق.</blockquote>
+        <div class="split-grid">
+          <div class="box-stone"><strong>Pronunciation:</strong><p class="mono">Sayyidi al-Qadi, ana khadim hadhihi al-sharika bikulli amanatin li-muddati 11 aaman ka-mudeer far&#39; wa mas&#39;ool mabi&#39;at, wa lastu aamilan aadiyyan aw nadilan kama zawwaroo fil-awraq.</p></div>
+          <div class="box-stone"><strong>অর্থ (বাংলা):</strong><p>মাননীয় বিচারক, আমি এই কোম্পানিতে ১১ বছর অত্যন্ত সততার সাথে ব্রাঞ্চ ম্যানেজার ও সেলস ইনচার্জ হিসেবে কাজ করেছি, সাধারণ লেবার বা ওয়েটার হিসেবে নয় যা তারা কাগজে জালিয়াতি করেছে।</p></div>
+        </div>
+        <div class="tip-bar"><strong>نصيحة الجلسة:</strong> يرسخ في ذهن القاضي المركز الوظيفي الرفيع للعامل وأقدميته الطويلة.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-amber">2. الرد على بلاغ الهروب الكيدي (DCA-20260802114)</span>
+          <button class="btn-mini" onclick="copyText(this, "سيدي القاضي، بلاغ الهروب المقدم ضدي هو بلاغ كيدي وانتقامي؛ لأنني قيدت شكواي بالوزارة في ١٥ مارس ٢٠٢٦ قبل تاريخ هروبي المزعوم، والشركة تحاول ترحيلي لحرماني من مكافأة ١١ سنة.")">نسخ العبارة</button>
+        </div>
+        <blockquote class="amiri-quote">سيدي القاضي، بلاغ الهروب المقدم ضدي هو بلاغ كيدي وانتقامي؛ لأنني قيدت شكواي بالوزارة في ١٥ مارس ٢٠٢٦ قبل تاريخ هروبي المزعوم، والشركة تحاول ترحيلي لحرماني من مكافأة ١١ سنة.</blockquote>
+        <div class="split-grid">
+          <div class="box-stone"><strong>Pronunciation:</strong><p class="mono">Sayyidi al-Qadi, balagh al-huroob al-muqaddam daddi huwa balaghun kaydiyyun wa intiqamiyyun; li-annani qayyadtu shakwaya bil-wizarati fi 15 Maris 2026 qabla tareekh huroobiyal-maz&#39;oom.</p></div>
+          <div class="box-stone"><strong>অর্থ (বাংলা):</strong><p>মাননীয় বিচারক, আমার বিরুদ্ধে দেওয়া পলাতক (হুরুপ) অভিযোগটি সম্পূর্ণ মিথ্যা ও প্রতিশোধমূলক; কারণ তাদের দেখানো তারিখের আগেই ১৫ মার্চ আমি মন্ত্রণালয়ে মামলা করেছি।</p></div>
+        </div>
+        <div class="tip-bar"><strong>نصيحة الجلسة:</strong> ينسف دعوى الهروب فوراً بالاستناد إلى أسبقية الشكوى الرسمية المقيدة.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-amber">3. الرد على فرية العجز المالي وسلفيات الآخرين</span>
+          <button class="btn-mini" onclick="copyText(this, "أطلب من المحكمة الموقرة فحص كشف الحساب؛ الشركة قامت بدس ديون وسلفيات عمال آخرين باسمي، والرصيد في نظامهم نفسه كان دائناً لصالحي بمبلغ ٢١ ريالاً، والعجز وهمي تم اصطناعه بعد تغيير كلمة سر النظام.")">نسخ العبارة</button>
+        </div>
+        <blockquote class="amiri-quote">أطلب من المحكمة الموقرة فحص كشف الحساب؛ الشركة قامت بدس ديون وسلفيات عمال آخرين باسمي، والرصيد في نظامهم نفسه كان دائناً لصالحي بمبلغ ٢١ ريالاً، والعجز وهمي تم اصطناعه بعد تغيير كلمة سر النظام.</blockquote>
+        <div class="split-grid">
+          <div class="box-stone"><strong>Pronunciation:</strong><p class="mono">Atlubu min al-mahkamati al-mowaqqara fahs kashf al-hisab; al-sharika qamat bi-dassi duyoon wa salafiyyat ummalin aakhareena bi-ismi, wal-raseedu fi nizamiheem nafsahu kana da&#39;inan li-salihi.</p></div>
+          <div class="box-stone"><strong>অর্থ (বাংলা):</strong><p>আদালতের কাছে অনুরোধ কোম্পানির হিসাব খতিয়ে দেখা হোক; তারা অন্য কর্মচারীদের ঋণ আমার অ্যাকাউন্টে ঢুকিয়ে দিয়েছে, তাদের সফটওয়্যারেই আমার পাওনা ব্যালেন্স ছিল, শর্টেজ ভুয়া।</p></div>
+        </div>
+        <div class="tip-bar"><strong>نصيحة الجلسة:</strong> يوجه المحكمة مباشرة لمستند الإدانة المحاسبي المحفوظ في أوراق الدعوى.</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-amber">4. إثبات الراتب الحقيقي (250 ر.ع) ودحض عقد الـ 60 ر.ع</span>
+          <button class="btn-mini" onclick="copyText(this, "كشوفات حسابي في بنك مسقط تثبت أن راتبي الفعلي هو ٢٥٠ ريالاً يودع شهرياً، وعقد الـ ٦٠ ريالاً عقد صوري مسجل دون علمي للتهرب من الرسوم ومكافأة نهاية الخدمة.")">نسخ العبارة</button>
+        </div>
+        <blockquote class="amiri-quote">كشوفات حسابي في بنك مسقط تثبت أن راتبي الفعلي هو ٢٥٠ ريالاً يودع شهرياً، وعقد الـ ٦٠ ريالاً عقد صوري مسجل دون علمي للتهرب من الرسوم ومكافأة نهاية الخدمة.</blockquote>
+        <div class="split-grid">
+          <div class="box-stone"><strong>Pronunciation:</strong><p class="mono">Kushoofatu hisabi fi Bank Muscat tuthbitu anna ratibiyal-fi&#39;liyya huwa 250 Riyalan yooda&#39;u shahriyyan, wa aqdul-60 Riyalan aqdun sooriyyun.</p></div>
+          <div class="box-stone"><strong>অর্থ (বাংলা):</strong><p>ব্যাংক মাস্কাটের স্টেটমেন্ট প্রমাণ করে আমার আসল বেতন ২৫০ রিয়াল যা নিয়মিত জমা হতো, আর ৬০ রিয়ালের চুক্তিটি আমার অজান্তে জালিয়াতি করা হয়েছিল।</p></div>
+        </div>
+        <div class="tip-bar"><strong>نصيحة الجلسة:</strong> يقدم الحجة الدامغة الملزمة بنص قانون حماية الأجور (WPS).</div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <span class="badge-amber">5. المطالبة بجواز السفر المحتجز والتنازل</span>
+          <button class="btn-mini" onclick="copyText(this, "أطالب باسترداد جواز سفري الأصلي المحتجز لديهم بشكل غير قانوني، وتمكيني من نقل كفالتي (التنازل) لأتمكن من إعالة بناتي الأربع في ظل انقطاع راتبي.")">نسخ العبارة</button>
+        </div>
+        <blockquote class="amiri-quote">أطالب باسترداد جواز سفري الأصلي المحتجز لديهم بشكل غير قانوني، وتمكيني من نقل كفالتي (التنازل) لأتمكن من إعالة بناتي الأربع في ظل انقطاع راتبي.</blockquote>
+        <div class="split-grid">
+          <div class="box-stone"><strong>Pronunciation:</strong><p class="mono">Atlubu bi-istirdadi jawazi safariyal-asli al-muhtajazi ladayhim bi-shaklin ghayri qanooni, wa tamkeeni min naqli kafalati (al-tanazul).</p></div>
+          <div class="box-stone"><strong>অর্থ (বাংলা):</strong><p>আমার বেআইনিভাবে আটকে রাখা মূল পাসপোর্ট ফেরত দেওয়া হোক এবং আমাকে ভিসা ট্রান্সফার (তানাজুল) দেওয়া হোক যাতে আমার চার মেয়ের মুখে খাবার তুলে দিতে পারি।</p></div>
+        </div>
+        <div class="tip-bar"><strong>نصيحة الجلسة:</strong> يجمع بين الشق الإنساني الملح والواجب القانوني الصارم لحماية كرامة العامل.</div>
+      </div>
+    </section>
+
+    
+
+    <!-- SECTION 7: MAIN WORKING EXPLAINED, BANGLA LEGAL RESEARCH & FUTURE OPTIONS -->
+    <section class="panel page-break" id="sec-bangla" dir="ltr" style="text-align:left;">
+      <h2 class="amiri-h2" style="font-family:'Cairo',sans-serif;">বাংলা ও ইংরেজি গাইড: অ্যাপের মূল কাজ, শ্রম আইন রিসার্চ ও ভবিষ্যৎ পরিকল্পনা</h2>
+      <h3 style="font-size:16px;margin:16px 0 10px;color:#064e3b;">অংশ ১: অ্যাপের ১০টি ফিচার কীভাবে কাজ করে ও উপকারিতা</h3>
+      
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>১. শ্রম মন্ত্রণালয়ের অফিশিয়াল পাতা (MOL Decree Memo)</strong>
+          <span class="mono-muted">Royal Decree 53/2023 &amp; Legality Mode</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> এখানে ওমান শ্রম মন্ত্রণালয়ের অফিশিয়াল হেডারসহ আমিরি (Amiri) ও কায়রো (Cairo) ফন্টে আপনার মূল আরবি আবেদনপত্র রয়েছে। উপরের সবুজ টগল বাটনে ক্লিক করে টাকার অঙ্ক লুকিয়ে শুধু &quot;আইনি বৈধতা মোড&quot; চালু করা যায়।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> হুরুপ বাতিলের প্রাথমিক শুনানিতে বিতর্কিত টাকার অঙ্ক নিয়ে ঝামেলা না করে সরাসরি ৬০ রিয়ালের ভুয়া চুক্তি বাতিল, শর্টেজ খণ্ডন ও পাসপোর্ট ফেরতের আইনি আদেশ পেতে সাহায্য করে।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>২. সানাদ সেন্টার হুরুপ বাতিল আবেদন (Sanad Grievance)</strong>
+          <span class="mono-muted">DCA-20260802114 Cancellation Draft</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> বাটনে ক্লিক করলে সানাদ সেন্টারের টাইপিস্টকে দেওয়ার জন্য প্রস্তুত আরবি তজল্লুম (تظلم) ড্রাফট ওপেন হয়—যেখানে আপনার পূর্ববর্তী কেস REF2603150080 ও কোর্ট কেস 1005/1215/2026 যুক্ত রয়েছে।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> মামলা চলমান অবস্থায় কোম্পানি যে প্রতিশোধমূলক হুরুপ (DCA-20260802114) দিয়েছে, তা সরকারি পোর্টালে (&quot;تظلم من بلاغ ترك العمل&quot;) জমা দিয়ে দ্রুত বাতিল করতে পারবেন।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৩. প্রমাণপত্র, ছবি ও গুগল ড্রাইভ QR ভল্ট</strong>
+          <span class="mono-muted">Exhibits 1–6 &amp; 2018–2026 Drive Archive</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> আপনার সব গুরুত্বপূর্ণ প্রমাণের ডিজিটাল কপি (MARUF LOAN A/C লেজার, ৫টি রেসিডেন্ট কার্ড, অরিডু নোটিশ, ব্যাংক মাস্কাট WPS ও ড্রাইভের QR কোড) সাজানো ও সার্চযোগ্যভাবে রাখা হয়েছে।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> বিচারক প্রিন্ট করা কাগজের QR কোড স্ক্যান করেই সরাসরি ২০১৮–২০২৬ সালের মূল ডিপোজিট স্লিপ ও ইনভয়েস দেখতে পারবেন।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৪. হুরুপ ও শর্টেজ খণ্ডন টাইমলাইন</strong>
+          <span class="mono-muted">Chronological Proof of Malicious Retaliation</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> ১৫ মার্চ ২০২৬ (আপনার অভিযোগ) বনাম ৩০ মার্চ ২০২৬ (কোম্পানির মিথ্যা পলাতক দাবি) এবং ১৫ জুনের Rejected হুরুপের তারিখভিত্তিক প্রমাণ তুলে ধরে।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> প্রথম দেখাতেই প্রমাণ হয় আপনি পালাননি—বরং আপনার মামলার ১৫ দিন পর কোম্পানি প্রতিহিংসামূলকভাবে হুরুপ দিয়েছে।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৫. বারকা আদালতের ১৬-দফা চেকলিস্ট</strong>
+          <span class="mono-muted">3 Physical Sets for Judge, Employer &amp; Self</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> আদালতে নেওয়ার জন্য ১৬টি প্রয়োজনীয় নথির তালিকা (প্রতিটির ৩ কপি করে)। আপনি টিক দিলে তা ব্রাউজারে অটো-সেভ হয়ে থাকে।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> শুনানির দিন কোনো জরুরি কাগজ (যেমন ২৭/০১/২০২৬ মেডিকেল স্লিপ বা REF2607290085 রসিদ) বাসায় ফেলে যাওয়ার ঝুঁকি থাকবে না।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৬. ১১ বছরের গ্র্যাচুইটি ও বেতন কাটিং হিসাব</strong>
+          <span class="mono-muted">EOSB Gratuity &amp; Illegal Deduction Audit</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> ধারা ৬১ অনুযায়ী ২৫০ রিয়াল আসল বেতনে ১১ বছরের গ্র্যাচুইটি (২,৩৭৫ রিয়াল) বনাম ৬০/৮০ রিয়াল ভুয়া চুক্তিতে কত ক্ষতি হয় তা হিসাব করে দেখায়।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> কোর্টে টাকার দাবি তোলার সময় বা কোম্পানির সাথে NOC/টাকা সমঝোতায় বসার সময় আপনার হাতে নিখুঁত অঙ্ক থাকবে।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৭. আদালতে মৌখিক বক্তব্যের বাংলা ও আরবি গাইড</strong>
+          <span class="mono-muted">Spoken Arabic Script + Pronunciation</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> বিচারকের সামনে বলার জন্য ৫টি মূল আরবি বাক্য, ইংরেজি উচ্চারণ ও বাংলা অর্থ একসাথে দেওয়া আছে।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> আরবি বলতে ভয় না পেয়ে দেখে দেখে আত্মবিশ্বাসের সাথে বিচারককে আপনার ১১ বছরের সততা ও কোম্পানির জালিয়াতি বোঝাতে পারবেন।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৮. কালার A4 প্রিন্ট ও PDF তৈরি</strong>
+          <span class="mono-muted">Crystal-Clean Light Print Dossier</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> এক ক্লিকে সাদা পটভূমিতে Amiri ও Cairo ফন্টে সাজানো A4 প্রিভিউ ও প্রিন্ট ডায়ালগ খোলে। চাইলে টাকার অঙ্ক ছাড়া শুধু মন্ত্রণালয়ের কপি প্রিন্ট করা যায়।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> যে কোনো কালার প্রিন্টার থেকে কোর্ট ও মন্ত্রণালয়ে জমা দেওয়ার উপযোগী প্রফেশনাল ডসিয়ার বই প্রিন্ট করতে পারবেন।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>৯. ব্যাকআপ, রিস্টোর এবং অফলাইন HTML ডাউনলোড</strong>
+          <span class="mono-muted">JSON Backup + Standalone Full Web HTML</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> আপনার চেকলিস্ট, কাস্টম নোট এবং পুরো ওয়েবসাইটটি এক ক্লিকে .json ব্যাকআপ বা সিঙ্গেল অফলাইন .html ফাইল হিসেবে ডাউনলোড করা যায়।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> ইন্টারনেট না থাকলেও মোবাইলে বা ল্যাপটপে পুরো অ্যাপ ও প্রমাণপত্র খুলতে ও প্রিন্ট করতে পারবেন এবং নতুন ডিভাইসে ব্যাকআপ থেকে সব তথ্য ফেরত পাবেন।</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>১০. ফুল মাস্টার প্রম্পট ইঞ্জিন (Master Prompt)</strong>
+          <span class="mono-muted">Complete Legal &amp; Case Prompt Generator</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> আপনার পুরো কেসের সব নম্বর, আইন, ড্রাইভ লিংক ও বক্তব্য ৩টি মোডে একত্র করে কপি, TXT বা HTML হিসেবে ডাউনলোড করার সুবিধা দেয়।</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> ভবিষ্যতে যেকোনো আইনজীবী, অনুবাদক বা AI টুলকে এক ক্লিকে আপনার পুরো মামলার নির্ভুল সারসংক্ষেপ দিতে পারবেন।</div>
+      </div>
+      <h3 style="font-size:16px;margin:20px 0 10px;color:#064e3b;">অংশ ২: ওমান শ্রম আইন রিসার্চ ও আপনার মামলার সুরক্ষা</h3>
+      
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">বেতন ও অবৈধ কর্তন · মাসে ২২০ রিয়াল পর্যন্ত অবৈধ কর্তন</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">সম্পূর্ণ বেআইনি (অবৈধ বেতন জব্দ)</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">৭৩% বেতন কর্তন ও ২৫% আইনি সীমা লঙ্ঘন</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>মাসিক ২৫০–৩০০ রিয়াল বেতন থেকে ২২০ রিয়াল পর্যন্ত কেটে হাতে মাত্র ৭৭–৮০ রিয়াল দেওয়া (শর্টেজ ৫০, কাস্টমার বাকি ১০০, মেডিকেল ২৫, অ্যাডভান্স ১৫ রিয়াল)।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>ওমান শ্রম আইন (ধারা ৫৬, ৫৮ ও ৫৯): আদালতের আদেশ ও লিখিত সম্মতি ছাড়া ২৫%-এর বেশি বেতন কাটা সম্পূর্ণ নিষিদ্ধ।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>ব্যাংক মাস্কাট WPS স্টেটমেন্ট দেখিয়ে অবৈধ কাটিং ফেরত ও ৬০ রিয়ালের ভুয়া চুক্তি বাতিল দাবি করুন।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">ব্যবসায়িক ঝুঁকি ও শর্টেজ · ২,২০০–৩,০০০ রিয়াল ভুয়া দায় চাপানোর চেষ্টা</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">বাতিল ও ভিত্তিহীন (পাসওয়ার্ড টেম্পারিং প্রমাণিত)</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">কাস্টমার বাকি (Customer Baki) ও ২,২০০ রিয়াল ভুয়া শর্টেজ</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>২০২২ সালে ১,৫৮০ রিয়ালের শর্টেজ মৌখিকভাবে মওকুফ করার পরও ২০২৪-এ আপনার ছুটিতে থাকার সময় সফটওয়্যার পাসওয়ার্ড বদলে অন্য কর্মীদের (SHAJAHAN, HAFEZ) লোন ঢুকিয়ে ২,২০০ রিয়ালের শর্টেজ তৈরি করা।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>ব্যবসায়িক ক্ষতি ও কাস্টমার বাকি মালিকের বাণিজ্যিক ঝুঁকি; কর্মীর ইচ্ছাকৃত চুরি প্রমাণ ছাড়া তা বেতন থেকে কাটা যায় না। MARUF LOAN A/C লেজারে ০৬/০৭/২০২৪ তারিখে আপনার পাওনা ছিল +২১.৮০ রিয়াল Credit।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>স্বাক্ষরিত অনুমোদিত অডিট রিপোর্ট দাবি করুন এবং MARUF LOAN A/C লেজার প্রমাণ হিসেবে আদালতে দাখিল করুন।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">হুরুপ / পলাতক অভিযোগ · জোরপূর্বক নির্বাসন ও ১১ বছরের পাওনা নষ্টের চক্রান্ত</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">বাতিলযোগ্য (Malicious &amp; Retaliatory)</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">মামলা চলমান অবস্থায় প্রতিশোধমূলক হুরুপ (DCA-20260802114)</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>১৫/০৩/২০২৬ তারিখে আপনার অভিযোগ (REF2603150080) দায়েরের পর ১৫/০৬/২০২৬ তারিখে কোম্পানি প্রথম হুরুপ দিলে তা মন্ত্রণালয় Rejected করে; পরে ০২/০৮/২০২৬-এ ১৪৮ রিয়াল টিকেট দিয়ে ৩০/০৩/২০২৬-এ পলাতক দেখিয়ে দ্বিতীয় হুরুপ নেয়।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>শ্রম মন্ত্রণালয়ের নিয়ম অনুযায়ী চলমান শ্রম অভিযোগ বা কোর্ট কেস (1005/1215/2026) থাকলে মালিক কোনো কর্মীর বিরুদ্ধে হুরুপ বা শাস্তিমূলক ব্যবস্থা নিতে পারেন না।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>সানাদ সেন্টারে তজল্লুম (REFXG 20261009001) ও কোর্টের সমন জমা দিয়ে হুরুপ বাতিল করুন।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">গ্র্যাচুইটি ও চাকরির মেয়াদ · ২,৩৭৫ রিয়াল (২৫০ রিয়ালে) বনাম ৫৭০ রিয়াল (৬০ রিয়ালে)</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">আইনগতভাবে বাধ্যতামূলক অধিকার</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">১১ বছরের গ্র্যাচুইটি (EOSG) ও জাল ৬০ রিয়ালের চুক্তি</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>২০১৫ থেকে ১১ বছর কাজ করিয়ে এবং ২০১৮ সালে বারকা শাখা শূন্য থেকে ৫৩,০০০ রিয়াল/মাস সেলসে তুলে আনার পর ৬০ বা ৮০ রিয়াল বেতন দেখিয়ে গ্র্যাচুইটি ফাঁকি দেওয়ার চেষ্টা।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>ধারা ৬১ ও ধারা ৫৩: ব্যাংক মাস্কাট WPS অনুযায়ী প্রকৃত বেতন ২৫০ রিয়াল ধরে প্রথম ৩ বছর ১৫ দিন/বছর এবং পরবর্তী ৮ বছর ৩০ দিন/বছর হারে গ্র্যাচুইটি দিতে বাধ্য।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>পূর্ণ পাওনা না পেয়ে কোনো ক্যান্সেলেশন বা ডিসচার্জ পেপারে স্বাক্ষর করবেন না।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">পাসপোর্ট ও পেশা পরিবর্তন · চলাফেরার স্বাধীনতা ও ব্যাংক/ভিসা অধিকার খর্ব</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">গুরুতর আইন লঙ্ঘন</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">মূল পাসপোর্ট আটকে রাখা ও ভুয়া পেশা (Waiter / Loader)</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>পাসপোর্ট অবৈধভাবে জব্দ করে রাখা এবং ব্রাঞ্চ ম্যানেজার হয়েও ভিসায় &quot;ওয়েটার / Waiter&quot; (২০১৮–১৯) ও পরে &quot;Loader&quot; (২০২৫) লিখে রাখা।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>ধারা ২৯ ও ১১৪ এবং ওমান পুলিশের নির্দেশনা: মালিক পাসপোর্ট আটকে রাখতে পারেন না এবং প্রকৃত কাজের বিপরীত ভুয়া পেশা দেখানো দণ্ডনীয়।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>ব্যাংক কার্ড ভেরিফিকেশনের লিখিত অনুরোধে পাসপোর্ট ফেরত চাওয়া অথবা মন্ত্রণালয় ও দূতাবাসে অভিযোগ জানানো।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">মেডিকেল ও ইন্টারনেট বিল · ২১৭ রিয়াল (Ooredoo) + ৬০০ রিয়াল (কোয়ারেন্টাইন) + ২৫ রিয়াল (মেডিকেল)</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">অবৈধ ও ফেরতযোগ্য</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">অরিডু ওয়ার্কশপ বিল (২১৭ রিয়াল) ও মেডিকেল লিভ কর্তন (২৫ রিয়াল)</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>ব্রাঞ্চের ওয়াইফাই লাইন আপনার আইডিতে খুলে বিল না দেওয়ায় লিগ্যাল নোটিশ ও ২১৭ রিয়াল বেতন থেকে কাটা; এবং ২৭/০১/২০২৬ তারিখের মেডিকেল সার্টিফিকেট থাকা সত্ত্বেও ২৫ রিয়াল কাটা।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>ধারা ৫৪ ও ৬৬: অফিস পরিচালনার খরচ মালিকের দায় এবং অনুমোদিত মেডিকেল সার্টিফিকেট থাকলে বেতনসহ ছুটি কর্মীর অধিকার।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>ডাক্তারের স্লিপ ও অরিডু লিগ্যাল নোটিশ (হিসাব ২০৭২১১১৫) আদালতে জমা দিয়ে টাকা ফেরত দাবি করুন।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">ভিসা ও NOC ট্রান্সফার (২০২৬ নিয়ম) · ভিসা নবায়নে দেরির জন্য মালিকের মাসে ৫০ রিয়াল জরিমানা</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">কর্মীর সংবিধিবদ্ধ অধিকার</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">২৪ মাসের ওয়ার্ক পারমিট ও বিনা বাধায় স্পনসর পরিবর্তন</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>চাকরি ছাড়ার হুমকি দিয়ে ৮০ রিয়ালে কাজ করতে চাপ দেওয়া এবং ট্রান্সফার (Tanazul) আটকে রাখার ভয় দেখানো।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>ওমান শ্রম আইন ২০২৬ ফ্রেমওয়ার্ক: চুক্তি শেষ হলে, ৩০ দিনের মধ্যে বৈধ চুক্তি নিবন্ধন না করলে, বা বেতন/অধিকার লঙ্ঘন করলে কর্মী MOL-এর মাধ্যমে ট্রান্সফার (NOC) পেতে পারেন।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>বকেয়া গ্র্যাচুইটি ও আইনি অভিযোগের ভিত্তিতে নিঃশর্ত রিলিজ (NOC / Tanazul) আদায় করুন।</p></div>
+        </div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">ভবিষ্যৎ নিরাপত্তা ও পরিবার · পরিবারের ভরণপোষণ ও ঋণের চাপ</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">সুরক্ষিত অধিকার</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">৬ সদস্যের পরিবার (স্ত্রী ও ৪ কন্যা) ও কর্মজীবনের রূপান্তর</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>বেতন বন্ধ করে মানসিক ও আর্থিক চাপে ফেলে জোরপূর্বক আপস করানোর চেষ্টা।</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>অভিযোগ করার কারণে প্রতিশোধমূলক বরখাস্ত নিষিদ্ধ; মন্ত্রণালয় ও বাংলাদেশ দূতাবাস প্রবাসী কর্মীর সুরক্ষায় আইনি সহায়তা দেয়।</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>দূতাবাস হটলাইন (+968 9675 2266) ও MOL (80077000)-এর সাথে সমন্বয় করে ট্রান্সফার ও নতুন কাজের/ব্যবসার পথ তৈরি করা।</p></div>
+        </div>
+      </div>
+      <h3 style="font-size:18px;margin:20px 0 12px;color:#1e3a8a;">অংশ ৩: ভবিষ্যৎ অপশন ও নিরাপদ কর্মজীবন গড়ার ৩-ধাপ রোডম্যাপ</h3>
+      
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong style="color:#1e3a8a;">ধাপ ১ — তাৎক্ষণিক সুরক্ষা (এখনই করণীয়) · Phase 1 — Immediate Legal Shield</strong>
+          <span class="mono-muted">আগামী ৭–১৪ দিন</span>
+        </div>
+        <h3 style="margin:6px 0;font-size:16px;font-family:'Cairo',sans-serif;">হুরুপ বাতিল, পাসপোর্ট উদ্ধার ও চাকরি সুরক্ষা</h3>
+        <p>প্রাথমিক লক্ষ্য হলো আপনার বৈধ রেসিডেন্ট স্ট্যাটাস রক্ষা করা, যাতে কোম্পানি ১৪৮ রিয়ালের টিকেট ব্যবহার করে আপনাকে জোরপূর্বক দেশে পাঠাতে না পারে।</p>
+        <ul style="margin:8px 0 0 18px;padding:0;font-size:12.5px;">
+          <li style="margin-bottom:4px;">সানাদ সেন্টারের আরবি ড্রাফট ব্যবহার করে REFXG 20261009001 আপিল ও কোর্ট সমন (1005/1215/2026) দিয়ে হুরুপ (DCA-20260802114) বাতিল নিশ্চিত করা।</li><li style="margin-bottom:4px;">শ্রম মন্ত্রণালয়ের শুনানিতে &quot;وضع الوزارة: المشروعية والمرسوم فقط&quot; মোডের প্রিন্ট কপি জমা দিয়ে ৬০ রিয়ালের চুক্তি ও শর্টেজ ভুয়া প্রমাণ করা।</li><li style="margin-bottom:4px;">বাংলাদেশ দূতাবাস (+968 2460 3328) ও ওমান মানবাধিকার কমিশনে (80077444) পাসপোর্ট আটকের বিষয়টি নথিভুক্ত রাখা।</li>
+        </ul>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong style="color:#1e3a8a;">ধাপ ২ — কৌশলগত দরকষাকষি (আদালত ও সমঝোতা) · Phase 2 — Court Leverage &amp; NOC Transfer</strong>
+          <span class="mono-muted">আদালতের শুনানি চলাকালীন</span>
+        </div>
+        <h3 style="margin:6px 0;font-size:16px;font-family:'Cairo',sans-serif;">১১ বছরের পাওনাকে লিভারেজ করে NOC / ভিসা ট্রান্সফার</h3>
+        <p>আপনার ১১ বছরের গ্র্যাচুইটি ও বকেয়া বেতনের আইনি চাপ কোম্পানিকে সমঝোতায় আসতে বাধ্য করবে।</p>
+        <ul style="margin:8px 0 0 18px;padding:0;font-size:12.5px;">
+          <li style="margin-bottom:4px;">পূর্ণ প্রাপ্য বা লিখিত সমঝোতা ছাড়া কোনো সাদা কাগজে বা ক্যান্সেলেশন পেপারে স্বাক্ষর না করা।</li><li style="margin-bottom:4px;">আদালতে ১৬-দফা চেকলিস্টের ৩ সেট কপি এবং Bank Muscat WPS ও MARUF LOAN A/C প্রমাণ জমা দেওয়া।</li><li style="margin-bottom:4px;">দরকষাকষিতে বকেয়া অর্থ আদায়ের পাশাপাশি অবশ্যই নিঃশর্ত রিলিজ (NOC / Tanazul) ও মূল পাসপোর্ট ফেরত নেওয়া।</li>
+        </ul>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong style="color:#1e3a8a;">ধাপ ৩ — ভবিষ্যৎ কর্মজীবন ও স্বাধীন আয়ের পথ · Phase 3 — Career Growth &amp; Digital Independence</strong>
+          <span class="mono-muted">ট্রান্সফার ও মামলা নিষ্পত্তির পর</span>
+        </div>
+        <h3 style="margin:6px 0;font-size:16px;font-family:'Cairo',sans-serif;">অ্যালুমিনিয়াম-গ্লাস সেলস অভিজ্ঞতা ও ডিজিটাল ব্যবসায় রূপান্তর</h3>
+        <p>দীর্ঘ ৮+ বছর একটি ব্রাঞ্চ শূন্য থেকে গড়ে তুলে মাসে ৫৩,০০০ রিয়াল সেলস পরিচালনা করার বাস্তব অভিজ্ঞতা ও ডিজিটাল দক্ষতা আপনার সবচেয়ে বড় পুঁজি।</p>
+        <ul style="margin:8px 0 0 18px;padding:0;font-size:12.5px;">
+          <li style="margin-bottom:4px;">ওমানে নতুন ও বিশ্বস্ত প্রতিষ্ঠানে ব্রাঞ্চ ম্যানেজার বা সিনিয়র সেলস এক্সিকিউটিভ পদে ভিসা ট্রান্সফার (NOC) নেওয়া।</li><li style="margin-bottom:4px;">একই সাথে আপনার ডিজিটাল দক্ষতা ও মার্কেটিং/ডকুমেন্টেশন অভিজ্ঞতা কাজে লাগিয়ে স্বাধীন ফ্রিল্যান্স বা ডিজিটাল প্রজেক্ট (যেমন MarufEdge ProMedia) গড়ে তোলা যাতে একক মালিকের ওপর নির্ভরশীল হতে না হয়।</li><li style="margin-bottom:4px;">সব ব্যাংক লেনদেন, চুক্তিপত্র এবং মাসিক হিসাব শুরু থেকেই নিজের ক্লাউড ড্রাইভে নিরাপদ রাখা।</li>
+        </ul>
+      </div>
+      <h3 style="font-size:16px;margin:20px 0 10px;color:#78350f;">Part 4: English Explained Workflow &amp; Future Actions</h3>
+      
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>MOL Formal Memorandum (Legality &amp; Royal Decree 53/2023)</strong>
+          <span class="mono-muted">صحيفة وزارة العمل الرسمية (المشروعية والمرسوم ٥٣/٢٠٢٣)</span>
+        </div>
+        <p><strong>How It Works:</strong> Displays the formal Arabic legal memorandum formatted for Oman MOL settlement officers, with a toggle to hide contested OMR amounts and focus purely on statutory legality.</p>
+        <p><strong>Case Benefit:</strong> Proves complaint priority (REF2603150080) and invalidates the retaliatory Huroob and sham 60 OMR contract without stalling administrative cancellation over amount disputes.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Print this sheet in color and attach it to Grievance REFXG 20261009001 at the upcoming MOL settlement hearing to cancel Huroob and unlock visa transfer.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Complete Primary Court Legal Brief (Barka Case 1005/1215/2026)</strong>
+          <span class="mono-muted">المذكرة القضائية الشاملة للمحكمة الابتدائية ببركاء</span>
+        </div>
+        <p><strong>How It Works:</strong> Combines the full factual chronology, Bank Muscat WPS proof, Barka branch sales leadership, and legal rebuttal of the fabricated shortage in one structured court filing.</p>
+        <p><strong>Case Benefit:</strong> Gives the Judge complete visibility into 11 years of continuous service and exposes the contradiction between the &quot;Waiter/Loader&quot; permit and 53,000 OMR/month branch leadership.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Submit 3 printed sets at the Barka Primary Court hearing to pursue full 11-year EOSB gratuity, debt clearance, passport return, and unconditional NOC.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Evidence Vault, Digital Facsimiles &amp; 2018–2026 Drive QR Archive</strong>
+          <span class="mono-muted">حافظة الأدلة والمستندات ورموز QR لأرشيف جوجل درايف</span>
+        </div>
+        <p><strong>How It Works:</strong> Organizes digital facsimiles of core exhibits (MARUF LOAN A/C sub-ledger, 5 Resident Cards, Ooredoo notice, WPS) alongside scannable 2018–2026 Google Drive QR archives.</p>
+        <p><strong>Case Benefit:</strong> Proves mathematically that your MARUF LOAN A/C held a +21.80 OMR Credit balance on 06/07/2024 prior to Master Password tampering and third-party loan injections.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Keep offline mirrors of all Google Drive folders and hand the QR sheet to the Judge so original deposit slips and invoices can be verified instantly.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Malicious Huroob Rebuttal &amp; Chronological Timeline</strong>
+          <span class="mono-muted">تفنيد بلاغ الهروب الكيدي والتسلسل الزمني</span>
+        </div>
+        <p><strong>How It Works:</strong> Maps every date chronologically to prove your 15/03/2026 complaint preceded the alleged 30/03/2026 desertion by 15 days and highlights the previously Rejected Huroob.</p>
+        <p><strong>Case Benefit:</strong> Destroys the employer’s absconding claim and exposes the 148 OMR deportation ticket and second filing as coercive retaliation to waive your 11-year dues.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Use the Sanad Grievance modal draft to finalize cancellation of DCA-20260802114, shielding your residency from deportation until final judgment and NOC transfer.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Barka Court Filing Checklist (16 Items × 3 Physical Sets)</strong>
+          <span class="mono-muted">قائمة المحكمة الابتدائية ببركاء (١٦ مستنداً × ٣ نسخ)</span>
+        </div>
+        <p><strong>How It Works:</strong> Lets you track readiness across all 16 mandatory court documents in 3 sets (Judge, Employer, Self), auto-saving progress to localStorage and syncing with PDF/HTML exports.</p>
+        <p><strong>Case Benefit:</strong> Prevents leaving critical evidence behind on hearing day—including the 27/01/2026 sick leave slip, Ooredoo notice, and Bank Muscat WPS statements.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Check off all 16 items and bind 3 indexed physical folders at least 48 hours before your next scheduled hearing at Barka Primary Court.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Financial Claims Audit &amp; Illegal Deduction Calculator</strong>
+          <span class="mono-muted">جدول المستحقات المالية وتدقيق الخصومات غير القانونية</span>
+        </div>
+        <p><strong>How It Works:</strong> Calculates 11-year End-of-Service Gratuity under Article 61 on your 250 OMR actual WPS wage versus the 60 OMR sham contract, and audits deductions exceeding the 25% statutory cap.</p>
+        <p><strong>Case Benefit:</strong> Arms you with legally backed OMR figures to reclaim quarantine cuts (600 OMR), Ooredoo line deductions (217 OMR), recurring 50 OMR cuts, and full 11-year EOSB.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Use this audited statutory total as decisive legal leverage in court or settlement talks to secure full payout plus unconditional sponsorship transfer (NOC).</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Courtroom Spoken Defense Script (Arabic + Phonetics + Bangla)</strong>
+          <span class="mono-muted">مساعد المرافعة الشفهية أمام سعادة القاضي (عربي / بنغالي)</span>
+        </div>
+        <p><strong>How It Works:</strong> Provides the exact high-impact Arabic sentences to address the Judge, paired with clear transliteration, Bangla meaning, and instant courtroom tactical tips.</p>
+        <p><strong>Case Benefit:</strong> Enables you to deliver a calm, confident 2-minute oral statement to the Judge on your 250 OMR WPS wage, retaliatory Huroob, and passport retention.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Practice reading all 5 core Arabic phrases aloud before every session and keep a printed pocket copy ready at the courtroom podium.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>Master Prompt Engine (Full Legal Brief &amp; Future Action Blueprint)</strong>
+          <span class="mono-muted">محرك البرومبت الشامل وخطة العمل المستقبلية الموحدة</span>
+        </div>
+        <p><strong>How It Works:</strong> Compiles every verified filing, Royal Decree 53/2023 article, Drive link, checklist state, custom notes, and 3-phase future roadmap into copyable TXT and HTML formats.</p>
+        <p><strong>Case Benefit:</strong> Lets you share a 100% accurate, complete case brief with an Omani lawyer, legal typist, or translation assistant in seconds without missing a single reference number.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Add new hearing updates in Backup &amp; Notes so the Master Prompt updates dynamically, and export a fresh Prompt HTML snapshot after each court date.</div>
+      </div>
+
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>All Features, Legal Research &amp; 3-Phase Future Options Hub</strong>
+          <span class="mono-muted">مركز الدليل الشامل والبحث القانوني وخارطة المستقبل (بنغالي / متعدد اللغات)</span>
+        </div>
+        <p><strong>How It Works:</strong> Explains every single app feature in detail, provides a searchable/filterable Omani labour law research matrix, and maps out a 3-phase future career &amp; visa roadmap.</p>
+        <p><strong>Case Benefit:</strong> Connects your legal evidence directly to real-life protection: stopping deportation first, leveraging EOSB for NOC transfer second, and transitioning to stable career independence third.</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> Future Action: Use the quick-launch cards to jump into each legal tool, copy the full explained roadmap text, or download the offline HTML dossier for court day.</div>
+      </div>
+    </section>
+
+    <!-- SECTION 8: FULL MASTER PROMPT -->
+    <section class="panel page-break" id="sec-prompt">
+      <div class="card-header">
+        <h2 class="amiri-h2" style="margin:0; border:none;">البرومبت الرئيسي الشامل (Full Master Prompt)</h2>
+        <button class="btn-mini" onclick="copyText(this, document.getElementById('full-master-prompt-box').innerText)">نسخ البرومبت الشامل</button>
+      </div>
+      <pre id="full-master-prompt-box" dir="auto" style="white-space:pre-wrap; word-break:break-word; background:#fafaf9; border:1px solid #d6d3d1; padding:16px; border-radius:8px; font-size:12px;">Plaintiff: Habibur Rahman Abdul Barak (حبيب الرحمن عبد البارك) | Civil ID: 103352388 | Work Permit: 10706994
+Employer: Al Yarmook Modern Trading LLC (CR: 1834525)
+MOL Complaints: REF2603150080 (15/03/2026) &amp; REF2607290085 (29/07/2026) | Grievance: REFXG 20261009001
+Barka Primary Court Case: 1005/1215/2026 | Rejected Huroob: DCA-20260615063 | Malicious Approved Huroob: DCA-20260802114 (02/08/2026, alleging 30/03/2026 — 15 days AFTER active MOL complaint!)
+Actual WPS Salary (Bank Muscat): 250.000 OMR + 50.000 OMR Commission vs Sham Contract: 60.000 OMR ("Waiter"/"Loader" vs 11-year Branch Manager up to 53,000 OMR/mo sales)
+Shortage Rebuttal: Sub-ledger MARUF LOAN A/C shows +21.800 OMR Credit on 06/07/2024; 2,200 OMR shortage was fabricated via Master Password tampering and injecting SHAJAHAN (300+250 OMR) &amp; HAFEZ (100 OMR) loans.
+Legal Basis (Royal Decree 53/2023): Articles 3, 4, 29, 37, 53, 54, 55, 56, 58, 59, 61, 66, 114, 120; illegal passport retention; 25% deduction cap; mandatory 11-year EOSB gratuity; NOC/visa transfer eligibility.
+
+Arabic Judge Statement:
+سَعَادَةَ القَاضِي / البَاحِثَ العُمَالِيَّ:
+قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (DCA-20260802114) بِتَارِيخِ 02/08/2026.
+عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (1005/1215/2026).
+أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.</pre>
+    </section>
+  </div>
+
+  <script>
+    function filterSection(id, btn) {
+      document.querySelectorAll('.nav-btn').forEach(function(b) { b.classList.remove('active'); });
+      if (btn) btn.classList.add('active');
+      document.querySelectorAll('section.panel').forEach(function(sec) {
+        if (id === 'all') {
+          sec.style.display = 'block';
+        } else {
+          sec.style.display = (sec.id === id) ? 'block' : 'none';
+        }
+      });
+    }
+    function copyText(btn, text) {
+      navigator.clipboard.writeText(text).then(function() {
+        var orig = btn.innerText;
+        btn.innerText = 'تم النسخ ✓';
+        setTimeout(function() { btn.innerText = orig; }, 1800);
+      });
+    }
+    function downloadEmbeddedBackup() {
+      var b64 = "ewogICJ2ZXJzaW9uIjogIjIuMCIsCiAgImV4cG9ydGVkQXQiOiAiMjAyNi0xMi0xMlQxNzo1NjoyNy40MjJaIiwKICAibGFuZyI6ICJhciIsCiAgImN1cnJlbnRUYWIiOiAibW9sLW1lbW8iLAogICJtb2xOb0Ftb3VudHNNb2RlIjogdHJ1ZSwKICAiY2hlY2tlZENoZWNrbGlzdElkcyI6IHsKICAgICJjaGVjay0xLWNpdmlsLWlkIjogdHJ1ZSwKICAgICJjaGVjay0yLXBhc3Nwb3J0LW5vdGUiOiB0cnVlLAogICAgImNoZWNrLTMtbW9sLXNsaXAiOiB0cnVlLAogICAgImNoZWNrLTQtY291cnQtc3VtbW9ucyI6IHRydWUsCiAgICAiY2hlY2stNS1hcmFiaWMtZG9zc2llciI6IHRydWUsCiAgICAiY2hlY2stNi1iYW5rLW11c2NhdCI6IHRydWUsCiAgICAiY2hlY2stNy1kZWR1Y3Rpb25zLWxvYW4iOiB0cnVlLAogICAgImNoZWNrLTgtZGVwb3NpdC1zbGlwcyI6IHRydWUsCiAgICAiY2hlY2stOS1zb2Z0d2FyZS1sZWRnZXJzIjogdHJ1ZSwKICAgICJjaGVjay0xMC1icmFuY2gtc2FsZXMiOiB0cnVlLAogICAgImNoZWNrLTExLWN1c3RvbWVyLXNoZWV0cyI6IHRydWUsCiAgICAiY2hlY2stMTItZGVzaWduYXRpb24tbWlzbWF0Y2giOiB0cnVlLAogICAgImNoZWNrLTEzLXBhc3N3b3JkLXRhbXBlcmluZyI6IHRydWUsCiAgICAiY2hlY2stMTQtb29yZWRvby1ub3RpY2UiOiB0cnVlLAogICAgImNoZWNrLTE1LW1lZGljYWwtY2VydCI6IHRydWUsCiAgICAiY2hlY2stMTYtcHJvdGVzdC1sZXR0ZXJzIjogdHJ1ZQogIH0sCiAgImN1c3RvbU5vdGVzIjogW10sCiAgImNhc2VNZXRhZGF0YSI6IHsKICAgICJ3b3JrZXJOYW1lQXIiOiAi2K3YqNmK2Kgg2KfZhNix2K3ZhdmGINi52KjYryDYp9mE2KjYp9ix2YMiLAogICAgIndvcmtlck5hbWVFbiI6ICJIYWJpYnVyIFJhaG1hbiBBYmR1bCBCYXJhayIsCiAgICAid29ya2VyTmlja25hbWUiOiAi2YXYudix2YjZgSAoTWFydWYpIiwKICAgICJjaXZpbElkIjogIjEwMzM1MjM4OCIsCiAgICAid29ya1Blcm1pdE5vIjogIjEwNzA2OTk0IiwKICAgICJwYXNzcG9ydFN0YXR1cyI6ICLZhdit2KrYrNiyINmE2K/ZiSDYtdin2K3YqCDYp9mE2LnZhdmEINio2LXZgdipINi62YrYsSDZgtin2YbZiNmG2YrYqSDZhdmG2LAg2KfZhNmI2LXZiNmEIiwKICAgICJuYXRpb25hbGl0eUFyIjogItio2YbYrNmE2KfYr9mK2LTZiiIsCiAgICAibmF0aW9uYWxpdHlFbiI6ICJCYW5nbGFkZXNoaSIsCiAgICAiZW1wbG95ZXJOYW1lQXIiOiAi2LTYsdmD2Kkg2KfZhNmK2LHZhdmI2YMg2KfZhNit2K/Zitir2Kkg2YTZhNiq2KzYp9ix2Kkg2LQu2YUu2YUiLAogICAgImVtcGxveWVyTmFtZUVuIjogIkFsIFlhcm1vb2sgTW9kZXJuIFRyYWRpbmcgTExDIiwKICAgICJjb21tZXJjaWFsUmVnTm8iOiAiMTgzNDUyNSIsCiAgICAiZW1wbG95bWVudFN0YXJ0RGF0ZSI6ICIyMDE1LTA3LTAxIiwKICAgICJzZXJ2aWNlWWVhcnMiOiAxMSwKICAgICJhY3R1YWxNb250aGx5U2FsYXJ5T01SIjogMjUwLAogICAgImFjdHVhbENvbW1pc3Npb25PTVIiOiA1MCwKICAgICJjb250cmFjdFJlZ2lzdGVyZWRTYWxhcnlPTVIiOiA2MCwKICAgICJtb2xDb21wbGFpbnRSZWYiOiAiUkVGMjYwMzE1MDA4MCIsCiAgICAibW9sQ29tcGxhaW50RGF0ZSI6ICIyMDI2LTAzLTE1IiwKICAgICJtb2xOZXh0SGVhcmluZ0RhdGUiOiAiMjAyNi0wOS0xNCIsCiAgICAic2pjQ2FzZU5vIjogIjEwMDUvMTIxNS8yMDI2IiwKICAgICJzamNDb3VydE5hbWVBciI6ICLYp9mE2YXYrdmD2YXYqSDYp9mE2KfYqNiq2K/Yp9im2YrYqSDYqNio2LHZg9in2KEgLSDYp9mE2K/Yp9im2LHYqSDZgdix2K/ZiiDZhdiv2YbZiiIsCiAgICAic2pjSGVhcmluZ0RhdGUiOiAiMjAyNi0wNi0yOSIsCiAgICAiZGVzZXJ0aW9uUmVmQXBwcm92ZWQiOiAiRENBLTIwMjYwODAyMTE0IiwKICAgICJkZXNlcnRpb25TdWJtaXREYXRlIjogIjIwMjYtMDgtMDIiLAogICAgImRlc2VydGlvbkFsbGVnZWREYXRlIjogIjIwMjYtMDMtMzAiLAogICAgImNsYWltZWRTaG9ydGFnZU9NUiI6IDIyMDAKICB9Cn0=";
+      var jsonStr = decodeURIComponent(escape(atob(b64)));
+      var blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url;
+      a.download = 'maruf_court_dossier_backup_2026-12-12.json';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

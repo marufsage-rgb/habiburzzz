@@ -30,11 +30,12 @@ export const Header: React.FC<HeaderProps> = ({
     { id: 'financial', labelAr: 'المطالبات', labelEn: 'Claims', labelBn: 'হিসাব' },
     { id: 'defense', labelAr: 'المرافعة', labelEn: 'Defense', labelBn: 'বক্তব্য' },
     { id: 'master-prompt', labelAr: 'البرومبت الشامل', labelEn: 'Master Prompt', labelBn: 'মাস্টার প্রম্পট' },
+    { id: 'bangla-hub', labelAr: 'الدليل والبحث', labelEn: 'Bangla Hub', labelBn: 'বাংলা গাইড ও ভবিষ্যৎ' },
   ];
 
   return (
     <header className="no-print sticky top-0 z-40 bg-stone-900 border-b border-stone-800 text-stone-100 shadow-sm">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between h-16 gap-3">
           {/* Zone 1: Single-element Brand Title */}
           <div className="flex items-center gap-2.5 shrink-0">

@@ -6,7 +6,19 @@ import {
   COURT_SPOKEN_PHRASES,
 } from '../data/legalCaseData';
 import { SANAD_GRIEVANCE_LETTER, COURT_CHECKLIST_ITEMS } from '../data/grievanceData';
-import { CaseBackupData, CustomCaseNote } from '../types/legal';
+import { BANGLA_LEGAL_RESEARCH, BANGLA_FUTURE_OPTIONS, BANGLA_FEATURE_GUIDES } from '../data/banglaResearchData';
+import { TAB_EXPLAINERS, FUTURE_ROADMAP_PHASES } from '../data/tabExplainersData';
+import {
+  DEFAULT_VERITAS_EVIDENCE,
+  VERIFIED_OMAN_LEGAL_ISSUES,
+  DEVILS_ADVOCATE_AUDIT_RULES,
+} from '../data/veritasEvidenceData';
+import {
+  CaseBackupData,
+  ChainOfCustodyEntry,
+  CustomCaseNote,
+  VeritasEvidenceItem,
+} from '../types/legal';
 
 function escapeHtml(str: string): string {
   return str
@@ -20,7 +32,9 @@ function escapeHtml(str: string): string {
 export function generateFullWebHtml(
   checkedChecklistIds: Record<string, boolean>,
   customNotes: CustomCaseNote[],
-  molNoAmountsMode: boolean
+  molNoAmountsMode: boolean,
+  veritasEvidence: VeritasEvidenceItem[] = DEFAULT_VERITAS_EVIDENCE,
+  custodyLog: ChainOfCustodyEntry[] = []
 ): string {
   const totalClaim = FINANCIAL_CLAIMS.reduce((sum, item) => sum + item.amountOMR, 0);
   const exportedDate = new Date().toISOString().slice(0, 10);
@@ -31,7 +45,7 @@ export function generateFullWebHtml(
 أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.`;
 
   const backupJsonSnapshot: CaseBackupData = {
-    version: '2.0',
+    version: '2.1',
     exportedAt: new Date().toISOString(),
     lang: 'ar',
     currentTab: 'mol-memo',
@@ -39,9 +53,33 @@ export function generateFullWebHtml(
     checkedChecklistIds,
     customNotes,
     caseMetadata: CASE_METADATA,
+    veritasEvidence,
+    custodyLog,
   };
 
   const embeddedBackupBase64 = btoa(unescape(encodeURIComponent(JSON.stringify(backupJsonSnapshot, null, 2))));
+
+  const veritasMatrixRowsHtml = veritasEvidence
+    .map(
+      (ev) => `
+      <tr>
+        <td class="center mono"><strong>${escapeHtml(ev.id)}</strong></td>
+        <td><strong>${escapeHtml(ev.titleAr)}</strong><div class="small-muted">${escapeHtml(ev.title)}</div></td>
+        <td>${escapeHtml(ev.category)}<div class="small-muted mono">${escapeHtml(ev.driveFolder)}</div></td>
+        <td class="center"><span class="badge-dark">${escapeHtml(ev.status)}</span></td>
+        <td>${escapeHtml(ev.source)}${ev.sha256 ? `<div class="small-muted mono">SHA-256: ${escapeHtml(ev.sha256.slice(0, 18))}...</div>` : ''}</td>
+      </tr>`
+    )
+    .join('\n');
+
+  const verifiedLawRowsHtml = VERIFIED_OMAN_LEGAL_ISSUES.map(
+    (issue) => `
+      <tr>
+        <td><strong>${escapeHtml(issue.titleAr)}</strong><div class="small-muted mono">${escapeHtml(issue.article)}</div></td>
+        <td>${escapeHtml(issue.articleAr)}</td>
+        <td>${escapeHtml(issue.applicationAr)}</td>
+      </tr>`
+  ).join('\n');
 
   const exhibitsHtml = EVIDENCE_DOCUMENTS.map(
     (doc) => `
@@ -148,6 +186,67 @@ export function generateFullWebHtml(
           .join('')}
       </section>`
       : '';
+
+  const banglaResearchHtml = BANGLA_LEGAL_RESEARCH.map(
+    (item) => `
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <span class="badge-amber">${escapeHtml(item.categoryLabelBn)} · ${escapeHtml(item.financialImpactBn)}</span>
+          <span class="mono-muted" style="color:#065f46;font-weight:700;">${escapeHtml(item.legalStatusBn)}</span>
+        </div>
+        <h3 style="margin:6px 0 10px;font-size:16px;font-family:'Cairo',sans-serif;">${escapeHtml(item.issueTitleBn)}</h3>
+        <div class="split-grid">
+          <div class="box-stone"><strong>কোম্পানির পদক্ষেপ:</strong><p>${escapeHtml(item.employerActionBn)}</p></div>
+          <div class="box-green"><strong>ওমান শ্রম আইন ও প্রমাণ:</strong><p>${escapeHtml(item.lawRuleBn)}</p></div>
+          <div class="box-blue"><strong>কৌশলগত করণীয়:</strong><p>${escapeHtml(item.tacticalStepBn)}</p></div>
+        </div>
+      </div>`
+  ).join('\n');
+
+  const banglaFeaturesHtml = BANGLA_FEATURE_GUIDES.map(
+    (feat) => `
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>${escapeHtml(feat.titleBn)}</strong>
+          <span class="mono-muted">${escapeHtml(feat.subtitleEn)}</span>
+        </div>
+        <p><strong>কীভাবে কাজ করে:</strong> ${escapeHtml(feat.howItWorksBn)}</p>
+        <div class="box-green"><strong>আপনার উপকারিতা:</strong> ${escapeHtml(feat.benefitBn)}</div>
+      </div>`
+  ).join('\n');
+
+  const trilingualWorkflowHtml = Object.values(TAB_EXPLAINERS)
+    .map(
+      (exp) => `
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong>${escapeHtml(exp.title.en)}</strong>
+          <span class="mono-muted">${escapeHtml(exp.title.ar)}</span>
+        </div>
+        <p><strong>How It Works:</strong> ${escapeHtml(exp.howItWorks.en)}</p>
+        <p><strong>Case Benefit:</strong> ${escapeHtml(exp.caseBenefit.en)}</p>
+        <div class="tip-bar"><strong>Next Future Action:</strong> ${escapeHtml(exp.futureAction.en)}</div>
+      </div>`
+    )
+    .join('\n');
+
+  const banglaFutureHtml = (BANGLA_FUTURE_OPTIONS.length > 0 ? BANGLA_FUTURE_OPTIONS : []).map(
+    (opt, idx) => {
+      const enPhase = FUTURE_ROADMAP_PHASES[idx];
+      return `
+      <div class="card" dir="ltr" style="text-align:left;">
+        <div class="card-header">
+          <strong style="color:#1e3a8a;">${escapeHtml(opt.phaseBn)} · ${enPhase ? escapeHtml(enPhase.phase.en) : ''}</strong>
+          <span class="mono-muted">${escapeHtml(opt.timelineBn)}</span>
+        </div>
+        <h3 style="margin:6px 0;font-size:16px;font-family:'Cairo',sans-serif;">${escapeHtml(opt.titleBn)}</h3>
+        <p>${escapeHtml(opt.descriptionBn)}</p>
+        <ul style="margin:8px 0 0 18px;padding:0;font-size:12.5px;">
+          ${opt.actionStepsBn.map((s) => `<li style="margin-bottom:4px;">${escapeHtml(s)}</li>`).join('')}
+        </ul>
+      </div>`;
+    }
+  ).join('\n');
 
   return `<!doctype html>
 <html lang="ar" dir="rtl">
@@ -357,6 +456,7 @@ export function generateFullWebHtml(
       <button class="nav-btn" onclick="filterSection('sec-checklist', this)">قائمة المحكمة</button>
       ${!molNoAmountsMode ? `<button class="nav-btn" onclick="filterSection('sec-claims', this)">المطالبات المالية</button>` : ''}
       <button class="nav-btn" onclick="filterSection('sec-spoken', this)">المرافعة الشفهية</button>
+      <button class="nav-btn" onclick="filterSection('sec-bangla', this)">বাংলা রিসার্চ ও ভবিষ্যৎ</button>
       <button class="nav-btn" onclick="filterSection('sec-prompt', this)">البرومبت الشامل</button>
     </div>
     <div class="actions">
@@ -403,11 +503,43 @@ export function generateFullWebHtml(
       <h2 class="amiri-h2">النص الرسمي الموجّه لفضيلة القاضي والباحث العمالي</h2>
       <blockquote class="amiri-quote">${escapeHtml(judgeArabicSpeech)}</blockquote>
 
-      <h2 class="amiri-h2">أحكام المرسوم السلطاني رقم (٥٣ / ٢٠٢٣) والمشروعية القانونية</h2>
-      <p>١. <strong>أسبقية النزاع وبطلان بلاغ الهروب:</strong> قيد العامل شكواه الرسمية (REF2603150080) بتاريخ ١٥/٠٣/٢٠٢٦، أي قبل تاريخ الهروب المزعوم (٣٠/٠٣/٢٠٢٦) بـ ١٥ يوماً، ثم قُيدت الشكوى (REF2607290085) وأُحيل النزاع لمحكمة بركاء برقم (1005/1215/2026). وتمنع لوائح وزارة العمل معاقبة الشاكي أو تقييد بلاغ ترك عمل أثناء تداول الشكوى.</p>
-      <p>٢. <strong>بطلان العقد الصوري (٦٠ ريالاً) وحماية الأجور (WPS):</strong> تثبت إيداعات بنك مسقط (WPS) تقاضي العامل راتباً فعلياً قدره ٢٥٠ ريالاً عمانياً شهرياً وليس ٦٠ ريالاً كما ورد بالعقد الصوري ومهنة (نادل طعام / عامل شحن)، وبموجب المادة (٣) والمادة (٥٣) يبطل أي اتفاق ينتقص من حقوق الأجير.</p>
-      <p>٣. <strong>تفنيد العجز الوهمي (Shortage) وبراءة الذمة:</strong> يظهر كشف الحساب الفرعي للشركة (MARUF LOAN A/C) بتاريخ ٠٦/٠٧/٢٠٢٤ رصيداً دائناً لصالح العامل (+21.80 OMR Credit)، وتم اصطناع العجز عبر تغيير كلمة سر النظام (Master Password) ودس سلفيات عمال آخرين وديون زبائن تجارية بالمخالفة للمادتين (٥٨) و(٥٩).</p>
-      <p>٤. <strong>حجز جواز السفر:</strong> تحتفظ الشركة بجواز السفر الأصلي للعامل بصفة غير مشروعة منذ الوصول، وتمنع اللوائح العمانية حجز الجوازات إلا مؤقتاً لإجراءات التجديد.</p>
+      <h2 class="amiri-h2">أحكام المرسوم السلطاني رقم (٥٣ / ٢٠٢٣) — النص الرسمي المدقق (mol.gov.om/Laborlaw)</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>الموضوع</th>
+            <th>النص الرسمي (المرسوم 53/2023)</th>
+            <th>التطبيق على الملف</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${verifiedLawRowsHtml}
+        </tbody>
+      </table>
+
+      <h2 class="amiri-h2">مصفوفة الأدلة الـ ١٨ (حالة التحقق البشري — Veritas Control Plane)</h2>
+      <p class="small-muted">تنبيه: أي عنصر غير مدعوم بمستند أصلي أو رسمي تم التحقق منه بشرياً يبقى بحالة UNVERIFIED.</p>
+      <table>
+        <thead>
+          <tr>
+            <th class="center">المعرف</th>
+            <th>المستند</th>
+            <th>التصنيف ومجلد Drive</th>
+            <th class="center">الحالة</th>
+            <th>المصدر / SHA-256</th>
+          </tr>
+        </thead>
+        <tbody>
+          ${veritasMatrixRowsHtml}
+        </tbody>
+      </table>
+
+      <div class="tip-bar">
+        <strong>مراجعة ما قبل الإيداع (Devil's Advocate):</strong>
+        <ul style="margin:6px 18px 0 0; padding:0;">
+          ${DEVILS_ADVOCATE_AUDIT_RULES.map((r) => `<li>${escapeHtml(r.titleAr)}</li>`).join('')}
+        </ul>
+      </div>
     </section>
 
     <!-- SECTION 2: SANAD GRIEVANCE LETTER -->
@@ -487,7 +619,20 @@ export function generateFullWebHtml(
 
     ${customNotesHtml}
 
-    <!-- SECTION 7: FULL MASTER PROMPT -->
+    <!-- SECTION 7: MAIN WORKING EXPLAINED, BANGLA LEGAL RESEARCH & FUTURE OPTIONS -->
+    <section class="panel page-break" id="sec-bangla" dir="ltr" style="text-align:left;">
+      <h2 class="amiri-h2" style="font-family:'Cairo',sans-serif;">বাংলা ও ইংরেজি গাইড: অ্যাপের মূল কাজ, শ্রম আইন রিসার্চ ও ভবিষ্যৎ পরিকল্পনা</h2>
+      <h3 style="font-size:16px;margin:16px 0 10px;color:#064e3b;">অংশ ১: অ্যাপের ১০টি ফিচার কীভাবে কাজ করে ও উপকারিতা</h3>
+      ${banglaFeaturesHtml}
+      <h3 style="font-size:16px;margin:20px 0 10px;color:#064e3b;">অংশ ২: ওমান শ্রম আইন রিসার্চ ও আপনার মামলার সুরক্ষা</h3>
+      ${banglaResearchHtml}
+      <h3 style="font-size:18px;margin:20px 0 12px;color:#1e3a8a;">অংশ ৩: ভবিষ্যৎ অপশন ও নিরাপদ কর্মজীবন গড়ার ৩-ধাপ রোডম্যাপ</h3>
+      ${banglaFutureHtml}
+      <h3 style="font-size:16px;margin:20px 0 10px;color:#78350f;">Part 4: English Explained Workflow &amp; Future Actions</h3>
+      ${trilingualWorkflowHtml}
+    </section>
+
+    <!-- SECTION 8: FULL MASTER PROMPT -->
     <section class="panel page-break" id="sec-prompt">
       <div class="card-header">
         <h2 class="amiri-h2" style="margin:0; border:none;">البرومبت الرئيسي الشامل (Full Master Prompt)</h2>

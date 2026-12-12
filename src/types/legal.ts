@@ -115,6 +115,57 @@ export interface CustomCaseNote {
   createdAt: string;
 }
 
+export type EvidenceStatus =
+  | 'UNVERIFIED'
+  | 'EXTRACTED'
+  | 'REVIEWED'
+  | 'VERIFIED'
+  | 'CONTRADICTED';
+
+export interface VeritasEvidenceItem {
+  id: string;
+  title: string;
+  titleAr: string;
+  category: string;
+  driveFolder: string;
+  status: EvidenceStatus;
+  source: string;
+  date?: string;
+  note?: string;
+  sha256?: string;
+  driveFileId?: string;
+  driveFileUrl?: string;
+  fileName?: string;
+  receivedAt?: string;
+}
+
+export interface LegalIssueItem {
+  id: string;
+  title: string;
+  titleAr: string;
+  article: string;
+  articleAr: string;
+  proposition: string;
+  propositionAr: string;
+  application: string;
+  applicationAr: string;
+  status: 'SOURCE-LINKED' | 'NEEDS-VERIFICATION';
+}
+
+export interface ChainOfCustodyEntry {
+  id: string;
+  evidenceId: string;
+  fileName: string;
+  sha256: string;
+  source: string;
+  driveFolder: string;
+  driveFileId?: string;
+  driveFileUrl?: string;
+  receivedAt: string;
+  recordedStatus: EvidenceStatus;
+  notes?: string;
+}
+
 export interface CaseBackupData {
   version: string;
   exportedAt: string;
@@ -124,4 +175,6 @@ export interface CaseBackupData {
   checkedChecklistIds: Record<string, boolean>;
   customNotes: CustomCaseNote[];
   caseMetadata: CaseMetadata;
+  veritasEvidence?: VeritasEvidenceItem[];
+  custodyLog?: ChainOfCustodyEntry[];
 }

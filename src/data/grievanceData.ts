@@ -99,7 +99,7 @@ export const COURT_CHECKLIST_ITEMS: CourtChecklistItem[] = [
     section: "1. Personal Identity & Court Filings",
     title: "3-Page Arabic Court Dossier",
     arabicTitle: "مذكرة الدعوى القضائية العربية ومطالبة الأجور",
-    description: "Official court petition statement citing Oman Labor Law Articles 37, 55, 58, 66.",
+    description: "Official court petition statement citing Oman Labour Law Royal Decree 53/2023 Articles 12(3), 53, 61, 63–68, and 82.",
     requiredCopies: 3,
     status: "verified"
   },
@@ -195,7 +195,7 @@ export const COURT_CHECKLIST_ITEMS: CourtChecklistItem[] = [
     section: "4. Rebuttal Evidence & Employer Breaches",
     title: "Medical Leave Certificate (27/01/2026)",
     arabicTitle: "شهادة الإجازة المرضية المعتمدة (27/01/2026)",
-    description: "Doctor-certified medical leave slip protected under Article 66 of Oman Labor Law.",
+    description: "Doctor-certified medical leave slip protected under Article 82 of Oman Labour Law (Royal Decree 53/2023).",
     requiredCopies: 3,
     status: "verified"
   },
