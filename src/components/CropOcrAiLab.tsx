@@ -357,7 +357,11 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
                   : 'Document Crop Studio, OCR & Separated Multi-AI Agent Lab'}
               </h2>
               <p className="text-xs text-stone-600 mt-0.5">
-                Upload any evidence photo, drag to crop specific tables or stamps, enhance contrast for Arabic/English OCR, attach to Evidence Matrix, and inspect separated results per AI agent.
+                {lang === 'bn'
+                  ? 'যেকোনো দলিল বা প্রমাণের ছবি আপলোড করুন, ড্র্যাগ করে নির্দিষ্ট অংশ ক্রপ করুন, OCR কন্ট্রাস্ট বাড়ান, প্রমাণ তালিকায় সংযুক্ত করুন এবং Gemini, Groq, DeepSeek ও OpenAI থেকে আলাদা ফলাফল দেখুন।'
+                  : lang === 'ar'
+                  ? 'ارفع أي مستند أو صورة، قص الجدول المطلوب، حسّن التباين لاستخراج النص OCR، أرفقه بمصفوفة الأدلة، واعرض نتائج كل محرك ذكاء اصطناعي على حدة.'
+                  : 'Upload any evidence photo, drag to crop specific tables or stamps, enhance contrast for Arabic/English OCR, attach to Evidence Matrix, and inspect separated results per AI agent.'}
               </p>
             </div>
           </div>
@@ -365,7 +369,7 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           <div className="flex flex-wrap items-center gap-2">
             <label className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-[#0c2340] hover:bg-[#173a66] text-white text-xs font-bold cursor-pointer transition-colors">
               <Upload className="w-4 h-4 text-[#c6a44b]" />
-              <span>Upload Any Image</span>
+              <span>{lang === 'bn' ? 'যেকোনো ছবি আপলোড' : lang === 'ar' ? 'رفع أي صورة' : 'Upload Any Image'}</span>
               <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
             </label>
             <button
@@ -377,14 +381,14 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
               }}
               className="px-3 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold transition-colors"
             >
-              Load Uploaded MOL Form Photo
+              {lang === 'bn' ? 'MOL ফর্মের ছবি লোড করুন' : lang === 'ar' ? 'تحميل صورة استمارة العمل' : 'Load Uploaded MOL Form Photo'}
             </button>
             <button
               onClick={onOpenSettingsTab}
               className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-stone-300 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-800"
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>AI Settings</span>
+              <span>{lang === 'bn' ? 'AI সেটিংস' : lang === 'ar' ? 'إعدادات AI' : 'AI Settings'}</span>
             </button>
           </div>
         </div>
@@ -396,32 +400,36 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
         <div className="lg:col-span-7 bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-3">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
             <span className="font-bold text-stone-900">
-              1. Drag across image to crop area ({sourceName})
+              {lang === 'bn'
+                ? `১. ছবির উপর ড্র্যাগ করে অংশ ক্রপ করুন (${sourceName})`
+                : lang === 'ar'
+                ? `١. اسحب فوق الصورة لقص المنطقة (${sourceName})`
+                : `1. Drag across image to crop area (${sourceName})`}
             </span>
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 onClick={() => setCrop({ x: 2, y: 2, w: 96, h: 96 })}
                 className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold"
               >
-                Full
+                {lang === 'bn' ? 'সম্পূর্ণ' : 'Full'}
               </button>
               <button
                 onClick={() => setCrop({ x: 4, y: 12, w: 92, h: 24 })}
                 className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold"
               >
-                Identity Header
+                {lang === 'bn' ? 'পরিচয় অংশ' : 'Identity Header'}
               </button>
               <button
                 onClick={() => setCrop({ x: 4, y: 34, w: 92, h: 30 })}
                 className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold"
               >
-                Permit & Contract
+                {lang === 'bn' ? 'চুক্তি ও পারমিট' : 'Permit & Contract'}
               </button>
               <button
                 onClick={() => setCrop({ x: 4, y: 62, w: 92, h: 28 })}
                 className="px-2 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-800 font-semibold"
               >
-                History Table
+                {lang === 'bn' ? 'ইতিহাস টেবিল' : 'History Table'}
               </button>
               <button
                 onClick={() => setRotation((r) => (r + 90) % 360)}
@@ -539,14 +547,16 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
         {/* Right: Cropped Result Preview & Save to Evidence (5 cols) */}
         <div className="lg:col-span-5 bg-white rounded-xl border border-stone-200 p-4 shadow-sm space-y-4">
           <div className="flex items-center justify-between text-xs border-b border-stone-200 pb-2">
-            <span className="font-bold text-stone-900">2. Cropped Output & SHA-256 Intake</span>
+            <span className="font-bold text-stone-900">
+              {lang === 'bn' ? '২. ক্রপ করা ছবি ও SHA-256 হ্যাশ' : lang === 'ar' ? '٢. الصورة المقصوصة وبصمة SHA-256' : '2. Cropped Output & SHA-256 Intake'}
+            </span>
             <button
               onClick={handleDownloadCrop}
               disabled={!croppedDataUrl}
               className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-900 hover:bg-stone-800 text-white font-semibold disabled:opacity-40"
             >
               <Download className="w-3.5 h-3.5" />
-              <span>Download Crop</span>
+              <span>{lang === 'bn' ? 'ক্রপ ডাউনলোড' : 'Download Crop'}</span>
             </button>
           </div>
 
@@ -571,14 +581,18 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           {/* Attach Cropped Scan to Editable Evidence Matrix */}
           <div className="space-y-2.5 pt-2 border-t border-stone-200 text-xs">
             <label className="block font-bold text-stone-800">
-              Attach Cropped Scan & OCR Text to Evidence Matrix:
+              {lang === 'bn'
+                ? 'ক্রপ করা স্ক্যান ও OCR লেখা প্রমাণ তালিকায় যুক্ত করুন:'
+                : 'Attach Cropped Scan & OCR Text to Evidence Matrix:'}
             </label>
             <select
               value={targetEvidenceId}
               onChange={(e) => setTargetEvidenceId(e.target.value)}
               className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-white text-xs font-semibold"
             >
-              <option value="NEW">+ Create Brand New Evidence Item</option>
+              <option value="NEW">
+                {lang === 'bn' ? '+ সম্পূর্ণ নতুন প্রমাণ আইটেম তৈরি করুন' : '+ Create Brand New Evidence Item'}
+              </option>
               {evidenceItems.map((ev) => (
                 <option key={ev.id} value={ev.id}>
                   {ev.id} — {ev.title} ({ev.status})
@@ -592,7 +606,7 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
                   type="text"
                   value={newEvidenceTitle}
                   onChange={(e) => setNewEvidenceTitle(e.target.value)}
-                  placeholder="New Evidence Title..."
+                  placeholder={lang === 'bn' ? 'নতুন প্রমাণের নাম...' : 'New Evidence Title...'}
                   className="px-3 py-2 rounded-lg border border-stone-300 text-xs"
                 />
                 <select
@@ -615,7 +629,11 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold text-xs transition-colors"
             >
               <FilePlus2 className="w-4 h-4" />
-              <span>Save Cropped Image + SHA-256 + OCR to Evidence Vault</span>
+              <span>
+                {lang === 'bn'
+                  ? 'ক্রপ করা ছবি + SHA-256 + OCR প্রমাণ ভল্টে সেভ করুন'
+                  : 'Save Cropped Image + SHA-256 + OCR to Evidence Vault'}
+              </span>
             </button>
 
             {attachedNotice && (
@@ -633,20 +651,26 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           <div>
             <h3 className="font-bold text-base text-stone-900 flex items-center gap-2">
               <ScanText className="w-5 h-5 text-[#0c2340]" />
-              <span>3. Multi-AI OCR & Legal Agent Lab (Separated Inputs & Results)</span>
+              <span>
+                {lang === 'bn'
+                  ? '৩. মাল্টি-AI OCR ও আইনি এজেন্ট ল্যাব (আলাদা ইনপুট ও আলাদা ফলাফল)'
+                  : '3. Multi-AI OCR & Legal Agent Lab (Separated Inputs & Results)'}
+              </span>
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
-              Run OCR extraction, factual audit, legal research, or court petition drafting across Gemini, Groq, DeepSeek, and OpenAI simultaneously with separated per-agent outputs.
+              {lang === 'bn'
+                ? 'Gemini, Groq, DeepSeek এবং OpenAI একসাথে বা আলাদাভাবে চালিয়ে OCR এক্সট্রাকশন, প্রমাণ যাচাই, বাংলা/আরবি গবেষণা ও পিটিশন তৈরি করুন।'
+                : 'Run OCR extraction, factual audit, legal research, or court petition drafting across Gemini, Groq, DeepSeek, and OpenAI simultaneously with separated per-agent outputs.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
             {(
               [
-                { id: 'ocr', label: '1. OCR Extract' },
-                { id: 'agent-analysis', label: '2. Evidence Audit' },
-                { id: 'legal-research', label: '3. Legal Research' },
-                { id: 'court-petition', label: '4. Court Petition' },
+                { id: 'ocr', label: lang === 'bn' ? '১. OCR লেখা বের করুন' : '1. OCR Extract' },
+                { id: 'agent-analysis', label: lang === 'bn' ? '২. প্রমাণ বিশ্লেষণ' : '2. Evidence Audit' },
+                { id: 'legal-research', label: lang === 'bn' ? '৩. আইনি গবেষণা' : '3. Legal Research' },
+                { id: 'court-petition', label: lang === 'bn' ? '৪. আদালত পিটিশন' : '4. Court Petition' },
               ] as { id: AiLabMode; label: string }[]
             ).map((m) => (
               <button
@@ -669,14 +693,14 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label className="font-bold text-stone-800">
-                Document / OCR Text Input (Editable)
+                {lang === 'bn' ? 'দলিল / OCR টেক্সট ইনপুট (সম্পাদনাযোগ্য)' : 'Document / OCR Text Input (Editable)'}
               </label>
               <button
                 onClick={() => setOcrManualInput('')}
                 className="text-[11px] text-stone-500 hover:text-rose-700 inline-flex items-center gap-1"
               >
                 <Trash2 className="w-3 h-3" />
-                <span>Clear</span>
+                <span>{lang === 'bn' ? 'মুছুন' : 'Clear'}</span>
               </button>
             </div>
             <textarea
@@ -684,14 +708,18 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
               value={ocrManualInput}
               onChange={(e) => setOcrManualInput(e.target.value)}
               dir="auto"
-              placeholder="Paste raw Arabic/English document text here, or run '1. OCR Extract' to populate directly from your cropped image..."
+              placeholder={
+                lang === 'bn'
+                  ? 'এখানে দলিলের লেখা পেস্ট করুন, অথবা ক্রপ করা ছবি থেকে "১. OCR লেখা বের করুন" চালান...'
+                  : "Paste raw Arabic/English document text here, or run '1. OCR Extract' to populate directly from your cropped image..."
+              }
               className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-stone-50/40 font-arabic-heading leading-relaxed"
             />
           </div>
 
           <div className="space-y-1.5">
             <label className="font-bold text-stone-800 block">
-              Agent Task Directive & Focus Questions
+              {lang === 'bn' ? 'AI এজেন্টের নির্দেশনা ও প্রশ্ন' : 'Agent Task Directive & Focus Questions'}
             </label>
             <textarea
               rows={5}
@@ -742,7 +770,13 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
               <Sparkles className="w-4 h-4 text-[#c6a44b]" />
             )}
             <span>
-              {runningLab ? 'Running Separated AI Lab...' : 'Run Selected AI Agents (Separated Results)'}
+              {runningLab
+                ? lang === 'bn'
+                  ? 'আলাদা AI ল্যাব চলছে...'
+                  : 'Running Separated AI Lab...'
+                : lang === 'bn'
+                ? 'নির্বাচিত AI এজেন্ট চালান (আলাদা ফলাফল)'
+                : 'Run Selected AI Agents (Separated Results)'}
             </span>
           </button>
         </div>
@@ -818,14 +852,14 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
                       ) : (
                         <Copy className="w-3 h-3" />
                       )}
-                      <span>Copy</span>
+                      <span>{lang === 'bn' ? 'কপি' : 'Copy'}</span>
                     </button>
                     <button
                       onClick={() => setOcrManualInput(res.output)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-white border border-stone-300 hover:bg-stone-100 font-semibold"
                     >
                       <ScanText className="w-3 h-3 text-blue-700" />
-                      <span>Use as OCR Input</span>
+                      <span>{lang === 'bn' ? 'OCR ইনপুটে নিন' : 'Use as OCR Input'}</span>
                     </button>
                     <button
                       onClick={() =>
@@ -839,14 +873,14 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-semibold"
                     >
                       <BookOpen className="w-3 h-3" />
-                      <span>Save to Research</span>
+                      <span>{lang === 'bn' ? 'গবেষণায় সেভ করুন' : 'Save to Research'}</span>
                     </button>
                     <button
                       onClick={() => onAppendToPetition(res.output)}
                       className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0c2340] hover:bg-[#173a66] text-white font-semibold"
                     >
                       <Scale className="w-3 h-3 text-[#c6a44b]" />
-                      <span>Add to Court Petition</span>
+                      <span>{lang === 'bn' ? 'পিটিশনে যোগ করুন' : 'Add to Court Petition'}</span>
                     </button>
                   </div>
                 )}

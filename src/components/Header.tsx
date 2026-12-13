@@ -133,11 +133,15 @@ export const Header: React.FC<HeaderProps> = ({
             <button
               onClick={onTriggerPrint}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-medium rounded-md transition-colors shadow-sm whitespace-nowrap shrink-0"
-              title="طباعة PDF رسمي A4"
+              title="Print & Export Center (PDF · Excel · CSV · Text · HTML)"
             >
               <Printer className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">
-                {lang === 'ar' ? 'طباعة PDF' : lang === 'bn' ? 'PDF প্রিন্ট' : 'Print PDF'}
+                {lang === 'ar'
+                  ? 'طباعة وتصدير'
+                  : lang === 'bn'
+                  ? 'প্রিন্ট ও এক্সপোর্ট'
+                  : 'Print / Export'}
               </span>
             </button>
           </div>

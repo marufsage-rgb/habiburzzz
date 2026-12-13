@@ -285,6 +285,29 @@ export const TAB_EXPLAINERS: Record<string, TabExplainedText> = {
       bn: 'ভবিষ্যৎ করণীয়: নিজের পছন্দমতো মডিউল ও তথ্য সাজিয়ে নিন এবং সেটিংস সুরক্ষিত রাখতে JSON ব্যাকআপ ডাউনলোড করুন।',
     },
   },
+  'voice-chat': {
+    tabId: 'voice-chat',
+    title: {
+      ar: 'المحادثة الصوتية الحية ومحاكي جلسة المحكمة (AI)',
+      en: 'Live AI Voices Conversation & Courtroom Simulator',
+      bn: 'লাইভ AI ভয়েস কথোপকথন ও আদালত শুনানি সিমুলেটর',
+    },
+    howItWorks: {
+      ar: 'تحدث عبر الميكروفون بالبنغالية أو العربية أو الإنجليزية مع المستشار القانوني أو محاكي قاضي بركاء أو المترجم الفوري، واستمع للرد الصوتي المباشر مع نص الحوار الكامل.',
+      en: 'Speak via microphone in Bangla, Arabic, or English with the Legal Advisor, Barka Court Judge Simulator, or Voice Interpreter, and hear natural spoken replies with full transcripts.',
+      bn: 'মাইক্রোফোনে বাংলা, আরবি বা ইংরেজিতে কথা বলুন—AI আইন উপদেষ্টা, বারকা আদালতের বিচারক সিমুলেটর বা ভয়েস দোভাষী সরাসরি কণ্ঠে উত্তর দেবে এবং পূর্ণ ট্রান্সক্রিপ্ট সংরক্ষণ করবে।',
+    },
+    caseBenefit: {
+      ar: 'يدرّبك صوتياً على الرد الفوري أمام القاضي ومفتش العمل حول راتب ٢٥٠ ر.ع وبلاغ الهروب الكيدي (DCA-20260802114) وجواز السفر المحتجز.',
+      en: 'Trains you aloud for real courtroom questions on your 250 OMR WPS wage, retaliatory Huroob (DCA-20260802114), and retained passport.',
+      bn: 'আদালতের শুনানির আগেই কথা বলে অনুশীলন করার ফলে বিচারক বা শ্রম কর্মকর্তার প্রশ্নে আপনি ভয় ছাড়াই নির্ভুল উত্তর দিতে পারবেন।',
+    },
+    futureAction: {
+      ar: 'المستقبل: جرّب وضع المحادثة المستمرة (Hands-Free) قبل الجلسة واحفظ أفضل الردود مباشرة في البحث القانوني أو عريضة المحكمة.',
+      en: 'Future Action: Practice in Hands-Free Continuous mode before your hearing and save strong spoken points directly to Legal Research or Court Petition.',
+      bn: 'ভবিষ্যৎ করণীয়: শুনানির আগে হ্যান্ডস-ফ্রি মোডে অন্তত ৩ বার অনুশীলন করুন এবং গুরুত্বপূর্ণ পয়েন্ট সরাসরি গবেষণা বা কোর্ট পিটিশনে সেভ করুন।',
+    },
+  },
 };
 
 export interface TrilingualFuturePhase {

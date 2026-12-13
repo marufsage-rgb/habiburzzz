@@ -208,10 +208,27 @@ export interface AiLabRunRecord {
 export interface LegalResearchEntry {
   id: string;
   title: string;
+  titleBn?: string;
+  titleAr?: string;
   statutoryRef: string;
+  statutoryRefBn?: string;
+  statutoryRefAr?: string;
   summary: string;
+  summaryBn?: string;
+  summaryAr?: string;
   createdAt: string;
   sourceProvider?: string;
+}
+
+export type ExportLanguage = 'ar' | 'bn' | 'en' | 'all';
+export type ExportFormat = 'pdf' | 'html' | 'excel' | 'csv' | 'txt';
+
+export interface ExportScopeOptions {
+  includeResearch: boolean;
+  includePetition: boolean;
+  includeEvidence: boolean;
+  includeClaims: boolean;
+  includeNotes: boolean;
 }
 
 export interface CourtPetitionDraft {

@@ -154,7 +154,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
   };
 
   return (
-    <div className="space-y-6" dir="rtl">
+    <div className="space-y-6" dir={lang === 'ar' ? 'rtl' : 'ltr'}>
       {/* Control Toolbar (Non-Print) */}
       <div className="no-print bg-white rounded-xl border border-stone-200 p-4 shadow-sm flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3">
@@ -185,7 +185,11 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                 : 'bg-stone-100 text-stone-700 border-stone-300 hover:bg-stone-200'
             }`}
           >
-            {molNoAmountsMode
+            {lang === 'bn'
+              ? molNoAmountsMode
+                ? 'মন্ত্রণালয় মোড: শুধু আইনি বৈধতা (টাকা ছাড়া)'
+                : 'আর্থিক পাওনা ও হিসাব দেখান'
+              : molNoAmountsMode
               ? 'وضع الوزارة: المشروعية والمرسوم فقط (بدون مبالغ)'
               : 'إظهار المبالغ والمطالبات المالية'}
           </button>
@@ -199,7 +203,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             ) : (
               <Copy className="w-3.5 h-3.5" />
             )}
-            <span>{copiedKey === 'full-page' ? 'تم النسخ' : 'نسخ الصحيفة'}</span>
+            <span>{copiedKey === 'full-page' ? (lang === 'bn' ? 'কপি হয়েছে' : 'تم النسخ') : (lang === 'bn' ? 'মেমোরেন্ডাম কপি' : 'نسخ الصحيفة')}</span>
           </button>
 
           <button
@@ -207,7 +211,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#0c2340] hover:bg-[#15355e] text-white rounded-lg text-xs font-bold transition-colors shadow-sm whitespace-nowrap"
           >
             <Printer className="w-3.5 h-3.5 text-[#c6a44b]" />
-            <span>معاينة وطباعة ملونة A4</span>
+            <span>{lang === 'bn' ? 'প্রিন্ট ও এক্সপোর্ট (A4)' : 'معاينة وطباعة ملونة A4'}</span>
           </button>
         </div>
       </div>
@@ -220,7 +224,11 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
         {/* Judicial Navy & Gold Header */}
         <header className="bg-[#0c2340] text-white px-6 sm:px-9 py-7 border-b-[6px] border-[#c6a44b] space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold tracking-wide text-[#e5e7eb]">
-            <span>سلطنة عُمان — وزارة العمل والمجلس الأعلى للقضاء</span>
+            <span>
+              {lang === 'bn'
+                ? 'সুলতানাত অব ওমান — শ্রম মন্ত্রণালয় ও সুপ্রিম জুডিশিয়াল কাউন্সিল'
+                : 'سلطنة عُمان — وزارة العمل والمجلس الأعلى للقضاء'}
+            </span>
             <span className="font-mono text-[#c6a44b]">
               Veritas Control Plane · Royal Decree 53/2023
             </span>
@@ -228,42 +236,68 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
 
           <div>
             <h1 className="font-arabic-calligraphy text-2xl sm:text-3xl lg:text-4xl font-bold leading-snug text-white">
-              مذكرة قانونية بشأن بلاغ ترك العمل والنزاع العمالي وملف الأدلة
+              {lang === 'bn'
+                ? 'হুরুপ খণ্ডন, শ্রম বিরোধ ও প্রমাণপত্র সংক্রান্ত আইনি মেমোরেন্ডাম'
+                : 'مذكرة قانونية بشأن بلاغ ترك العمل والنزاع العمالي وملف الأدلة'}
             </h1>
             <p className="text-xs sm:text-sm text-stone-300 mt-1.5">
-              مقدمة إلى {caseMetadata.sjcCourtNameAr} — ملف منظم وفق منهج الأدلة والتحقق البشري (Human-Controlled Verification)
+              {lang === 'bn'
+                ? `${caseMetadata.sjcCourtNameAr} — মানুষ দ্বারা যাচাইকৃত প্রমাণ নীতি অনুযায়ী সাজানো (প্রিন্ট করার সময় পুরো নথি শুধুমাত্র আরবিতে প্রিন্ট হবে)`
+                : `مقدمة إلى ${caseMetadata.sjcCourtNameAr} — ملف منظم وفق منهج الأدلة والتحقق البشري (Human-Controlled Verification)`}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-4 border-t border-white/15 text-xs sm:text-sm">
             <div className="bg-white/5 rounded-lg p-3 border border-white/10">
-              <span className="text-stone-300 block text-[11px]">رقم الدعوى القضائية</span>
+              <span className="text-stone-300 block text-[11px]">
+                {lang === 'bn' ? 'আদালতের মামলা নম্বর' : 'رقم الدعوى القضائية'}
+              </span>
               <strong className="font-mono text-[#c6a44b] text-base">
                 {caseMetadata.sjcCaseNo}
               </strong>
             </div>
             <div className="bg-white/5 rounded-lg p-3 border border-white/10">
-              <span className="text-stone-300 block text-[11px]">طالب المذكرة (العامل)</span>
+              <span className="text-stone-300 block text-[11px]">
+                {lang === 'bn' ? 'আবেদনকারী (শ্রমিক)' : 'طالب المذكرة (العامل)'}
+              </span>
               <strong className="text-white">
-                {caseMetadata.workerNameAr} ({caseMetadata.civilId})
+                {lang === 'bn'
+                  ? `${caseMetadata.workerNameEn} (${caseMetadata.civilId})`
+                  : `${caseMetadata.workerNameAr} (${caseMetadata.civilId})`}
               </strong>
             </div>
             <div className="bg-white/5 rounded-lg p-3 border border-white/10">
-              <span className="text-stone-300 block text-[11px]">المدعى عليها (صاحب العمل)</span>
+              <span className="text-stone-300 block text-[11px]">
+                {lang === 'bn' ? 'বিবাদী (নিয়োগকর্তা কোম্পানি)' : 'المدعى عليها (صاحب العمل)'}
+              </span>
               <strong className="text-white">
-                {caseMetadata.employerNameAr} (CR: {caseMetadata.commercialRegNo})
+                {lang === 'bn'
+                  ? `${caseMetadata.employerNameEn} (CR: ${caseMetadata.commercialRegNo})`
+                  : `${caseMetadata.employerNameAr} (CR: ${caseMetadata.commercialRegNo})`}
               </strong>
             </div>
           </div>
         </header>
 
         {/* Verification Policy Banner */}
-        <div className="px-6 sm:px-9 py-3.5 bg-[#faf8f3] border-b border-[#e7e2d8] text-xs text-[#78350f] flex items-center gap-2.5">
+        <div
+          dir={lang === 'bn' ? 'ltr' : 'rtl'}
+          className="px-6 sm:px-9 py-3.5 bg-[#faf8f3] border-b border-[#e7e2d8] text-xs text-[#78350f] flex items-center gap-2.5"
+        >
           <AlertCircle className="w-4 h-4 text-[#b45309] shrink-0" />
           <span>
-            <strong>تنبيه منهجي (سياسة Veritas):</strong> هذه نسخة عمل مبنية على المعلومات المقدمة من
-            صاحب الشأن؛ كل واقعة مدعاة تبقى بحالة <strong className="font-mono">UNVERIFIED</strong> إلى
-            حين إدخال المستند الأصلي أو النسخة الرسمية ومراجعتها والتحقق منها بشرياً.
+            {lang === 'bn' ? (
+              <>
+                <strong>ভেরিটাস যাচাই নীতি:</strong> প্রতিটি দাবি মূল সরকারি নথি বা ছবি আপলোড করে মানুষ যাচাই না করা পর্যন্ত{' '}
+                <strong className="font-mono">UNVERIFIED</strong> অবস্থায় থাকে। আদালতের মূল নথি আরবিতেই প্রদর্শিত হয়েছে।
+              </>
+            ) : (
+              <>
+                <strong>تنبيه منهجي (سياسة Veritas):</strong> هذه نسخة عمل مبنية على المعلومات المقدمة من
+                صاحب الشأن؛ كل واقعة مدعاة تبقى بحالة <strong className="font-mono">UNVERIFIED</strong> إلى
+                حين إدخال المستند الأصلي أو النسخة الرسمية ومراجعتها والتحقق منها بشرياً.
+              </>
+            )}
           </span>
         </div>
 
@@ -271,22 +305,42 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
           {/* Section 1: Subject & Proposed Prayer */}
           <section className="p-6 sm:px-9 space-y-4">
             <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340]">
-              ١. موضوع المذكرة وصياغة الطلب الأساسية
+              {lang === 'bn'
+                ? '১. আবেদনের বিষয় ও মূল আরবি প্রার্থনা (কপি ও প্রিন্টের জন্য)'
+                : '١. موضوع المذكرة وصياغة الطلب الأساسية'}
             </h2>
             <p className="text-sm leading-loose text-stone-800 text-justify">
-              تتمحور هذه المذكرة حول طلب فحص ومراجعة مشروعية بلاغ ترك العمل المشار إليه بالرقم{' '}
-              <strong className="font-mono">{caseMetadata.desertionRefApproved}</strong> في ضوء
-              التسلسل الزمني للنزاع العمالي القائم، ولا سيما الدعوى رقم{' '}
-              <strong className="font-mono">{caseMetadata.sjcCaseNo}</strong> والشكاوى العمالية
-              المذكورة في الملف. والمطلوب هو مقارنة التواريخ والسجلات الرسمية وتحديد الأثر القانوني
-              الذي تراه الجهة المختصة وفق القانون العماني.
+              {lang === 'bn' ? (
+                <>
+                  এই মেমোরেন্ডামে আপনার চলমান শ্রম মামলা (নম্বর{' '}
+                  <strong className="font-mono">{caseMetadata.sjcCaseNo}</strong>) এবং মন্ত্রণালয়ের
+                  আগের অভিযোগগুলোর সময়ক্রমের বিপরীতে মালিকের দেওয়া হুরুপ রিপোর্ট (
+                  <strong className="font-mono">{caseMetadata.desertionRefApproved}</strong>)-এর আইনি
+                  বৈধতা যাচাইয়ের আবেদন করা হয়েছে। নিচের দুটি বক্সে বিচারক ও শ্রম কর্মকর্তার জন্য মূল আরবি
+                  বক্তব্য রাখা আছে।
+                </>
+              ) : (
+                <>
+                  تتمحور هذه المذكرة حول طلب فحص ومراجعة مشروعية بلاغ ترك العمل المشار إليه بالرقم{' '}
+                  <strong className="font-mono">{caseMetadata.desertionRefApproved}</strong> في ضوء
+                  التسلسل الزمني للنزاع العمالي القائم، ولا سيما الدعوى رقم{' '}
+                  <strong className="font-mono">{caseMetadata.sjcCaseNo}</strong> والشكاوى العمالية
+                  المذكورة في الملف. والمطلوب هو مقارنة التواريخ والسجلات الرسمية وتحديد الأثر القانوني
+                  الذي تراه الجهة المختصة وفق القانون العماني.
+                </>
+              )}
             </p>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              <div className="rounded-xl bg-[#faf8f3] border border-[#e4ddcf] border-r-[5px] border-r-[#c6a44b] p-4 space-y-2">
+              <div
+                dir="rtl"
+                className="rounded-xl bg-[#faf8f3] border border-[#e4ddcf] border-r-[5px] border-r-[#c6a44b] p-4 space-y-2"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-xs font-bold text-[#0c2340]">
-                    صياغة عربية مقترحة (للمراجعة القضائية المحايدة):
+                    {lang === 'bn'
+                      ? 'আদালতের লিখিত আরবি আবেদন (বাংলা অর্থ: সময়ক্রম মিলিয়ে হুরুপ যাচাই):'
+                      : 'صياغة عربية مقترحة (للمراجعة القضائية المحايدة):'}
                   </strong>
                   <button
                     onClick={() => handleCopy('proposed-prayer', proposedArabicRequest)}
@@ -297,7 +351,15 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
-                    <span>{copiedKey === 'proposed-prayer' ? 'تم النسخ' : 'نسخ'}</span>
+                    <span>
+                      {copiedKey === 'proposed-prayer'
+                        ? lang === 'bn'
+                          ? 'কপি হয়েছে'
+                          : 'تم النسخ'
+                        : lang === 'bn'
+                        ? 'আরবি কপি'
+                        : 'نسخ'}
+                    </span>
                   </button>
                 </div>
                 <p className="text-xs sm:text-sm leading-relaxed text-stone-900">
@@ -305,10 +367,15 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                 </p>
               </div>
 
-              <div className="rounded-xl bg-amber-50/50 border border-amber-200 border-r-[5px] border-r-amber-700 p-4 space-y-2">
+              <div
+                dir="rtl"
+                className="rounded-xl bg-amber-50/50 border border-amber-200 border-r-[5px] border-r-amber-700 p-4 space-y-2"
+              >
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-xs font-bold text-amber-950">
-                    النص الشفهي المباشر أمام القاضي والباحث العمالي:
+                    {lang === 'bn'
+                      ? 'বিচারকের সামনে বলার সরাসরি আরবি বক্তব্য:'
+                      : 'النص الشفهي المباشر أمام القاضي والباحث العمالي:'}
                   </strong>
                   <button
                     onClick={() => handleCopy('judge-speech', judgeArabicSpeech)}
@@ -319,7 +386,15 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                     ) : (
                       <Copy className="w-3 h-3" />
                     )}
-                    <span>{copiedKey === 'judge-speech' ? 'تم النسخ' : 'نسخ'}</span>
+                    <span>
+                      {copiedKey === 'judge-speech'
+                        ? lang === 'bn'
+                          ? 'কপি হয়েছে'
+                          : 'تم النسخ'
+                        : lang === 'bn'
+                        ? 'আরবি কপি'
+                        : 'نسخ'}
+                    </span>
                   </button>
                 </div>
                 <blockquote className="font-arabic-calligraphy text-base leading-loose text-stone-950 whitespace-pre-line">
@@ -332,60 +407,94 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
           {/* Section 2: Procedural Chronology Table */}
           <section className="p-6 sm:px-9 space-y-4">
             <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340]">
-              ٢. التسلسل الإجرائي محل الإثبات بالمستند الرسمي
+              {lang === 'bn'
+                ? '২. সরকারি নথি অনুযায়ী ঘটনার সময়ক্রম (Chronology)'
+                : '٢. التسلسل الإجرائي محل الإثبات بالمستند الرسمي'}
             </h2>
             <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse border border-[#e5e0d7] text-xs sm:text-sm">
+              <table
+                className={`w-full ${lang === 'ar' ? 'text-right' : 'text-left'} border-collapse border border-[#e5e0d7] text-xs sm:text-sm`}
+              >
                 <thead>
                   <tr className="bg-[#0c2340] text-white">
-                    <th className="p-2.5">المرحلة الإجرائية</th>
-                    <th className="p-2.5">المرجع الرسمي</th>
-                    <th className="p-2.5">التاريخ المسجل</th>
-                    <th className="p-2.5">متطلب الإثبات</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'ঘটনা / ধাপ' : 'المرحلة الإجرائية'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'সরকারি রেফারেন্স' : 'المرجع الرسمي'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'তারিখ' : 'التاريخ المسجل'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'প্রয়োজনীয় প্রমাণ' : 'متطلب الإثبات'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5e0d7]">
                   <tr>
-                    <td className="p-2.5 font-semibold">تاريخ الالتحاق بالعمل (استمارة بيانات عامل)</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn'
+                        ? 'চাকরিতে যোগদানের তারিখ (MOL ওয়ার্কার ফর্ম)'
+                        : 'تاريخ الالتحاق بالعمل (استمارة بيانات عامل)'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold text-emerald-900">Permit {caseMetadata.workPermitNo} / Contract 3791415</td>
                     <td className="p-2.5 font-mono">{caseMetadata.employmentStartDate}</td>
-                    <td className="p-2.5 text-xs text-stone-700">استمارة بيانات عامل الرسمية (E-19)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'MOL ওয়ার্কার ডেটা ফর্ম (E-19)' : 'استمارة بيانات عامل الرسمية (E-19)'}
+                    </td>
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">شكوى عمالية أولى بوزارة العمل</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn' ? 'প্রথম শ্রম অভিযোগ (হুরুপের আগে)' : 'شكوى عمالية أولى بوزارة العمل'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold text-[#0c2340]">{caseMetadata.molComplaintRef}</td>
                     <td className="p-2.5 font-mono">{caseMetadata.molComplaintDate}</td>
-                    <td className="p-2.5 text-xs text-stone-700">إيصال القيد الرسمي (E-03)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'অভিযোগ রসিদ (E-03)' : 'إيصال القيد الرسمي (E-03)'}
+                    </td>
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">بلاغ ترك العمل الأول (مرفوض إدارياً)</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn' ? 'প্রথম হুরুপ রিপোর্ট (মন্ত্রণালয় কর্তৃক বাতিল)' : 'بلاغ ترك العمل الأول (مرفوض إدارياً)'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold">DCA-20260615063</td>
                     <td className="p-2.5 font-mono">2026-06-15</td>
-                    <td className="p-2.5 text-xs text-stone-700">لقطة بوابة وزارة العمل (Rejected)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'MOL পোর্টাল স্ট্যাটাস (Rejected)' : 'لقطة بوابة وزارة العمل (Rejected)'}
+                    </td>
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">دعوى المحكمة الابتدائية ببركاء</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn' ? 'বারকা প্রাথমিক আদালতে মামলা দায়ের' : 'دعوى المحكمة الابتدائية ببركاء'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold text-rose-800">{caseMetadata.sjcCaseNo}</td>
                     <td className="p-2.5 font-mono">{caseMetadata.sjcHearingDate}</td>
-                    <td className="p-2.5 text-xs text-stone-700">إشعار وقيد المحكمة (E-07)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'আদালতের সমন/নিবন্ধন (E-07)' : 'إشعار وقيد المحكمة (E-07)'}
+                    </td>
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">شكوى / إعادة فتح بوزارة العمل</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn' ? 'দ্বিতীয় শ্রম অভিযোগ / পুনঃআবেদন' : 'شكوى / إعادة فتح بوزارة العمل'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold">REF2607290085</td>
                     <td className="p-2.5 font-mono">2026-07-29</td>
-                    <td className="p-2.5 text-xs text-stone-700">إيصال الشكوى الثاني (E-04)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'দ্বিতীয় অভিযোগ রসিদ (E-04)' : 'إيصال الشكوى الثاني (E-04)'}
+                    </td>
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">بلاغ ترك العمل الثاني المطعون فيه</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn' ? 'প্রতিশোধমূলক দ্বিতীয় হুরুপ রিপোর্ট' : 'بلاغ ترك العمل الثاني المطعون فيه'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold text-rose-800">{caseMetadata.desertionRefApproved}</td>
-                    <td className="p-2.5 font-mono">{caseMetadata.desertionSubmitDate} (حالة 09/08)</td>
-                    <td className="p-2.5 text-xs text-stone-700">نسخة البلاغ الرسمية (E-06 / E-19)</td>
+                    <td className="p-2.5 font-mono">{caseMetadata.desertionSubmitDate} (09/08)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'হুরুপ রিপোর্ট কপি (E-06 / E-19)' : 'نسخة البلاغ الرسمية (E-06 / E-19)'}
+                    </td>
                   </tr>
                   <tr>
-                    <td className="p-2.5 font-semibold">التظلم الرسمي لإلغاء بلاغ الهروب</td>
+                    <td className="p-2.5 font-semibold">
+                      {lang === 'bn' ? 'হুরুপ বাতিলের আনুষ্ঠানিক আপিল (তজল্লুম)' : 'التظلم الرسمي لإلغاء بلاغ الهروب'}
+                    </td>
                     <td className="p-2.5 font-mono font-bold text-emerald-900">REFXG 20261009001</td>
                     <td className="p-2.5 font-mono">2026-10-09</td>
-                    <td className="p-2.5 text-xs text-stone-700">تأكيد التظلم الرسمي (E-05)</td>
+                    <td className="p-2.5 text-xs text-stone-700">
+                      {lang === 'bn' ? 'আপিল কনফার্মেশন (E-05)' : 'تأكيد التظلم الرسمي (E-05)'}
+                    </td>
                   </tr>
                 </tbody>
               </table>
@@ -396,7 +505,9 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
           <section className="p-6 sm:px-9 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340]">
-                ٣. الأساس القانوني المستند إلى النص الرسمي (المرسوم السلطاني ٥٣ / ٢٠٢٣)
+                {lang === 'bn'
+                  ? '৩. ওমান শ্রম আইনের মূল ভিত্তি (রাজকীয় ডিক্রি ৫৩/২০২৩)'
+                  : '٣. الأساس القانوني المستند إلى النص الرسمي (المرسوم السلطاني ٥٣ / ٢٠٢٣)'}
               </h2>
               <span className="text-[11px] font-mono text-stone-500">
                 Source: https://www.mol.gov.om/Laborlaw
@@ -404,29 +515,31 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse border border-[#e5e0d7] text-xs sm:text-sm">
+              <table
+                className={`w-full ${lang === 'ar' ? 'text-right' : 'text-left'} border-collapse border border-[#e5e0d7] text-xs sm:text-sm`}
+              >
                 <thead>
                   <tr className="bg-[#0c2340] text-white">
-                    <th className="p-3 w-40">الموضوع</th>
-                    <th className="p-3">النص الرسمي (المرسوم السلطاني 53/2023)</th>
-                    <th className="p-3">التطبيق على الملف</th>
+                    <th className="p-3 w-44">{lang === 'bn' ? 'আইনি বিষয় ও ধারা' : 'الموضوع'}</th>
+                    <th className="p-3">{lang === 'bn' ? 'সরকারি আইন (আরবি ও ব্যাখ্যা)' : 'النص الرسمي (المرسوم السلطاني 53/2023)'}</th>
+                    <th className="p-3">{lang === 'bn' ? 'আপনার মামলায় প্রয়োগ' : 'التطبيق على الملف'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5e0d7]">
                   {VERIFIED_OMAN_LEGAL_ISSUES.map((issue) => (
                     <tr key={issue.id} className="bg-white hover:bg-[#faf8f3]">
                       <td className="p-3 font-bold text-[#0c2340] align-top">
-                        <div>{issue.titleAr}</div>
+                        <div>{lang === 'ar' ? issue.titleAr : `${issue.title} (${issue.titleAr})`}</div>
                         <div className="text-[11px] font-mono text-stone-500 mt-0.5">
                           {issue.article}
                         </div>
                       </td>
                       <td className="p-3 text-stone-800 align-top leading-relaxed">
-                        <div className="font-semibold text-stone-950">{issue.articleAr}</div>
+                        <div className="font-semibold text-stone-950" dir="rtl">{issue.articleAr}</div>
                         <p className="text-xs text-stone-600 mt-1">{issue.proposition}</p>
                       </td>
                       <td className="p-3 text-stone-800 align-top leading-relaxed">
-                        <div>{issue.applicationAr}</div>
+                        <div dir="rtl">{issue.applicationAr}</div>
                         <p className="text-xs text-stone-500 mt-1">{issue.application}</p>
                       </td>
                     </tr>
@@ -441,10 +554,14 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340]">
-                  ٤. مصفوفة الأدلة القابلة للتعديل والحذف والإضافة ({evidence.length} عنصراً)
+                  {lang === 'bn'
+                    ? `৪. সম্পূর্ণ সম্পাদনাযোগ্য প্রমাণ তালিকা (${evidence.length}টি)`
+                    : `٤. مصفوفة الأدلة القابلة للتعديل والحذف والإضافة (${evidence.length} عنصراً)`}
                 </h2>
                 <p className="text-xs text-stone-600 mt-0.5">
-                  تعديل كامل لكل دليل أو إضافة دليل جديد أو حذفه مع حفظ نصوص OCR والصور المقصوصة وبصمة SHA-256:
+                  {lang === 'bn'
+                    ? 'প্রতিটি প্রমাণ এডিট, নতুন প্রমাণ যোগ বা মুছে ফেলুন (OCR টেক্সট, ক্রপ করা স্ক্যান ও SHA-256 হ্যাশসহ সংরক্ষিত):'
+                    : 'تعديل كامل لكل دليل أو إضافة دليل جديد أو حذفه مع حفظ نصوص OCR والصور المقصوصة وبصمة SHA-256:'}
                 </p>
               </div>
 
@@ -454,7 +571,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                   className="inline-flex items-center gap-1 px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
                 >
                   <Plus className="w-3.5 h-3.5" />
-                  <span>إضافة دليل جديد</span>
+                  <span>{lang === 'bn' ? 'নতুন প্রমাণ যোগ করুন' : 'إضافة دليل جديد'}</span>
                 </button>
                 {(['ALL', ...STATUS_OPTIONS] as const).map((st) => (
                   <button
@@ -476,7 +593,9 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             {showAddForm && (
               <div className="no-print p-4 rounded-xl border border-emerald-300 bg-emerald-50/50 space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <strong className="text-emerald-950">إضافة مستند / دليل مخصص جديد:</strong>
+                  <strong className="text-emerald-950">
+                    {lang === 'bn' ? 'নতুন কাস্টম নথি / প্রমাণ যোগ করুন:' : 'إضافة مستند / دليل مخصص جديد:'}
+                  </strong>
                   <button onClick={() => setShowAddForm(false)} className="text-stone-500 hover:text-stone-800">
                     <X className="w-4 h-4" />
                   </button>
@@ -486,21 +605,21 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                     type="text"
                     value={newItem.titleAr}
                     onChange={(e) => setNewItem({ ...newItem, titleAr: e.target.value })}
-                    placeholder="عنوان الدليل بالعربية..."
+                    placeholder={lang === 'bn' ? 'প্রমাণের শিরোনাম (আরবি - প্রিন্টের জন্য)...' : 'عنوان الدليل بالعربية...'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white"
                   />
                   <input
                     type="text"
                     value={newItem.title}
                     onChange={(e) => setNewItem({ ...newItem, title: e.target.value })}
-                    placeholder="English Title..."
+                    placeholder={lang === 'bn' ? 'বাংলা / ইংরেজি শিরোনাম...' : 'English Title...'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white"
                   />
                   <input
                     type="text"
                     value={newItem.category}
                     onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
-                    placeholder="Category..."
+                    placeholder={lang === 'bn' ? 'ক্যাটাগরি...' : 'Category...'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white"
                   />
                   <select
@@ -518,14 +637,14 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                     type="text"
                     value={newItem.source}
                     onChange={(e) => setNewItem({ ...newItem, source: e.target.value })}
-                    placeholder="المصدر الرسمي..."
+                    placeholder={lang === 'bn' ? 'সরকারি উৎস / নথির ধরন...' : 'المصدر الرسمي...'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white"
                   />
                   <input
                     type="text"
                     value={newItem.date}
                     onChange={(e) => setNewItem({ ...newItem, date: e.target.value })}
-                    placeholder="التاريخ (YYYY-MM-DD)..."
+                    placeholder={lang === 'bn' ? 'তারিখ (YYYY-MM-DD)...' : 'التاريخ (YYYY-MM-DD)...'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white font-mono"
                   />
                 </div>
@@ -533,7 +652,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                   rows={2}
                   value={newItem.ocrText}
                   onChange={(e) => setNewItem({ ...newItem, ocrText: e.target.value })}
-                  placeholder="نص OCR المستخرج أو الملاحظات..."
+                  placeholder={lang === 'bn' ? 'OCR থেকে পাওয়া লেখা বা আপনার নোট...' : 'نص OCR المستخرج أو الملاحظات...'}
                   className="w-full px-3 py-2 rounded border border-stone-300 bg-white"
                 />
                 <button
@@ -541,7 +660,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                   className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
                 >
                   <Save className="w-3.5 h-3.5" />
-                  <span>حفظ الدليل في المصفوفة</span>
+                  <span>{lang === 'bn' ? 'তালিকায় সেভ করুন' : 'حفظ الدليل في المصفوفة'}</span>
                 </button>
               </div>
             )}
@@ -550,7 +669,9 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             {editingItem && (
               <div className="no-print p-4 rounded-xl border-2 border-[#0c2340] bg-[#faf8f3] space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <strong className="text-[#0c2340]">تعديل الدليل: {editingItem.id}</strong>
+                  <strong className="text-[#0c2340]">
+                    {lang === 'bn' ? `প্রমাণ এডিট করুন: ${editingItem.id}` : `تعديل الدليل: ${editingItem.id}`}
+                  </strong>
                   <button onClick={() => setEditingItem(null)} className="text-stone-500 hover:text-stone-900">
                     <X className="w-4 h-4" />
                   </button>
@@ -589,14 +710,14 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                     type="text"
                     value={editingItem.date || ''}
                     onChange={(e) => setEditingItem({ ...editingItem, date: e.target.value })}
-                    placeholder="التاريخ (YYYY-MM-DD)"
+                    placeholder={lang === 'bn' ? 'তারিখ (YYYY-MM-DD)' : 'التاريخ (YYYY-MM-DD)'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white font-mono"
                   />
                   <input
                     type="text"
                     value={editingItem.note || ''}
                     onChange={(e) => setEditingItem({ ...editingItem, note: e.target.value })}
-                    placeholder="ملاحظة المراجع..."
+                    placeholder={lang === 'bn' ? 'পর্যালোচকের নোট...' : 'ملاحظة المراجع...'}
                     className="px-3 py-2 rounded border border-stone-300 bg-white"
                   />
                 </div>
@@ -604,7 +725,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                   rows={3}
                   value={editingItem.ocrText || ''}
                   onChange={(e) => setEditingItem({ ...editingItem, ocrText: e.target.value })}
-                  placeholder="نص OCR المستخرج من المستند..."
+                  placeholder={lang === 'bn' ? 'ডকুমেন্টের OCR টেক্সট...' : 'نص OCR المستخرج من المستند...'}
                   className="w-full px-3 py-2 rounded border border-stone-300 bg-white"
                 />
                 <div className="flex items-center gap-2">
@@ -616,28 +737,30 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                     className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#0c2340] hover:bg-[#173a66] text-white font-bold"
                   >
                     <Save className="w-3.5 h-3.5" />
-                    <span>حفظ التعديلات</span>
+                    <span>{lang === 'bn' ? 'পরিবর্তন সেভ করুন' : 'حفظ التعديلات'}</span>
                   </button>
                   <button
                     onClick={() => setEditingItem(null)}
                     className="px-3 py-2 rounded border border-stone-300 bg-white text-stone-700 font-semibold"
                   >
-                    إلغاء
+                    {lang === 'bn' ? 'বাতিল' : 'إلغاء'}
                   </button>
                 </div>
               </div>
             )}
 
             <div className="overflow-x-auto">
-              <table className="w-full text-right border-collapse border border-[#e5e0d7] text-xs">
+              <table
+                className={`w-full ${lang === 'ar' ? 'text-right' : 'text-left'} border-collapse border border-[#e5e0d7] text-xs`}
+              >
                 <thead>
                   <tr className="bg-[#0c2340] text-white">
-                    <th className="p-2.5 w-16">المعرف</th>
-                    <th className="p-2.5">المستند وملخص OCR</th>
-                    <th className="p-2.5">التصنيف ومجلد Drive</th>
-                    <th className="p-2.5">حالة التحقق</th>
-                    <th className="p-2.5">المصدر وبصمة SHA-256</th>
-                    <th className="no-print p-2.5 w-24 text-center">تحكم</th>
+                    <th className="p-2.5 w-16">{lang === 'bn' ? 'আইডি' : 'المعرف'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'দলিলের নাম ও OCR সারাংশ' : 'المستند وملخص OCR'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'ক্যাটাগরি ও ড্রাইভ ফোল্ডার' : 'التصنيف ومجلد Drive'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'যাচাই অবস্থা' : 'حالة التحقق'}</th>
+                    <th className="p-2.5">{lang === 'bn' ? 'উৎস ও SHA-256' : 'المصدر وبصمة SHA-256'}</th>
+                    <th className="no-print p-2.5 w-24 text-center">{lang === 'bn' ? 'এডিট / মুছুন' : 'تحكم'}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5e0d7]">
@@ -728,13 +851,13 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                               }}
                               className="px-2 py-1 rounded bg-rose-700 text-white text-[10px] font-bold"
                             >
-                              تأكيد حذف
+                              {lang === 'bn' ? 'মুছুন নিশ্চিত' : 'تأكيد حذف'}
                             </button>
                             <button
                               onClick={() => setConfirmDeleteId(null)}
                               className="px-2 py-1 rounded bg-stone-200 text-stone-800 text-[10px]"
                             >
-                              إلغاء
+                              {lang === 'bn' ? 'বাতিল' : 'إلغاء'}
                             </button>
                           </div>
                         ) : (
@@ -742,14 +865,14 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                             <button
                               onClick={() => setEditingItem(item)}
                               className="p-1.5 rounded hover:bg-stone-200 text-stone-700"
-                              title="تعديل الدليل"
+                              title={lang === 'bn' ? 'প্রমাণ এডিট করুন' : 'تعديل الدليل'}
                             >
                               <Edit3 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => setConfirmDeleteId(item.id)}
                               className="p-1.5 rounded hover:bg-rose-100 text-rose-700"
-                              title="حذف الدليل"
+                              title={lang === 'bn' ? 'প্রমাণ মুছুন' : 'حذف الدليل'}
                             >
                               <Trash2 className="w-3.5 h-3.5" />
                             </button>
@@ -767,45 +890,84 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
           <section className="p-6 sm:px-9 space-y-4">
             <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340] flex items-center gap-2">
               <FolderOpen className="w-5 h-5 text-[#c6a44b]" />
-              <span>٥. تنظيم ٣ مجلدات ورقية متطابقة للمحكمة والوزارة والخصم</span>
+              <span>
+                {lang === 'bn'
+                  ? '৫. আদালত, প্রতিপক্ষ ও নিজের জন্য ৩টি সমান কাগজের ফাইল (3 Physical Sets)'
+                  : '٥. تنظيم ٣ مجلدات ورقية متطابقة للمحكمة والوزارة والخصم'}
+              </span>
             </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
               <div className="rounded-xl border border-[#e4ddcf] bg-[#faf8f3] p-4 space-y-2">
                 <h3 className="font-bold text-sm text-[#0c2340] border-b border-stone-200 pb-1.5">
-                  المجموعة ١ — القاضي / موظف الوزارة
+                  {lang === 'bn' ? 'সেট ১ — বিচারক / শ্রম কর্মকর্তা' : 'المجموعة ١ — القاضي / موظف الوزارة'}
                 </h3>
                 <ul className="list-disc list-inside space-y-1 text-stone-700">
-                  <li>فهرس القضية (Cover Index)</li>
-                  <li>المذكرة القانونية الرسمية</li>
-                  <li>المستندات الرسمية وإشعارات الوزارة والمحكمة</li>
-                  <li>كشوف حماية الأجور (WPS) وبنك مسقط</li>
-                  <li>المراسلات والشكاوى وتظلم بلاغ الهروب</li>
-                  <li>الأدلة المحاسبية والملاحق المرقمة</li>
+                  {lang === 'bn' ? (
+                    <>
+                      <li>মামলার সূচিপত্র (Cover Index)</li>
+                      <li>আরবি আইনি মেমোরেন্ডাম ও চূড়ান্ত পিটিশন</li>
+                      <li>মন্ত্রণালয় ও আদালতের সরকারি রসিদ কপি</li>
+                      <li>ব্যাংক মাস্কাট WPS স্টেটমেন্ট</li>
+                      <li>অভিযোগ ও হুরুপ বাতিল আপিল (তজল্লুম)</li>
+                      <li>হিসাবের প্রমাণপত্র ও সিরিয়াল পরিশিষ্ট</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>فهرس القضية (Cover Index)</li>
+                      <li>المذكرة القانونية الرسمية</li>
+                      <li>المستندات الرسمية وإشعارات الوزارة والمحكمة</li>
+                      <li>كشوف حماية الأجور (WPS) وبنك مسقط</li>
+                      <li>المراسلات والشكاوى وتظلم بلاغ الهروب</li>
+                      <li>الأدلة المحاسبية والملاحق المرقمة</li>
+                    </>
+                  )}
                 </ul>
               </div>
 
               <div className="rounded-xl border border-[#e4ddcf] bg-[#faf8f3] p-4 space-y-2">
                 <h3 className="font-bold text-sm text-[#0c2340] border-b border-stone-200 pb-1.5">
-                  المجموعة ٢ — الطرف الآخر / ملف الخصم
+                  {lang === 'bn' ? 'সেট ২ — বিবাদী / কোম্পানি ফাইল' : 'المجموعة ٢ — الطرف الآخر / ملف الخصم'}
                 </h3>
                 <ul className="list-disc list-inside space-y-1 text-stone-700">
-                  <li>نسخة من المذكرة القانونية</li>
-                  <li>نسخ الأدلة المسموح بتقديمها رسمياً</li>
-                  <li>فهرس الملاحق والوثائق المقدمة</li>
-                  <li>عدم تسليم أصول المستندات نهائياً</li>
+                  {lang === 'bn' ? (
+                    <>
+                      <li>আরবি মেমোরেন্ডামের ১টি ফটোকপি</li>
+                      <li>অনুমোদিত প্রমাণগুলোর ফটোকপি</li>
+                      <li>পরিশিষ্টের তালিকা (Index)</li>
+                      <li>মূল কাগজ কখনোই প্রতিপক্ষকে দেবেন না</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>نسخة من المذكرة القانونية</li>
+                      <li>نسخ الأدلة المسموح بتقديمها رسمياً</li>
+                      <li>فهرس الملاحق والوثائق المقدمة</li>
+                      <li>عدم تسليم أصول المستندات نهائياً</li>
+                    </>
+                  )}
                 </ul>
               </div>
 
               <div className="rounded-xl border border-[#e4ddcf] bg-[#faf8f3] p-4 space-y-2">
                 <h3 className="font-bold text-sm text-[#0c2340] border-b border-stone-200 pb-1.5">
-                  المجموعة ٣ — نسخة العامل + الأصول
+                  {lang === 'bn' ? 'সেট ৩ — শ্রমিকের কপি ও মূল নথি' : 'المجموعة ٣ — نسخة العامل + الأصول'}
                 </h3>
                 <ul className="list-disc list-inside space-y-1 text-stone-700">
-                  <li>نسخة كاملة مطابقة لنسخة القاضي</li>
-                  <li>الأصول محفوظة منفصلة في ملف آمن</li>
-                  <li>سجل التسليم والاستلام وسلسلة الحيازة</li>
-                  <li>نسخة رقمية مؤرشفة مع بصمة SHA-256</li>
+                  {lang === 'bn' ? (
+                    <>
+                      <li>বিচারকের ফাইলের হুবহু সম্পূর্ণ কপি</li>
+                      <li>সমস্ত মূল (Original) কাগজ আলাদা নিরাপদ ফোল্ডারে</li>
+                      <li>জমা দেওয়ার তারিখ ও রিসিভ লগ</li>
+                      <li>SHA-256 হ্যাশসহ ডিজিটাল ব্যাকআপ</li>
+                    </>
+                  ) : (
+                    <>
+                      <li>نسخة كاملة مطابقة لنسخة القاضي</li>
+                      <li>الأصول محفوظة منفصلة في ملف آمن</li>
+                      <li>سجل التسليم والاستلام وسلسلة الحيازة</li>
+                      <li>نسخة رقمية مؤرشفة مع بصمة SHA-256</li>
+                    </>
+                  )}
                 </ul>
               </div>
             </div>
@@ -826,7 +988,11 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             <div className="rounded-xl border border-amber-300 bg-amber-50/60 p-4 space-y-2.5">
               <h3 className="font-bold text-sm text-amber-950 flex items-center gap-2">
                 <ShieldAlert className="w-4 h-4 text-amber-700" />
-                <span>٦. مراجعة ما قبل الإيداع والتحقق الصارم (Devil’s Advocate Audit)</span>
+                <span>
+                  {lang === 'bn'
+                    ? '৬. আদালতে জমা দেওয়ার আগে কঠোর যাচাই নিয়ম (Devil’s Advocate Audit)'
+                    : '٦. مراجعة ما قبل الإيداع والتحقق الصارم (Devil’s Advocate Audit)'}
+                </span>
               </h3>
               <ul className="list-disc list-inside space-y-1 text-xs text-stone-800 leading-relaxed">
                 {DEVILS_ADVOCATE_AUDIT_RULES.map((rule) => (
@@ -839,23 +1005,38 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
 
             <div className="space-y-3">
               <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340]">
-                ٧. الطلبات الختامية
+                {lang === 'bn' ? '৭. আদালতের কাছে চূড়ান্ত আবেদন (আরবিতে প্রিন্ট হবে)' : '٧. الطلبات الختامية'}
               </h2>
               <ol className="list-decimal list-inside space-y-2 text-sm leading-relaxed text-stone-900">
-                <li>إثبات التسلسل الزمني الرسمي بين الشكاوى والدعوى العمالية وبلاغ ترك العمل.</li>
-                <li>
-                  فحص مشروعية البلاغ رقم ({caseMetadata.desertionRefApproved}) في ضوء الوقائع والسجلات الرسمية، وعدم افتراض عدم مشروعيته دون التحقق.
-                </li>
-                <li>اعتماد المستندات الأصلية والنسخ الرسمية وربط كل ادعاء بالدليل المؤيد له.</li>
-                <li>فحص أي خصومات أو مطالبات مالية على ضوء إجراءات التحقيق والحدود القانونية (المواد 63–68).</li>
-                <li>إثبات الأجر ومدة الخدمة والمسمى والمهام الفعلية من خلال السجلات الرسمية والبنكية والوظيفية (المادتان 53 و 61).</li>
-                <li>اتخاذ ما تراه المحكمة والجهة المختصة من إجراءات لحماية الحقوق العمالية وفق القانون (بما في ذلك استرداد جواز السفر ونقل الكفالة).</li>
+                {lang === 'bn' ? (
+                  <>
+                    <li>হুরুপ রিপোর্টের আগেই শ্রম অভিযোগ ও বারকা আদালতের মামলা চলমান থাকার সরকারি সময়ক্রম প্রমাণ করা।</li>
+                    <li>বাস্তব নথি ও সরকারি রেকর্ডের আলোকে হুরুপ রিপোর্ট ({caseMetadata.desertionRefApproved})-এর বৈধতা যাচাই ও বাতিল করা।</li>
+                    <li>মূল নথি ও সরকারি কপি অনুযায়ী প্রতিটি দাবি প্রমাণসহ গ্রহণ করা।</li>
+                    <li>লিখিত তদন্ত ও নোটিশ ছাড়া অবৈধ বেতন কাটিং ও ২৫% সীমা লঙ্ঘন (ধারা ৬৩–৬৮) বাতিল করা।</li>
+                    <li>ব্যাংক WPS রেকর্ড ও ওয়ার্কার ফর্ম অনুযায়ী আসল বেতন ও ১১ বছরের চাকরির মেয়াদ (ধারা ৫৩ ও ৬১) প্রতিষ্ঠা করা।</li>
+                    <li>মূল পাসপোর্ট ফেরত দেওয়া এবং নিঃশর্ত রিলিজ (NOC / তানাজুল) দেওয়ার নির্দেশ প্রদান করা।</li>
+                  </>
+                ) : (
+                  <>
+                    <li>إثبات التسلسل الزمني الرسمي بين الشكاوى والدعوى العمالية وبلاغ ترك العمل.</li>
+                    <li>
+                      فحص مشروعية البلاغ رقم ({caseMetadata.desertionRefApproved}) في ضوء الوقائع والسجلات الرسمية، وعدم افتراض عدم مشروعيته دون التحقق.
+                    </li>
+                    <li>اعتماد المستندات الأصلية والنسخ الرسمية وربط كل ادعاء بالدليل المؤيد له.</li>
+                    <li>فحص أي خصومات أو مطالبات مالية على ضوء إجراءات التحقيق والحدود القانونية (المواد 63–68).</li>
+                    <li>إثبات الأجر ومدة الخدمة والمسمى والمهام الفعلية من خلال السجلات الرسمية والبنكية والوظيفية (المادتان 53 و 61).</li>
+                    <li>اتخاذ ما تراه المحكمة والجهة المختصة من إجراءات لحماية الحقوق العمالية وفق القانون (بما في ذلك استرداد جواز السفر ونقل الكفالة).</li>
+                  </>
+                )}
               </ol>
             </div>
 
             {!molNoAmountsMode && (
               <div className="rounded-lg border border-stone-300 bg-stone-50 p-3 text-xs text-stone-700">
-                ملاحظة وضع الوزارة: يمكنك تفعيل وضع <strong>&quot;المشروعية والمرسوم فقط&quot;</strong> من أعلى الصفحة لحصر المستند على الدفوع القانونية دون إدراج مبالغ متنازع عليها.
+                {lang === 'bn'
+                  ? 'টিপস: শ্রম মন্ত্রণালয়ের বৈঠকে টাকার অঙ্ক নিয়ে বিতর্ক এড়াতে উপরের "শুধু আইনি বৈধতা" মোডটি চালু রাখতে পারেন।'
+                  : 'ملاحظة وضع الوزارة: يمكنك تفعيل وضع "المشروعية والمرسوم فقط" من أعلى الصفحة لحصر المستند على الدفوع القانونية دون إدراج مبالغ متنازع عليها.'}
               </div>
             )}
           </section>
@@ -865,10 +1046,14 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
         <footer className="bg-[#0c2340] text-stone-200 px-6 sm:px-9 py-6 flex flex-wrap items-center justify-between gap-4 text-xs">
           <div className="space-y-1">
             <div className="font-arabic-calligraphy text-lg text-white font-bold">
-              مذكرة أدلة — Veritas Control Plane
+              {lang === 'bn'
+                ? 'প্রমাণপত্র মেমোরেন্ডাম — ভেরিটাস কন্ট্রোল প্লেন'
+                : 'مذكرة أدلة — Veritas Control Plane'}
             </div>
             <div className="text-stone-300">
-              نسخة عمل تعتمد على المستندات الأصلية التي يتم تحميلها والتحقق منها؛ أي عنصر غير موثق يبقى بحالة UNVERIFIED.
+              {lang === 'bn'
+                ? 'স্ক্রিনের পুরো তথ্য বাংলায় দেখানো হয়েছে, আর প্রিন্ট বাটন চাপলে আদালত ও মন্ত্রণালয়ের জন্য শুধুমাত্র আরবি (Arabic Only) A4 নথি তৈরি হবে।'
+                : 'نسخة عمل تعتمد على المستندات الأصلية التي يتم تحميلها والتحقق منها؛ أي عنصر غير موثق يبقى بحالة UNVERIFIED.'}
             </div>
           </div>
           <div className="text-left font-mono text-[11px] text-[#c6a44b]">

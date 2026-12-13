@@ -45,6 +45,7 @@ const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; 
     label: 'Groq Vision & Fast OCR Agent',
     models: [
       'meta-llama/llama-4-scout-17b-16e-instruct',
+      'qwen/qwen3.8-27b',
       'llama-3.3-70b-versatile',
       'llama-3.1-8b-instant',
     ],
@@ -56,8 +57,8 @@ const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; 
     secretName: 'DEEPSEEK_API_KEY',
   },
   openai: {
-    label: 'OpenAI Court Pleading Agent',
-    models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
+    label: 'OpenAI / OpenRouter Pleading Agent',
+    models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'google/gemini-2.5-flash'],
     secretName: 'OPENAI_API_KEY',
   },
 };
@@ -208,7 +209,11 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                   : 'Custom Control System, Menu Modules & Multi-AI Lab Settings'}
               </h2>
               <p className="text-xs text-stone-600 mt-0.5">
-                Show, hide, or strip any system module, customize case party metadata, and configure separated AI OCR/Legal Agents (Gemini, Groq, DeepSeek, OpenAI).
+                {lang === 'bn'
+                  ? 'যেকোনো মেনু মডিউল বা সিস্টেম ব্যানার চালু/বন্ধ বা সরান, মামলার তথ্য এডিট করুন এবং Gemini, Groq, DeepSeek ও OpenAI এজেন্ট নিয়ন্ত্রণ করুন।'
+                  : lang === 'ar'
+                  ? 'إظهار أو إخفاء أو إزالة أي وحدة نظام، وتخصيص بيانات القضية، وضبط محركات الذكاء الاصطناعي.'
+                  : 'Show, hide, or strip any system module, customize case party metadata, and configure separated AI OCR/Legal Agents (Gemini, Groq, DeepSeek, OpenAI).'}
               </p>
             </div>
           </div>
@@ -218,25 +223,25 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               onClick={() => onNavigateTab('ocr-lab')}
               className="px-3 py-1.5 rounded-lg bg-[#0c2340] text-white text-xs font-bold hover:bg-[#173a66] transition-colors"
             >
-              Open Crop OCR & AI Lab
+              {lang === 'bn' ? 'ছবি ক্রপ ও AI ল্যাব খুলুন' : lang === 'ar' ? 'فتح مختبر OCR' : 'Open Crop OCR & AI Lab'}
             </button>
             <button
               onClick={() => onNavigateTab('petition-research')}
               className="px-3 py-1.5 rounded-lg bg-emerald-700 text-white text-xs font-bold hover:bg-emerald-600 transition-colors"
             >
-              Open Research & Petition
+              {lang === 'bn' ? 'গবেষণা ও পিটিশন খুলুন' : lang === 'ar' ? 'فتح البحث والعريضة' : 'Open Research & Petition'}
             </button>
             <button
               onClick={() => {
                 onUpdateSettings(DEFAULT_CONTROL_SETTINGS);
                 onUpdateCaseMetadata(CASE_METADATA);
                 onResetAllCustom();
-                flashNotice('Restored default system settings and metadata.');
+                flashNotice(lang === 'bn' ? 'ডিফল্ট সেটিংস ফিরিয়ে আনা হয়েছে।' : 'Restored default system settings and metadata.');
               }}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-300 bg-stone-50 hover:bg-stone-100 text-xs font-semibold text-stone-700"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset All</span>
+              <span>{lang === 'bn' ? 'সব রিসেট করুন' : lang === 'ar' ? 'إعادة تعيين الكل' : 'Reset All'}</span>
             </button>
           </div>
         </div>
@@ -256,11 +261,17 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
             <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
               <LayoutGrid className="w-4 h-4 text-[#c6a44b]" />
               <span>
-                Menu Module Control ({enabledTabsCount}/{MENU_MODULE_DEFINITIONS.length} Active)
+                {lang === 'bn'
+                  ? `মেনু মডিউল কন্ট্রোল (${enabledTabsCount}/${MENU_MODULE_DEFINITIONS.length}টি চালু)`
+                  : lang === 'ar'
+                  ? `التحكم بوحدات القائمة (${enabledTabsCount}/${MENU_MODULE_DEFINITIONS.length} مفعلة)`
+                  : `Menu Module Control (${enabledTabsCount}/${MENU_MODULE_DEFINITIONS.length} Active)`}
               </span>
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
-              Toggle any module ON/OFF from your navigation bar, or strip default system banners to build a 100% custom view.
+              {lang === 'bn'
+                ? 'নেভিগেশন বার থেকে যেকোনো মডিউল বন্ধ/চালু করুন অথবা অপ্রয়োজনীয় ব্যানার সরিয়ে কাস্টম ওয়ার্কস্পেস তৈরি করুন।'
+                : 'Toggle any module ON/OFF from your navigation bar, or strip default system banners to build a 100% custom view.'}
             </p>
           </div>
 
@@ -269,19 +280,19 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               onClick={() => applyPreset('all')}
               className="px-3 py-1.5 rounded-md bg-stone-900 text-white font-semibold hover:bg-stone-800"
             >
-              Show All Modules
+              {lang === 'bn' ? 'সব মডিউল দেখান' : 'Show All Modules'}
             </button>
             <button
               onClick={() => applyPreset('custom-focused')}
               className="px-3 py-1.5 rounded-md bg-amber-600 text-white font-semibold hover:bg-amber-500"
             >
-              Custom OCR + Evidence + Petition
+              {lang === 'bn' ? 'কাস্টম (OCR + প্রমাণ + পিটিশন)' : 'Custom OCR + Evidence + Petition'}
             </button>
             <button
               onClick={() => applyPreset('court-only')}
               className="px-3 py-1.5 rounded-md bg-emerald-700 text-white font-semibold hover:bg-emerald-600"
             >
-              Court Filing Only
+              {lang === 'bn' ? 'শুধু আদালত ফাইল' : 'Court Filing Only'}
             </button>
           </div>
         </div>
@@ -289,7 +300,9 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
         {/* System Chrome Toggles */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <label className="flex items-center justify-between p-3 rounded-lg border border-stone-200 bg-stone-50 cursor-pointer">
-            <span className="font-semibold text-stone-800">Top Case Hero Banner</span>
+            <span className="font-semibold text-stone-800">
+              {lang === 'bn' ? 'উপরের মামলার হিরো ব্যানার' : lang === 'ar' ? 'بطاقة القضية العلوية' : 'Top Case Hero Banner'}
+            </span>
             <input
               type="checkbox"
               checked={settings.showHeroMarquee}
@@ -300,7 +313,9 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
             />
           </label>
           <label className="flex items-center justify-between p-3 rounded-lg border border-stone-200 bg-stone-50 cursor-pointer">
-            <span className="font-semibold text-stone-800">Working Explainer Strip</span>
+            <span className="font-semibold text-stone-800">
+              {lang === 'bn' ? 'কাজের ব্যাখ্যা স্ট্রিপ' : lang === 'ar' ? 'شريط شرح العمل' : 'Working Explainer Strip'}
+            </span>
             <input
               type="checkbox"
               checked={settings.showExplainerBanner}
@@ -311,7 +326,9 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
             />
           </label>
           <label className="flex items-center justify-between p-3 rounded-lg border border-stone-200 bg-stone-50 cursor-pointer">
-            <span className="font-semibold text-stone-800">Emergency Helplines Footer</span>
+            <span className="font-semibold text-stone-800">
+              {lang === 'bn' ? 'জরুরি হেল্পলাইন ফুটার' : lang === 'ar' ? 'أرقام الطوارئ السفلية' : 'Emergency Helplines Footer'}
+            </span>
             <input
               type="checkbox"
               checked={settings.showHelplinesFooter}
@@ -360,10 +377,24 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                     }`}
                   >
                     {isVisible ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
-                    <span>{isLocked ? 'Always On' : isVisible ? 'Visible' : 'Hidden'}</span>
+                    <span>
+                      {isLocked
+                        ? lang === 'bn'
+                          ? 'সর্বদা চালু'
+                          : 'Always On'
+                        : isVisible
+                        ? lang === 'bn'
+                          ? 'চালু'
+                          : 'Visible'
+                        : lang === 'bn'
+                        ? 'লুকানো'
+                        : 'Hidden'}
+                    </span>
                   </button>
                 </div>
-                <p className="text-[11px] text-stone-600 leading-relaxed">{mod.description}</p>
+                <p className="text-[11px] text-stone-600 leading-relaxed">
+                  {lang === 'bn' ? mod.descriptionBn : lang === 'ar' ? mod.descriptionAr : mod.description}
+                </p>
               </div>
             );
           })}
@@ -376,14 +407,22 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
           <div>
             <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
               <Cpu className="w-4 h-4 text-[#0c2340]" />
-              <span>Multi-AI Lab Engines (Gemini, Groq OCR, DeepSeek, OpenAI Agents)</span>
+              <span>
+                {lang === 'bn'
+                  ? 'মাল্টি-AI ইঞ্জিন কন্ট্রোল (Gemini, Groq OCR, DeepSeek, OpenAI)'
+                  : 'Multi-AI Lab Engines (Gemini, Groq OCR, DeepSeek, OpenAI Agents)'}
+              </span>
             </h3>
             <p className="text-xs text-stone-600 mt-0.5">
-              All AI calls execute securely via server-side routes (<code className="font-mono">/api/ai/lab</code>). Configure provider keys in the AI Studio <strong>Settings &gt; Secrets</strong> panel.
+              {lang === 'bn'
+                ? 'সকল AI কল নিরাপদ সার্ভার রুট (/api/ai/lab) দিয়ে চলে। AI Studio Settings > Secrets প্যানেলে API কী সেট করা যায়।'
+                : 'All AI calls execute securely via server-side routes (/api/ai/lab). Configure provider keys in the AI Studio Settings > Secrets panel.'}
             </p>
           </div>
           <div className="flex items-center gap-2 text-xs">
-            <span className="text-stone-600 font-semibold">Default Output Lang:</span>
+            <span className="text-stone-600 font-semibold">
+              {lang === 'bn' ? 'ডিফল্ট আউটপুট ভাষা:' : 'Default Output Lang:'}
+            </span>
             <select
               value={settings.ocrDefaultLanguage}
               onChange={(e) =>
@@ -395,8 +434,8 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               className="px-2.5 py-1.5 rounded border border-stone-300 bg-white text-xs font-semibold"
             >
               <option value="ar">Arabic (العربية)</option>
-              <option value="en">English</option>
               <option value="bn">Bangla (বাংলা)</option>
+              <option value="en">English</option>
             </select>
           </div>
         </div>
@@ -426,7 +465,7 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                       onChange={() => toggleAiProvider(providerId)}
                       className="w-4 h-4 accent-[#0c2340]"
                     />
-                    <span>{cfg.enabled ? 'Active' : 'Off'}</span>
+                    <span>{cfg.enabled ? (lang === 'bn' ? 'সক্রিয়' : 'Active') : (lang === 'bn' ? 'বন্ধ' : 'Off')}</span>
                   </label>
                 </div>
 
@@ -436,19 +475,23 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                   ) : isConfigured ? (
                     <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>Configured in Settings &gt; Secrets</span>
+                      <span>{lang === 'bn' ? 'Secrets-এ যুক্ত আছে' : 'Configured in Settings > Secrets'}</span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
-                      <span>Add {meta.secretName} in Settings &gt; Secrets</span>
+                      <span>
+                        {lang === 'bn'
+                          ? `Settings > Secrets-এ ${meta.secretName} যোগ করুন`
+                          : `Add ${meta.secretName} in Settings > Secrets`}
+                      </span>
                     </span>
                   )}
                 </div>
 
                 <div>
                   <label className="block text-[11px] font-semibold text-stone-700 mb-1">
-                    Active Model
+                    {lang === 'bn' ? 'সক্রিয় মডেল' : 'Active Model'}
                   </label>
                   <select
                     value={cfg.model}
@@ -474,10 +517,16 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
           <div>
             <h3 className="font-bold text-sm text-stone-900 flex items-center gap-2">
               <UserCheck className="w-4 h-4 text-emerald-700" />
-              <span>Custom Case Parties & Statutory References Editor</span>
+              <span>
+                {lang === 'bn'
+                  ? 'কাস্টম মামলা ও পক্ষের তথ্য সম্পাদক'
+                  : 'Custom Case Parties & Statutory References Editor'}
+              </span>
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
-              Edit any field below—updates immediately propagate to your Legal Memorandum, Research Synthesis, Court Petition, and HTML Export.
+              {lang === 'bn'
+                ? 'এখানে যেকোনো তথ্য পরিবর্তন করলে তা সাথে সাথে মেমোরেন্ডাম, গবেষণা, পিটিশন এবং সব এক্সপোর্টে আপডেট হবে।'
+                : 'Edit any field below—updates immediately propagate to your Legal Memorandum, Research Synthesis, Court Petition, and HTML Export.'}
             </p>
           </div>
           <button
@@ -485,7 +534,11 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
             className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            <span>Sync Scanned MOL Form (2015-09-08 / Passport A16392355)</span>
+            <span>
+              {lang === 'bn'
+                ? 'MOL ফর্মের তথ্য সিঙ্ক করুন (2015-09-08 / পাসপোর্ট A16392355)'
+                : 'Sync Scanned MOL Form (2015-09-08 / Passport A16392355)'}
+            </span>
           </button>
         </div>
 

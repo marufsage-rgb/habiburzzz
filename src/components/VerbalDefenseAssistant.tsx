@@ -1,14 +1,19 @@
 import React, { useState } from 'react';
-import { Volume2, Copy, Check, MessageSquare, Shield, HelpCircle, Sparkles } from 'lucide-react';
+import { Volume2, VolumeX, Copy, Check, MessageSquare, Shield, Mic } from 'lucide-react';
 import { COURT_SPOKEN_PHRASES } from '../data/legalCaseData';
 import { Language } from '../types/legal';
 
 interface VerbalDefenseAssistantProps {
   lang: Language;
+  onOpenVoiceChat?: () => void;
 }
 
-export const VerbalDefenseAssistant: React.FC<VerbalDefenseAssistantProps> = ({ lang }) => {
+export const VerbalDefenseAssistant: React.FC<VerbalDefenseAssistantProps> = ({
+  lang,
+  onOpenVoiceChat,
+}) => {
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [speakingKey, setSpeakingKey] = useState<string | null>(null);
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
@@ -16,25 +21,81 @@ export const VerbalDefenseAssistant: React.FC<VerbalDefenseAssistantProps> = ({ 
     setTimeout(() => setCopiedId(null), 2000);
   };
 
+  const handleStopAudio = () => {
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
+    setSpeakingKey(null);
+  };
+
+  const handleSpeak = (key: string, text: string, bcp47: string) => {
+    if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+    window.speechSynthesis.cancel();
+    const utter = new SpeechSynthesisUtterance(text);
+    utter.lang = bcp47;
+    utter.rate = 0.92;
+    const voices = window.speechSynthesis.getVoices();
+    const matched = voices.find((v) =>
+      v.lang.toLowerCase().startsWith(bcp47.split('-')[0].toLowerCase())
+    );
+    if (matched) utter.voice = matched;
+    utter.onend = () => setSpeakingKey(null);
+    utter.onerror = () => setSpeakingKey(null);
+    setSpeakingKey(key);
+    window.speechSynthesis.speak(utter);
+  };
+
   return (
     <div className="space-y-6">
       {/* Header Banner */}
-      <div className="bg-stone-900 text-white rounded-xl p-6 border border-stone-800 shadow-sm space-y-2">
-        <div className="flex items-center gap-2 text-amber-400 text-xs font-bold font-mono">
-          <MessageSquare className="w-4 h-4" />
-          <span>دليل الكلمات والمرافعة الشفهية أمام القاضي والمحقق العمالي</span>
+      <div className="bg-stone-900 text-white rounded-xl p-6 border border-stone-800 shadow-sm space-y-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-amber-400 text-xs font-bold font-mono">
+              <MessageSquare className="w-4 h-4" />
+              <span>دليل الكلمات والمرافعة الشفهية أمام القاضي والمحقق العمالي</span>
+            </div>
+            <h2 className="text-xl sm:text-2xl font-bold font-arabic-heading text-stone-100">
+              {lang === 'ar'
+                ? 'ماذا يقول العامل شفهياً أمام القاضي في جلسة المحكمة؟'
+                : lang === 'bn'
+                ? 'বিচারকের সামনে মুখে কী কী বলবেন (অডিও উচ্চারণ ও বাংলা অর্থসহ)'
+                : 'What to Say Verbally Before the Labour Judge (Spoken Audio & Transliteration)'}
+            </h2>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            {speakingKey && (
+              <button
+                onClick={handleStopAudio}
+                className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold"
+              >
+                <VolumeX className="w-4 h-4" />
+                <span>{lang === 'bn' ? 'অডিও বন্ধ' : 'Stop Audio'}</span>
+              </button>
+            )}
+            {onOpenVoiceChat && (
+              <button
+                onClick={onOpenVoiceChat}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-600 hover:bg-amber-500 text-white text-xs font-bold shadow-sm"
+              >
+                <Mic className="w-4 h-4" />
+                <span>
+                  {lang === 'bn'
+                    ? 'সরাসরি AI ভয়েস কথোপকথন চালু করুন'
+                    : lang === 'ar'
+                    ? 'فتح المحادثة الصوتية التفاعلية'
+                    : 'Open Live AI Voices Conversation'}
+                </span>
+              </button>
+            )}
+          </div>
         </div>
-        <h2 className="text-xl sm:text-2xl font-bold font-arabic-heading text-stone-100">
-          {lang === 'ar'
-            ? 'ماذا يقول العامل شفهياً أمام القاضي في جلسة المحكمة؟'
-            : lang === 'bn'
-            ? 'বিচারকের সামনে মুখে কী কী বলবেন (আরবি ও বাংলা উচ্চারণসহ)'
-            : 'What to Say Verbally Before the Labour Judge (Arabic & Transliteration)'}
-        </h2>
+
         <p className="text-stone-300 text-xs sm:text-sm leading-relaxed max-w-4xl font-sans">
           {lang === 'ar'
-            ? 'عبارات قانونية دقيقة وموجزة صممت خصيصاً ليقولها الأخ حبيب الرحمن أمام قاضي الدائرة العمالية، مصحوبة بالنطق الصوتي والمعنى باللغة البنغالية والإنجليزية لضمان الثقة والوضوح التام.'
-            : 'কোর্টে বা শ্রম অফিসে বিচারকের সামনে নার্ভাস না হয়ে আত্মবিশ্বাসের সাথে এই কথাগুলো বলবেন। প্রতিটি আরবি বাক্যের নিচে বাংলা উচ্চারণ ও অর্থ দেওয়া আছে।'}
+            ? 'عبارات قانونية دقيقة وموجزة صممت خصيصاً ليقولها الأخ حبيب الرحمن أمام قاضي الدائرة العمالية، مع زر الاستماع الصوتي باللغة العربية والبنغالية.'
+            : 'কোর্টে বা শ্রম অফিসে বিচারকের সামনে নার্ভাস না হয়ে আত্মবিশ্বাসের সাথে এই কথাগুলো বলবেন। প্রতিটি আরবি বাক্যের পাশে অডিও শোনার বাটন ও বাংলা উচ্চারণ দেওয়া আছে।'}
         </p>
       </div>
 
@@ -55,23 +116,47 @@ export const VerbalDefenseAssistant: React.FC<VerbalDefenseAssistantProps> = ({ 
                 </span>
               </div>
 
-              <button
-                onClick={() => handleCopy(phrase.id, phrase.arabicText)}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-mono transition-colors"
-                title="نسخ العبارة العربية"
-              >
-                {copiedId === phrase.id ? (
-                  <>
-                    <Check className="w-3.5 h-3.5 text-emerald-600" />
-                    <span className="text-emerald-700 font-bold">تم النسخ</span>
-                  </>
-                ) : (
-                  <>
-                    <Copy className="w-3.5 h-3.5" />
-                    <span>نسخ</span>
-                  </>
-                )}
-              </button>
+              <div className="flex flex-wrap items-center gap-1.5">
+                <button
+                  onClick={() => handleSpeak(`${phrase.id}-ar`, phrase.arabicText, 'ar-SA')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                    speakingKey === `${phrase.id}-ar`
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-[#0c2340] hover:bg-[#173a66] text-white'
+                  }`}
+                >
+                  <Volume2 className="w-3.5 h-3.5 text-[#c6a44b]" />
+                  <span>{lang === 'bn' ? 'আরবি শুনুন' : 'Speak AR'}</span>
+                </button>
+                <button
+                  onClick={() => handleSpeak(`${phrase.id}-bn`, phrase.banglaMeaning, 'bn-BD')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded text-xs font-bold transition-colors ${
+                    speakingKey === `${phrase.id}-bn`
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-emerald-700 hover:bg-emerald-600 text-white'
+                  }`}
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                  <span>{lang === 'bn' ? 'বাংলা শুনুন' : 'Speak BN'}</span>
+                </button>
+                <button
+                  onClick={() => handleCopy(phrase.id, phrase.arabicText)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-mono transition-colors"
+                  title="نسخ العبارة العربية"
+                >
+                  {copiedId === phrase.id ? (
+                    <>
+                      <Check className="w-3.5 h-3.5 text-emerald-600" />
+                      <span className="text-emerald-700 font-bold">تم النسخ</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>نسخ</span>
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
 
             {/* The Arabic Spoken Text */}

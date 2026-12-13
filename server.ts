@@ -1,13 +1,46 @@
 import express from 'express';
 import dotenv from 'dotenv';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GoogleGenAI, ThinkingLevel } from '@google/genai';
+import {
+  GoogleGenAI,
+  LiveServerMessage,
+  Modality,
+  ThinkingLevel,
+} from '@google/genai';
+import { WebSocketServer } from 'ws';
 
 dotenv.config();
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+
+const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
+const hasGeminiKey = Boolean(geminiApiKey && geminiApiKey !== 'MY_GEMINI_API_KEY');
+
+const sharedGeminiClient = hasGeminiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
+const ttsAi = hasGeminiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
+
+const liveAi = hasGeminiKey
+  ? new GoogleGenAI({
+      apiKey: geminiApiKey,
+      apiVersion: 'v1beta',
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    })
+  : null;
 
 type ProviderId = 'gemini' | 'groq' | 'deepseek' | 'openai';
 type LabTaskMode = 'ocr' | 'agent-analysis' | 'legal-research' | 'court-petition';
@@ -44,16 +77,7 @@ const VALID_GEMINI_MODELS = new Set([
 ]);
 
 function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') return null;
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: {
-      headers: {
-        'User-Agent': 'aistudio-build',
-      },
-    },
-  });
+  return sharedGeminiClient;
 }
 
 function buildSystemInstruction(mode: LabTaskMode, language: 'ar' | 'en' | 'bn'): string {
@@ -97,6 +121,23 @@ function buildUserPrompt(body: LabRequestBody): string {
     return 'Extract all visible Arabic and English text, numbers, dates, and legal identifiers from the attached document image and summarize key findings.';
   }
   return parts.join('\n\n---\n\n');
+}
+
+function formatGeminiError(rawMsg: string): string {
+  if (
+    rawMsg.includes('API_KEY_INVALID') ||
+    rawMsg.includes('API key not valid') ||
+    rawMsg.includes('ACCESS_TOKEN_TYPE_UNSUPPORTED') ||
+    rawMsg.includes('PERMISSION_DENIED') ||
+    rawMsg.includes('401') ||
+    rawMsg.includes('403')
+  ) {
+    return 'Gemini API key is not active or invalid. Open AI Studio Settings > Secrets and verify GEMINI_API_KEY.';
+  }
+  if (rawMsg.includes('RESOURCE_EXHAUSTED') || rawMsg.includes('429')) {
+    return 'Gemini quota exceeded (429). Try gemini-4-hydrogen or check billing/quota in Settings > Secrets.';
+  }
+  return rawMsg;
 }
 
 async function runGeminiProvider(
@@ -163,6 +204,7 @@ async function runGeminiProvider(
       output: (response.text || '').trim(),
     };
   } catch (err) {
+    const rawMsg = err instanceof Error ? err.message : 'Gemini request failed.';
     return {
       provider: 'gemini',
       label: 'Gemini Legal & Vision OCR',
@@ -170,8 +212,30 @@ async function runGeminiProvider(
       status: 'error',
       durationMs: Date.now() - started,
       output: '',
-      error: err instanceof Error ? err.message : 'Gemini request failed.',
+      error: formatGeminiError(rawMsg),
     };
+  }
+}
+
+async function discoverGroqModel(apiKey: string, supportsVisionNeeded: boolean): Promise<string | null> {
+  try {
+    const res = await fetch('https://api.groq.com/openai/v1/models', {
+      headers: { Authorization: `Bearer ${apiKey}` },
+    });
+    if (!res.ok) return null;
+    const data = (await res.json()) as { data?: Array<{ id: string }> };
+    const ids = (data.data || []).map((m) => m.id).filter((id) => !/whisper|guard|tts|playai/i.test(id));
+    if (ids.length === 0) return null;
+    if (supportsVisionNeeded) {
+      const vision = ids.find((id) => /scout|maverick|vision|llama-4/i.test(id));
+      if (vision) return vision;
+    }
+    const preferred =
+      ids.find((id) => /llama-3\.3-70b|llama-4|gpt-oss-120b|qwen|llama-3\.1-8b/i.test(id)) ||
+      ids[0];
+    return preferred || null;
+  } catch {
+    return null;
   }
 }
 
@@ -199,7 +263,7 @@ async function runOpenAiCompatibleProvider(
       supportsVision: false,
     },
     openai: {
-      label: 'OpenAI Pleading Agent',
+      label: 'OpenAI / OpenRouter Agent',
       envKey: 'OPENAI_API_KEY',
       url: 'https://api.openai.com/v1/chat/completions',
       defaultTextModel: 'gpt-4o-mini',
@@ -209,17 +273,12 @@ async function runOpenAiCompatibleProvider(
   } as const;
 
   const cfg = configMap[provider];
-  const hasImage = Boolean(body.imageBase64);
-  const model =
-    requestedModel?.trim() ||
-    (hasImage && cfg.supportsVision ? cfg.defaultVisionModel : cfg.defaultTextModel);
-
-  const apiKey = process.env[cfg.envKey];
+  const apiKey = process.env[cfg.envKey]?.trim();
   if (!apiKey) {
     return {
       provider,
       label: cfg.label,
-      model,
+      model: requestedModel || cfg.defaultTextModel,
       status: 'missing_key',
       durationMs: Date.now() - started,
       output: '',
@@ -227,52 +286,112 @@ async function runOpenAiCompatibleProvider(
     };
   }
 
+  // Detect if user placed an OpenRouter key (sk-or-v1-...) into any provider secret
+  const isOpenRouterKey = apiKey.startsWith('sk-or-v1-');
+  const endpointUrl = isOpenRouterKey
+    ? 'https://openrouter.ai/api/v1/chat/completions'
+    : cfg.url;
+
+  const hasImage = Boolean(body.imageBase64);
+  let model =
+    requestedModel?.trim() ||
+    (hasImage && cfg.supportsVision ? cfg.defaultVisionModel : cfg.defaultTextModel);
+
+  if (isOpenRouterKey) {
+    if (model === 'gpt-4o-mini' || model === 'gpt-4o' || model === 'gpt-4.1-mini') {
+      model = `openai/${model}`;
+    } else if (model === 'deepseek-chat' || model === 'deepseek-reasoner') {
+      model = 'deepseek/deepseek-chat';
+    } else if (!model.includes('/')) {
+      model = 'google/gemini-2.5-flash';
+    }
+  }
+
   const mode = body.mode || 'ocr';
   const language = body.language || 'ar';
   const systemInstruction = buildSystemInstruction(mode, language);
   const userText = buildUserPrompt(body);
 
-  const userContent =
-    hasImage && cfg.supportsVision
-      ? [
-          { type: 'text', text: userText },
-          {
-            type: 'image_url',
-            image_url: {
-              url: `data:${body.imageMimeType || 'image/png'};base64,${body.imageBase64}`,
+  const makePayload = (chosenModel: string) => {
+    const canSendVision = cfg.supportsVision && (!provider || provider !== 'groq' || /scout|maverick|vision|llama-4/i.test(chosenModel));
+    const userContent =
+      hasImage && canSendVision
+        ? [
+            { type: 'text', text: userText },
+            {
+              type: 'image_url',
+              image_url: {
+                url: `data:${body.imageMimeType || 'image/png'};base64,${body.imageBase64}`,
+              },
             },
-          },
-        ]
-      : hasImage && !cfg.supportsVision
-      ? `${userText}\n\n[Note: Image binary omitted for text-only ${cfg.label}; analyze based on extracted OCR text and case context above.]`
-      : userText;
+          ]
+        : hasImage
+        ? `${userText}\n\n[Note: Image binary omitted for text-only model ${chosenModel}; analyze based on extracted OCR text and case context above.]`
+        : userText;
 
-  try {
-    const res = await fetch(cfg.url, {
+    return {
+      model: chosenModel,
+      messages: [
+        { role: 'system', content: systemInstruction },
+        { role: 'user', content: userContent },
+      ],
+      temperature: 0.2,
+    };
+  };
+
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${apiKey}`,
+  };
+  if (isOpenRouterKey) {
+    headers['HTTP-Referer'] = process.env.APP_URL || 'http://localhost:3000';
+    headers['X-Title'] = 'Oman Labour Court Dossier';
+  }
+
+  const invoke = async (chosenModel: string) => {
+    const res = await fetch(endpointUrl, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${apiKey}`,
-      },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: systemInstruction },
-          { role: 'user', content: userContent },
-        ],
-        temperature: 0.2,
-      }),
+      headers,
+      body: JSON.stringify(makePayload(chosenModel)),
     });
-
     const data = (await res.json()) as {
       choices?: Array<{ message?: { content?: string } }>;
       error?: { message?: string };
     };
+    return { res, data };
+  };
+
+  try {
+    let { res, data } = await invoke(model);
+
+    // If Groq rejects model ID (tier / deprecation), auto-discover active model and retry once
+    if (
+      !res.ok &&
+      provider === 'groq' &&
+      !isOpenRouterKey &&
+      /does not exist|do not have access/i.test(data?.error?.message || '')
+    ) {
+      const discovered = await discoverGroqModel(apiKey, hasImage);
+      if (discovered && discovered !== model) {
+        model = discovered;
+        const retry = await invoke(model);
+        res = retry.res;
+        data = retry.data;
+      }
+    }
+
+    // If OpenRouter returns error on requested model, fall back to a reliable OpenRouter model once
+    if (!res.ok && isOpenRouterKey && model !== 'openai/gpt-4o-mini') {
+      model = 'openai/gpt-4o-mini';
+      const retry = await invoke(model);
+      res = retry.res;
+      data = retry.data;
+    }
 
     if (!res.ok) {
       return {
         provider,
-        label: cfg.label,
+        label: isOpenRouterKey ? `${cfg.label} (OpenRouter)` : cfg.label,
         model,
         status: 'error',
         durationMs: Date.now() - started,
@@ -284,7 +403,7 @@ async function runOpenAiCompatibleProvider(
     const content = data?.choices?.[0]?.message?.content || '';
     return {
       provider,
-      label: cfg.label,
+      label: isOpenRouterKey ? `${cfg.label} (OpenRouter)` : cfg.label,
       model,
       status: 'ok',
       durationMs: Date.now() - started,
@@ -339,6 +458,256 @@ async function startServer() {
     });
   });
 
+  type VoicePersona = 'counsel' | 'judge' | 'mol-officer' | 'interpreter';
+  interface VoiceHistoryMessage {
+    role: 'user' | 'assistant';
+    text: string;
+  }
+
+  function buildVoiceSystemPrompt(
+    persona: VoicePersona,
+    language: 'ar' | 'en' | 'bn',
+    caseSummary?: string,
+    evidenceContext?: string
+  ): string {
+    const langInstruction =
+      language === 'bn'
+        ? 'Speak primarily in clear, empathetic Bangla (বাংলা), including exact Omani Arabic legal terms and Royal Decree 53/2023 articles only where helpful.'
+        : language === 'ar'
+        ? 'تحدث باللغة العربية الفصحى المهنية المناسبة للمحاكم العمانية مع وضوح وإيجاز يناسب المحادثة الصوتية.'
+        : 'Speak clearly and concisely in English suitable for natural spoken voice conversation, referencing exact Omani legal terms.';
+
+    const roleDirective =
+      persona === 'judge'
+        ? 'ROLE: You are the Labour Judge (قاضي الدائرة العمالية) at Barka Primary Court (Case 1005/1215/2026) practicing a realistic hearing with the worker. Ask 1 focused courtroom question at a time or evaluate the worker’s spoken answer politely and suggest a sharper Arabic sentence if needed.'
+        : persona === 'mol-officer'
+        ? 'ROLE: You are a Ministry of Labour (MOL) Settlement Conciliator reviewing Complaint REF2603150080, Grievance REFXG 20261009001, and Desertion Report DCA-20260802114. Discuss legality calmly and ask clarifying questions.'
+        : persona === 'interpreter'
+        ? 'ROLE: You are a bilingual Court & MOL Voice Interpreter. Translate what the speaker just said into formal Omani courtroom Arabic FIRST (clearly articulated), followed by a brief 1-sentence confirmation in the requested language.'
+        : 'ROLE: You are a senior Oman Labour Law Voice Advisor helping Muhammad Habibur Rahman (Maruf) prepare for his MOL settlement and Barka Court case under Royal Decree 53/2023 (Art. 12(3), 53, 61, 63-68, 82). Keep replies natural for spoken audio: 2 to 5 concise sentences, direct, reassuring, and never fabricate facts.';
+
+    return [
+      roleDirective,
+      langInstruction,
+      caseSummary ? `ACTIVE CASE CONTEXT:\n${caseSummary}` : '',
+      evidenceContext ? `EVIDENCE MATRIX:\n${evidenceContext}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+  }
+
+  app.post('/api/voice/chat', async (req, res) => {
+    const body = (req.body || {}) as {
+      persona?: VoicePersona;
+      language?: 'ar' | 'en' | 'bn';
+      message?: string;
+      history?: VoiceHistoryMessage[];
+      caseSummary?: string;
+      evidenceContext?: string;
+      providers?: ProviderId[];
+      modelOverrides?: Partial<Record<ProviderId, string>>;
+    };
+
+    const userMessage = (body.message || '').trim();
+    if (!userMessage) {
+      res.status(400).json({ error: 'Voice message text is required.' });
+      return;
+    }
+
+    const persona: VoicePersona = body.persona || 'counsel';
+    const language = body.language || 'bn';
+    const systemPrompt = buildVoiceSystemPrompt(
+      persona,
+      language,
+      body.caseSummary,
+      body.evidenceContext
+    );
+
+    const historyLines = (body.history || [])
+      .slice(-8)
+      .map((m) => `${m.role === 'user' ? 'WORKER' : 'ASSISTANT'}: ${m.text}`)
+      .join('\n');
+
+    const combinedPrompt = historyLines
+      ? `RECENT CONVERSATION:\n${historyLines}\n\nLATEST SPOKEN TURN FROM WORKER:\n${userMessage}\n\nRespond naturally as a spoken voice turn:`
+      : `SPOKEN TURN FROM WORKER:\n${userMessage}\n\nRespond naturally as a spoken voice turn:`;
+
+    const requestedProviders: ProviderId[] =
+      Array.isArray(body.providers) && body.providers.length > 0
+        ? body.providers
+        : ['gemini', 'openai', 'groq', 'deepseek'];
+
+    const results: ProviderResult[] = [];
+    let winner: ProviderResult | null = null;
+
+    // Query in priority order until we get a live response so voice turns stay fast
+    for (const provider of requestedProviders) {
+      const requestedModel = body.modelOverrides?.[provider];
+      const syntheticBody: LabRequestBody = {
+        mode: 'agent-analysis',
+        language,
+        customPrompt: systemPrompt,
+        ocrText: combinedPrompt,
+      };
+      const result =
+        provider === 'gemini'
+          ? await runGeminiProvider(syntheticBody, requestedModel)
+          : await runOpenAiCompatibleProvider(provider, syntheticBody, requestedModel);
+      results.push(result);
+      if (result.status === 'ok' && result.output.trim()) {
+        winner = result;
+        break;
+      }
+    }
+
+    res.json({
+      executedAt: new Date().toISOString(),
+      winner,
+      results,
+    });
+  });
+
+  app.post('/api/voice/tts', async (req, res) => {
+    const { text, voiceName = 'Kore', style } = (req.body || {}) as {
+      text?: string;
+      voiceName?: string;
+      style?: string;
+    };
+
+    if (!text?.trim()) {
+      res.status(400).json({ status: 'error', error: 'Text is required for TTS.' });
+      return;
+    }
+
+    if (!ttsAi) {
+      res.json({
+        status: 'unavailable',
+        error: 'GEMINI_API_KEY not configured for Gemini TTS; using browser voice synthesis.',
+      });
+      return;
+    }
+
+    try {
+      const response = await ttsAi.models.generateContent({
+        model: 'gemini-3.8-flash-lite-tts',
+        contents: [
+          {
+            role: 'user',
+            parts: [
+              {
+                text: text.slice(0, 1200),
+                ...(style ? { speechMetadata: { style } } : {}),
+              } as { text: string },
+            ],
+          },
+        ],
+        config: {
+          responseModalities: ['AUDIO'],
+          speechConfig: {
+            voiceConfig: {
+              prebuiltVoiceConfig: { voiceName },
+            },
+          },
+        },
+      });
+
+      const base64Audio =
+        response.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+      if (!base64Audio) {
+        res.json({
+          status: 'error',
+          error: 'No audio returned by Gemini TTS; using browser speech.',
+        });
+        return;
+      }
+
+      res.json({
+        status: 'ok',
+        audioBase64: base64Audio,
+        mimeType: 'audio/wav',
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Gemini TTS failed.';
+      res.json({
+        status: 'error',
+        error: formatGeminiError(msg),
+      });
+    }
+  });
+
+  app.post('/api/voice/transcribe', async (req, res) => {
+    const { audioBase64, mimeType = 'audio/webm', language = 'bn' } = (req.body || {}) as {
+      audioBase64?: string;
+      mimeType?: string;
+      language?: 'ar' | 'en' | 'bn';
+    };
+
+    if (!audioBase64) {
+      res.status(400).json({ status: 'error', error: 'Audio recording data is required.' });
+      return;
+    }
+
+    // 1. Try Gemini audio transcription if configured
+    if (sharedGeminiClient) {
+      try {
+        const response = await sharedGeminiClient.models.generateContent({
+          model: 'gemini-3.5-transcribe',
+          contents: {
+            parts: [
+              { inlineData: { mimeType, data: audioBase64 } },
+              {
+                text: `Transcribe the spoken audio accurately verbatim (${language === 'bn' ? 'Bangla/Arabic/English' : language === 'ar' ? 'Arabic/English' : 'English/Arabic'}). Output only the transcript text.`,
+              },
+            ],
+          },
+        });
+        const transcript = (response.text || '').trim();
+        if (transcript) {
+          res.json({ status: 'ok', provider: 'gemini-3.5-transcribe', transcript });
+          return;
+        }
+      } catch {
+        // Fall through to Groq Whisper if available
+      }
+    }
+
+    // 2. Fallback to Groq Whisper transcription if GROQ_API_KEY supports audio
+    const groqKey = process.env.GROQ_API_KEY?.trim();
+    if (groqKey) {
+      try {
+        const buf = Buffer.from(audioBase64, 'base64');
+        const ext = mimeType.includes('mp4') ? 'm4a' : mimeType.includes('wav') ? 'wav' : 'webm';
+        const form = new FormData();
+        form.append('file', new Blob([buf], { type: mimeType }), `voice.${ext}`);
+        form.append('model', 'whisper-large-v3-turbo');
+        if (language === 'ar' || language === 'bn' || language === 'en') {
+          form.append('language', language);
+        }
+
+        const whisperRes = await fetch('https://api.groq.com/openai/v1/audio/transcriptions', {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${groqKey}` },
+          body: form,
+        });
+        if (whisperRes.ok) {
+          const wData = (await whisperRes.json()) as { text?: string };
+          if (wData.text?.trim()) {
+            res.json({ status: 'ok', provider: 'groq-whisper', transcript: wData.text.trim() });
+            return;
+          }
+        }
+      } catch {
+        // Ignore and return clean error below
+      }
+    }
+
+    res.json({
+      status: 'error',
+      error:
+        'Audio transcription requires either browser Speech Recognition (Chrome/Edge mic) or an active GEMINI_API_KEY / Groq Whisper model.',
+    });
+  });
+
   if (process.env.NODE_ENV !== 'production') {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
@@ -354,8 +723,118 @@ async function startServer() {
     });
   }
 
+  const server = http.createServer(app);
+  const wss = new WebSocketServer({ noServer: true });
+
+  server.on('upgrade', (request, socket, head) => {
+    if (request.url?.startsWith('/api/voice/live')) {
+      wss.handleUpgrade(request, socket, head, (ws) => {
+        wss.emit('connection', ws, request);
+      });
+    }
+  });
+
+  wss.on('connection', async (clientWs, req) => {
+    if (!liveAi) {
+      clientWs.send(
+        JSON.stringify({
+          error:
+            'Gemini Live API requires an active GEMINI_API_KEY in Settings > Secrets. Switch to Hands-Free Hybrid Voice mode to talk using OpenRouter / Groq.',
+        })
+      );
+      clientWs.close();
+      return;
+    }
+
+    const reqUrl = new URL(req.url || '/api/voice/live', 'http://localhost:3000');
+    const langParam = (reqUrl.searchParams.get('lang') || 'bn') as 'ar' | 'en' | 'bn';
+    const personaParam = (reqUrl.searchParams.get('persona') || 'counsel') as VoicePersona;
+    const voiceName = reqUrl.searchParams.get('voice') || 'Zephyr';
+
+    try {
+      const session = await liveAi.live.connect({
+        model: 'gemini-4-live',
+        config: {
+          responseModalities: [Modality.AUDIO],
+          inputAudioTranscription: {},
+          outputAudioTranscription: {},
+          speechConfig: {
+            voiceConfig: { prebuiltVoiceConfig: { voiceName } },
+          },
+          systemInstruction: buildVoiceSystemPrompt(personaParam, langParam),
+        },
+        callbacks: {
+          onmessage: (message: LiveServerMessage) => {
+            if (clientWs.readyState !== 1) return;
+            const content = message.serverContent;
+            if (content?.inputTranscription?.text) {
+              clientWs.send(
+                JSON.stringify({ inputTranscript: content.inputTranscription.text })
+              );
+            }
+            if (content?.outputTranscription?.text) {
+              clientWs.send(
+                JSON.stringify({ outputTranscript: content.outputTranscription.text })
+              );
+            }
+            for (const part of content?.modelTurn?.parts ?? []) {
+              if (part.inlineData?.data) {
+                clientWs.send(JSON.stringify({ audio: part.inlineData.data }));
+              }
+            }
+            if (content?.interrupted) {
+              clientWs.send(JSON.stringify({ interrupted: true }));
+            }
+          },
+          onerror: (err: unknown) => {
+            if (clientWs.readyState === 1) {
+              const raw = err instanceof Error ? err.message : 'Gemini Live session error.';
+              clientWs.send(JSON.stringify({ error: formatGeminiError(raw) }));
+            }
+          },
+          onclose: () => {
+            if (clientWs.readyState === 1) {
+              clientWs.close();
+            }
+          },
+        },
+      });
+
+      clientWs.send(JSON.stringify({ ready: true }));
+
+      clientWs.on('message', (raw) => {
+        try {
+          const parsed = JSON.parse(raw.toString()) as { audio?: string; text?: string };
+          if (parsed.audio) {
+            session.sendRealtimeInput({
+              audio: { data: parsed.audio, mimeType: 'audio/pcm;rate=16000' },
+            });
+          } else if (parsed.text) {
+            session.sendRealtimeInput({ text: parsed.text });
+          }
+        } catch {
+          // Ignore malformed frame
+        }
+      });
+
+      clientWs.on('close', () => {
+        try {
+          session.close();
+        } catch {
+          // Ignore close cleanup error
+        }
+      });
+    } catch (err) {
+      const raw = err instanceof Error ? err.message : 'Failed to open Gemini Live session.';
+      if (clientWs.readyState === 1) {
+        clientWs.send(JSON.stringify({ error: formatGeminiError(raw) }));
+        clientWs.close();
+      }
+    }
+  });
+
   const port = Number(process.env.PORT || 3000);
-  app.listen(port, '0.0.0.0', () => {
+  server.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${port}`);
   });
 }

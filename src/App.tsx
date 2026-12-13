@@ -10,6 +10,7 @@ import {
   Crop,
   Scale,
   Sliders,
+  Mic,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LegalMemorandumPage } from './components/LegalMemorandumPage';
@@ -18,6 +19,7 @@ import { EvidencePhotosVault } from './components/EvidencePhotosVault';
 import { DesertionRebuttalSection } from './components/DesertionRebuttalSection';
 import { FinancialReconciliationSheet } from './components/FinancialReconciliationSheet';
 import { VerbalDefenseAssistant } from './components/VerbalDefenseAssistant';
+import { VoicesConversationStudio } from './components/VoicesConversationStudio';
 import { PrintablePdfDossier } from './components/PrintablePdfDossier';
 import { CourtChecklistView } from './components/CourtChecklistView';
 import { SanadGrievanceModal } from './components/SanadGrievanceModal';
@@ -28,6 +30,7 @@ import { MainWorkingExplainer } from './components/MainWorkingExplainer';
 import { CropOcrAiLab } from './components/CropOcrAiLab';
 import { ControlSettingsPanel } from './components/ControlSettingsPanel';
 import { ResearchCourtPetitionStudio } from './components/ResearchCourtPetitionStudio';
+import { ExportPrintCenterModal } from './components/ExportPrintCenterModal';
 import { CASE_METADATA, FINANCIAL_CLAIMS } from './data/legalCaseData';
 import { COURT_CHECKLIST_ITEMS } from './data/grievanceData';
 import { DEFAULT_VERITAS_EVIDENCE } from './data/veritasEvidenceData';
@@ -45,6 +48,8 @@ import {
   CourtPetitionDraft,
   CustomCaseNote,
   EvidenceStatus,
+  ExportLanguage,
+  ExportScopeOptions,
   Language,
   LegalResearchEntry,
   VeritasEvidenceItem,
@@ -54,6 +59,21 @@ import { generateFullWebHtml } from './utils/fullHtmlExporter';
 import courtDossierImg from './assets/images/oman_court_dossier_seal_1791183072126.jpg';
 
 const STORAGE_KEY = 'oman_mol_court_dossier_state_v2';
+
+function readInitialUiLang(): Language {
+  try {
+    const saved = localStorage.getItem(STORAGE_KEY);
+    if (saved) {
+      const parsed = JSON.parse(saved);
+      if (parsed && parsed.banglaDefaultV3Applied && parsed.lang) {
+        return parsed.lang as Language;
+      }
+    }
+  } catch {
+    // ignore storage errors
+  }
+  return 'bn';
+}
 
 function getDefaultChecklistState(): Record<string, boolean> {
   const initial: Record<string, boolean> = {};
@@ -82,7 +102,7 @@ export default function App() {
   const [currentTab, setCurrentTab] = useState<string>(() =>
     readStoredJson<string>('currentTab', 'mol-memo')
   );
-  const [lang, setLang] = useState<Language>(() => readStoredJson<Language>('lang', 'ar'));
+  const [lang, setLang] = useState<Language>(() => readInitialUiLang());
   const [molNoAmountsMode, setMolNoAmountsMode] = useState<boolean>(() =>
     readStoredJson<boolean>('molNoAmountsMode', true)
   );
@@ -136,6 +156,17 @@ export default function App() {
   const [showPdfPreview, setShowPdfPreview] = useState<boolean>(false);
   const [showSanadModal, setShowSanadModal] = useState<boolean>(false);
   const [showBackupModal, setShowBackupModal] = useState<boolean>(false);
+  const [showExportModal, setShowExportModal] = useState<boolean>(false);
+  const [exportLang, setExportLang] = useState<ExportLanguage>(() =>
+    readStoredJson<ExportLanguage>('exportLang', 'ar')
+  );
+  const [exportScope, setExportScope] = useState<ExportScopeOptions>({
+    includeResearch: true,
+    includePetition: true,
+    includeEvidence: true,
+    includeClaims: true,
+    includeNotes: true,
+  });
 
   // Auto-save to localStorage
   useEffect(() => {
@@ -143,8 +174,10 @@ export default function App() {
       localStorage.setItem(
         STORAGE_KEY,
         JSON.stringify({
+          banglaDefaultV3Applied: true,
           currentTab,
           lang,
+          exportLang,
           molNoAmountsMode,
           checkedChecklistIds,
           customNotes,
@@ -163,6 +196,7 @@ export default function App() {
   }, [
     currentTab,
     lang,
+    exportLang,
     molNoAmountsMode,
     checkedChecklistIds,
     customNotes,
@@ -176,6 +210,11 @@ export default function App() {
   ]);
 
   const totalDues = FINANCIAL_CLAIMS.reduce((acc, curr) => acc + curr.amountOMR, 0);
+
+  const handleSelectLanguage = (nextLang: Language) => {
+    setLang(nextLang);
+    // Keep printing / court export language fixed to Arabic ('ar') unless explicitly changed in Print/Export Center
+  };
 
   const handleTriggerPrint = () => {
     window.print();
@@ -371,7 +410,8 @@ export default function App() {
 
   const handleResetDefaults = () => {
     setCurrentTab('mol-memo');
-    setLang('ar');
+    setLang('bn');
+    setExportLang('ar');
     setMolNoAmountsMode(true);
     setCheckedChecklistIds(getDefaultChecklistState());
     setCustomNotes([]);
@@ -428,8 +468,8 @@ export default function App() {
         onSelectTab={setCurrentTab}
         visibleTabs={controlSettings.visibleTabs}
         lang={lang}
-        onSelectLang={setLang}
-        onTriggerPrint={handleTriggerPrint}
+        onSelectLang={handleSelectLanguage}
+        onTriggerPrint={() => setShowExportModal(true)}
         onOpenSanadModal={() => setShowSanadModal(true)}
         onOpenBackupModal={() => setShowBackupModal(true)}
       />
@@ -454,7 +494,11 @@ export default function App() {
                 <div className="flex flex-wrap items-center justify-between gap-3 text-xs">
                   <div className="flex items-center gap-2">
                     <span className="px-3 py-1 rounded bg-amber-600/30 border border-amber-500/50 text-amber-300 font-bold font-mono">
-                      وزارة العمل — سلطنة عمان
+                      {lang === 'bn'
+                        ? 'শ্রম মন্ত্রণালয় — সুলতানাত অব ওমান'
+                        : lang === 'en'
+                        ? 'Ministry of Labour — Sultanate of Oman'
+                        : 'وزارة العمل — سلطنة عمان'}
                     </span>
                     <span className="text-stone-300 font-mono">
                       MOL Ref: <strong className="text-white">{caseMetadata.molComplaintRef} / REF2607290085</strong>
@@ -463,10 +507,12 @@ export default function App() {
 
                   <div className="flex items-center gap-2 text-[11px] font-mono">
                     <span className="bg-rose-950/80 text-rose-300 border border-rose-700/60 px-2.5 py-0.5 rounded">
-                      البلاغ الكيدي: {caseMetadata.desertionRefApproved} (تظلم REFXG 20261009001)
+                      {lang === 'bn'
+                        ? `মিথ্যা হুরুপ: ${caseMetadata.desertionRefApproved} (আপিল REFXG 20261009001)`
+                        : `البلاغ الكيدي: ${caseMetadata.desertionRefApproved} (تظلم REFXG 20261009001)`}
                     </span>
                     <span className="bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 px-2.5 py-0.5 rounded">
-                      الدعوى: {caseMetadata.sjcCaseNo}
+                      {lang === 'bn' ? `মামলা নং: ${caseMetadata.sjcCaseNo}` : `الدعوى: ${caseMetadata.sjcCaseNo}`}
                     </span>
                   </div>
                 </div>
@@ -486,6 +532,11 @@ export default function App() {
                       <>
                         قضية العامل <strong>{caseMetadata.workerNameAr} ({caseMetadata.workerNickname})</strong> ضد{' '}
                         <strong>{caseMetadata.employerNameAr}</strong> (سجل تجاري {caseMetadata.commercialRegNo}) بعد {caseMetadata.serviceYears} عاماً من العمل في مبيعات وإدارة فرع بركاء والمعبيلة للألمنيوم والزجاج.
+                      </>
+                    ) : lang === 'bn' ? (
+                      <>
+                        শ্রমিক <strong>{caseMetadata.workerNameEn} ({caseMetadata.workerNickname})</strong> বনাম{' '}
+                        <strong>{caseMetadata.employerNameEn}</strong> (CR {caseMetadata.commercialRegNo}) — বারকা ও মাবিলাহ শাখায় {caseMetadata.serviceYears} বছরের চাকরির বেতন, শর্টেজ খণ্ডন ও ভুয়া হুরুপ বাতিলের পূর্ণাঙ্গ আইনি নথি।
                       </>
                     ) : (
                       <>
@@ -539,10 +590,20 @@ export default function App() {
 
                   <div className="bg-stone-800/80 p-3 rounded-lg border border-stone-700/80">
                     <span className="text-stone-400 block text-[10px] font-mono">
-                      {molNoAmountsMode ? 'Active MOL Mode' : 'Total Statutory Claims'}
+                      {lang === 'bn'
+                        ? molNoAmountsMode
+                          ? 'সক্রিয় মন্ত্রণালয় মোড'
+                          : 'মোট আইনি দাবি'
+                        : molNoAmountsMode
+                        ? 'Active MOL Mode'
+                        : 'Total Statutory Claims'}
                     </span>
                     <span className="text-sm sm:text-base font-bold text-amber-400 font-mono">
-                      {molNoAmountsMode ? 'Legality & Decree 53/2023' : `${totalDues.toFixed(3)} OMR`}
+                      {molNoAmountsMode
+                        ? lang === 'bn'
+                          ? 'আইনি বৈধতা ও ডিক্রি ৫৩/২০২৩'
+                          : 'Legality & Decree 53/2023'
+                        : `${totalDues.toFixed(3)} OMR`}
                     </span>
                   </div>
                 </div>
@@ -554,63 +615,80 @@ export default function App() {
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0c2340] hover:bg-[#173a66] text-white rounded-lg text-xs font-bold border border-[#c6a44b]/60 transition-colors shadow-sm"
                   >
                     <Crop className="w-4 h-4 text-[#c6a44b]" />
-                    <span>Crop Image & AI OCR Lab</span>
+                    <span>{lang === 'bn' ? 'ছবি ক্রপ ও AI OCR ল্যাব' : 'Crop Image & AI OCR Lab'}</span>
                   </button>
                   <button
                     onClick={() => setCurrentTab('petition-research')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
                   >
                     <Scale className="w-4 h-4" />
-                    <span>Research & Court Petition</span>
+                    <span>{lang === 'bn' ? 'বাংলা গবেষণা ও চূড়ান্ত পিটিশন' : 'Research & Court Petition'}</span>
+                  </button>
+                  <button
+                    onClick={() => setShowExportModal(true)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                  >
+                    <Printer className="w-4 h-4" />
+                    <span>
+                      {lang === 'bn'
+                        ? 'শুধু আরবি প্রিন্ট / এক্সপোর্ট (PDF · Excel · HTML)'
+                        : 'Print & Export (PDF · Excel · CSV · Text · HTML)'}
+                    </span>
                   </button>
                   <button
                     onClick={() => setShowPdfPreview(true)}
-                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-600 hover:bg-amber-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
-                  >
-                    <FileText className="w-4 h-4" />
-                    <span>Preview Color PDF</span>
-                  </button>
-                  <button
-                    onClick={handleTriggerPrint}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
                   >
-                    <Printer className="w-4 h-4" />
-                    <span>Print A4</span>
+                    <FileText className="w-4 h-4" />
+                    <span>{lang === 'bn' ? 'আরবি A4 PDF প্রিভিউ' : 'Preview Color PDF'}</span>
                   </button>
                   <button
                     onClick={handleQuickDownloadFullHtml}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-blue-700 hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
                   >
                     <Download className="w-4 h-4" />
-                    <span>Download Full HTML</span>
+                    <span>{lang === 'bn' ? 'পূর্ণ ওয়েব HTML ডাউনলোড' : 'Download Full HTML'}</span>
                   </button>
                   <button
                     onClick={() => setShowBackupModal(true)}
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg text-xs font-medium transition-colors border border-stone-700"
                   >
                     <HardDrive className="w-4 h-4 text-amber-400" />
-                    <span>Backup / Restore</span>
+                    <span>{lang === 'bn' ? 'ব্যাকআপ / রিস্টোর' : 'Backup / Restore'}</span>
                   </button>
                   <button
                     onClick={() => setCurrentTab('control-studio')}
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg text-xs font-medium transition-colors border border-stone-700"
                   >
                     <Sliders className="w-4 h-4 text-amber-400" />
-                    <span>Control Panel</span>
+                    <span>{lang === 'bn' ? 'কন্ট্রোল প্যানেল' : 'Control Panel'}</span>
                   </button>
                   <button
                     onClick={() => setCurrentTab('defense')}
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-stone-800 hover:bg-stone-700 text-stone-200 rounded-lg text-xs font-medium transition-colors"
                   >
                     <MessageSquare className="w-4 h-4 text-blue-400" />
-                    <span>Verbal Pleading</span>
+                    <span>{lang === 'bn' ? 'মৌখিক বক্তব্য' : 'Verbal Pleading'}</span>
+                  </button>
+                  <button
+                    onClick={() => setCurrentTab('voice-chat')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-rose-700 hover:bg-rose-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                  >
+                    <Mic className="w-4 h-4 text-amber-300" />
+                    <span>
+                      {lang === 'bn'
+                        ? 'ভয়েস কথোপকথন AI'
+                        : lang === 'ar'
+                        ? 'المحادثة الصوتية AI'
+                        : 'Voices Conversation AI'}
+                    </span>
                   </button>
                   <button
                     onClick={() => setCurrentTab('bangla-hub')}
                     className="inline-flex items-center gap-1.5 px-3 py-2 bg-emerald-900/90 hover:bg-emerald-800 text-emerald-50 rounded-lg text-xs font-bold transition-colors border border-emerald-500/40"
                   >
                     <Compass className="w-4 h-4 text-emerald-300" />
-                    <span>All Working Guide</span>
+                    <span>{lang === 'bn' ? 'সকল কাজের বাংলা গাইড' : 'All Working Guide'}</span>
                   </button>
                 </div>
               </div>
@@ -635,7 +713,7 @@ export default function App() {
               caseMetadata={caseMetadata}
               molNoAmountsMode={molNoAmountsMode}
               onToggleMolNoAmounts={setMolNoAmountsMode}
-              onOpenPrintDossier={() => setShowPdfPreview(true)}
+              onOpenPrintDossier={() => setShowExportModal(true)}
               evidence={veritasEvidence}
               custodyLog={custodyLog}
               onUpdateEvidenceStatus={handleUpdateEvidenceStatus}
@@ -656,7 +734,16 @@ export default function App() {
               onSaveLabRun={handleSaveLabRun}
               onAttachCroppedEvidence={handleAttachCroppedEvidence}
               onAddResearchFromLab={(title, statutoryRef, summary, sourceProvider) =>
-                handleAddResearch({ title, statutoryRef, summary, sourceProvider })
+                handleAddResearch({
+                  title,
+                  titleBn: lang === 'bn' ? title : undefined,
+                  titleAr: lang === 'ar' ? title : undefined,
+                  statutoryRef,
+                  summary,
+                  summaryBn: lang === 'bn' ? summary : undefined,
+                  summaryAr: lang === 'ar' ? summary : undefined,
+                  sourceProvider,
+                })
               }
               onAppendToPetition={handleAppendToPetition}
               onOpenSettingsTab={() => setCurrentTab('control-studio')}
@@ -674,6 +761,7 @@ export default function App() {
               onDeleteResearch={handleDeleteResearch}
               petitionDraft={courtPetitionDraft}
               onUpdatePetition={setCourtPetitionDraft}
+              onOpenExportCenter={() => setShowExportModal(true)}
             />
           )}
 
@@ -728,7 +816,32 @@ export default function App() {
           )}
 
           {currentTab === 'defense' && (
-            <VerbalDefenseAssistant lang={lang} />
+            <VerbalDefenseAssistant
+              lang={lang}
+              onOpenVoiceChat={() => setCurrentTab('voice-chat')}
+            />
+          )}
+
+          {currentTab === 'voice-chat' && (
+            <VoicesConversationStudio
+              lang={lang}
+              settings={controlSettings}
+              caseMetadata={caseMetadata}
+              evidenceItems={veritasEvidence}
+              onAddResearch={(title, statutoryRef, summary, sourceProvider) =>
+                handleAddResearch({
+                  title,
+                  titleBn: lang === 'bn' ? title : undefined,
+                  titleAr: lang === 'ar' ? title : undefined,
+                  statutoryRef,
+                  summary,
+                  summaryBn: lang === 'bn' ? summary : undefined,
+                  summaryAr: lang === 'ar' ? summary : undefined,
+                  sourceProvider,
+                })
+              }
+              onAppendToPetition={handleAppendToPetition}
+            />
           )}
 
           {currentTab === 'master-prompt' && (
@@ -758,28 +871,46 @@ export default function App() {
             <div className="flex items-center justify-between border-b border-stone-200 pb-2.5">
               <h4 className="font-bold text-xs text-stone-900 flex items-center gap-2">
                 <PhoneCall className="w-4 h-4 text-emerald-600" />
-                <span>أرقام الطوارئ والمساعدة القانونية المجانية للعمال بسلطنة عمان:</span>
+                <span>
+                  {lang === 'bn'
+                    ? 'ওমানে শ্রমিকদের জরুরি সাহায্য ও ফ্রি আইনি সহায়তা নম্বর:'
+                    : lang === 'en'
+                    ? 'Official Worker Emergency & Legal Aid Helplines in Oman:'
+                    : 'أرقام الطوارئ والمساعدة القانونية المجانية للعمال بسلطنة عمان:'}
+                </span>
               </h4>
               <span className="text-[11px] text-stone-500 font-mono">Official Helplines</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs text-stone-700">
               <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-                <span className="font-bold block text-slate-900">وزارة العمل — الخط الساخن:</span>
+                <span className="font-bold block text-slate-900">
+                  {lang === 'bn' ? 'ওমান শ্রম মন্ত্রণালয় হটলাইন:' : 'وزارة العمل — الخط الساخن:'}
+                </span>
                 <span className="font-mono text-emerald-800 font-bold text-sm">80077000</span>
-                <p className="text-[10px] text-stone-500 mt-1">متابعة الشكاوى وبلاغات العمل</p>
+                <p className="text-[10px] text-stone-500 mt-1">
+                  {lang === 'bn' ? 'শ্রম অভিযোগ ও হুরুপ রিপোর্ট যাচাই' : 'متابعة الشكاوى وبلاغات العمل'}
+                </p>
               </div>
 
               <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-                <span className="font-bold block text-slate-900">سفارة بنجلاديش بمسقط (قسم العمل):</span>
+                <span className="font-bold block text-slate-900">
+                  {lang === 'bn' ? 'বাংলাদেশ দূতাবাস মাস্কাট (শ্রম উইং):' : 'سفارة بنجلاديش بمسقط (قسم العمل):'}
+                </span>
                 <span className="font-mono text-emerald-800 font-bold text-sm">+968 2460 3328</span>
-                <p className="text-[10px] text-stone-500 mt-1">الخط الساخن: +968 9675 2266 (24 ساعة)</p>
+                <p className="text-[10px] text-stone-500 mt-1">
+                  {lang === 'bn' ? 'জরুরি হটলাইন: +968 9675 2266 (২৪ ঘণ্টা)' : 'الخط الساخن: +968 9675 2266 (24 ساعة)'}
+                </p>
               </div>
 
               <div className="p-3 bg-stone-50 rounded-lg border border-stone-200">
-                <span className="font-bold block text-slate-900">اللجنة العمانية لحقوق الإنسان:</span>
+                <span className="font-bold block text-slate-900">
+                  {lang === 'bn' ? 'ওমান মানবাধিকার কমিশন (OHRC):' : 'اللجنة العمانية لحقوق الإنسان:'}
+                </span>
                 <span className="font-mono text-emerald-800 font-bold text-sm">80077444</span>
-                <p className="text-[10px] text-stone-500 mt-1">حظر حجز الجوازات والترحيل القسري</p>
+                <p className="text-[10px] text-stone-500 mt-1">
+                  {lang === 'bn' ? 'পাসপোর্ট আটকে রাখা ও জোরপূর্বক নির্বাসন প্রতিরোধ' : 'حظر حجز الجوازات والترحيل القسري'}
+                </p>
               </div>
             </div>
           </div>
@@ -794,6 +925,34 @@ export default function App() {
         onToggleMolNoAmounts={setMolNoAmountsMode}
         checkedChecklistIds={checkedChecklistIds}
         customNotes={customNotes}
+        uiLang={lang}
+        printLang={exportLang}
+        onChangePrintLang={setExportLang}
+        exportScope={exportScope}
+        caseMetadata={caseMetadata}
+        veritasEvidence={veritasEvidence}
+        researchEntries={researchEntries}
+        courtPetitionDraft={courtPetitionDraft}
+      />
+
+      {/* Multi-Language Print & Export Center Modal (AR / BN / EN | PDF / Excel / CSV / Text / HTML) */}
+      <ExportPrintCenterModal
+        isOpen={showExportModal}
+        onClose={() => setShowExportModal(false)}
+        lang={lang}
+        exportLang={exportLang}
+        onChangeExportLang={setExportLang}
+        scope={exportScope}
+        onChangeScope={setExportScope}
+        molNoAmountsMode={molNoAmountsMode}
+        onToggleMolNoAmounts={setMolNoAmountsMode}
+        caseMetadata={caseMetadata}
+        researchEntries={researchEntries}
+        courtPetitionDraft={courtPetitionDraft}
+        veritasEvidence={veritasEvidence}
+        customNotes={customNotes}
+        onOpenPdfPreview={() => setShowPdfPreview(true)}
+        onDirectPrintPdf={handleTriggerPrint}
       />
 
       {/* Sanad Office Grievance Letter Modal */}
