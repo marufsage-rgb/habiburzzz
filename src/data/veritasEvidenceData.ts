@@ -186,6 +186,21 @@ export const DEFAULT_VERITAS_EVIDENCE: VeritasEvidenceItem[] = [
     status: 'UNVERIFIED',
     source: 'Signed submissions and receipts',
   },
+  {
+    id: 'E-19',
+    title: 'MOL Worker Data Form — Contract 3791415 & Joining 2015-09-08',
+    titleAr: 'استمارة بيانات عامل الرسمية (العقد 3791415 / تاريخ الالتحاق 2015/09/08 / رمز التحقق 0c600712)',
+    category: 'Ministry Filing',
+    driveFolder: '02_MOL_FILINGS',
+    status: 'EXTRACTED',
+    source: 'Uploaded MOL Electronic Portal Printout (20261212_182303_0f76be17.jpg)',
+    date: '2026-08-09',
+    fileName: '20261212_182303_0f76be17.jpg',
+    croppedImageUrl: '/assets/aistudio/20261212_182303_0f76be17.jpg',
+    note: 'Shows Passport A16392355 (exp 2034/10/07), Visa 17170199, Permit 10706994, Status تارك للعمل (2026/08/09), Profession 5331015 Loader vs 2015-2025 Activity 562901 Catering, Joining Date 2015/09/08, Contract 3791415 at 60.000 OMR.',
+    ocrText:
+      'الرقم المدني: 103352388 | الاسم: حبيب الرحمن عبدالبارك (HABIBUR RAHMAN ABDUL BARAK) | الجنسية: بنغلاديش | رقم الجواز: A16392355 (انتهاء 2034/10/07) | التأشيرة: 17170199 | تصريح العمل: 10706994 (24 شهر) | الحالة: تارك للعمل بتاريخ 2026/08/09 | المهنة: 5331015 - عامل شحن وتفريغ | المنشأة: اليرموك الحديثة للتجارة (CR 1834525) | رقم العقد: 3791415 (2025/09/07 - 2027/09/06) | تاريخ الالتحاق بالعمل: 2015/09/08 | الأجر الأساسي والشامل المسجل: 60.000 ر.ع | السجل التاريخي 2015-2025: المهنة 5123025 / النشاط 562901 شركات تجهيز الطعام | رمز التحقق: 0c600712-f2a4-4ebb-a809-a701767052b6',
+  },
 ];
 
 export const VERIFIED_OMAN_LEGAL_ISSUES: LegalIssueItem[] = [

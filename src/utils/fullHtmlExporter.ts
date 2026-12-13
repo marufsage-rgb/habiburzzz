@@ -15,8 +15,11 @@ import {
 } from '../data/veritasEvidenceData';
 import {
   CaseBackupData,
+  CaseMetadata,
   ChainOfCustodyEntry,
+  CourtPetitionDraft,
   CustomCaseNote,
+  LegalResearchEntry,
   VeritasEvidenceItem,
 } from '../types/legal';
 
@@ -34,27 +37,32 @@ export function generateFullWebHtml(
   customNotes: CustomCaseNote[],
   molNoAmountsMode: boolean,
   veritasEvidence: VeritasEvidenceItem[] = DEFAULT_VERITAS_EVIDENCE,
-  custodyLog: ChainOfCustodyEntry[] = []
+  custodyLog: ChainOfCustodyEntry[] = [],
+  caseMetadata: CaseMetadata = CASE_METADATA,
+  researchEntries: LegalResearchEntry[] = [],
+  courtPetitionDraft?: CourtPetitionDraft
 ): string {
   const totalClaim = FINANCIAL_CLAIMS.reduce((sum, item) => sum + item.amountOMR, 0);
   const exportedDate = new Date().toISOString().slice(0, 10);
 
   const judgeArabicSpeech = `سَعَادَةَ القَاضِي / البَاحِثَ العُمَالِيَّ:
-قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (DCA-20260802114) بِتَارِيخِ 02/08/2026.
-عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (1005/1215/2026).
+قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (${caseMetadata.desertionRefApproved}) بِتَارِيخِ 02/08/2026.
+عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (${caseMetadata.molComplaintRef}) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (${caseMetadata.sjcCaseNo}).
 أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.`;
 
   const backupJsonSnapshot: CaseBackupData = {
-    version: '2.1',
+    version: '3.0',
     exportedAt: new Date().toISOString(),
     lang: 'ar',
     currentTab: 'mol-memo',
     molNoAmountsMode,
     checkedChecklistIds,
     customNotes,
-    caseMetadata: CASE_METADATA,
+    caseMetadata,
     veritasEvidence,
     custodyLog,
+    researchEntries,
+    courtPetitionDraft,
   };
 
   const embeddedBackupBase64 = btoa(unescape(encodeURIComponent(JSON.stringify(backupJsonSnapshot, null, 2))));
@@ -632,19 +640,37 @@ export function generateFullWebHtml(
       ${trilingualWorkflowHtml}
     </section>
 
+    ${
+      courtPetitionDraft
+        ? `
+    <!-- SECTION 7B: FINAL COURT PETITION & LEGAL RESEARCH -->
+    <section class="panel page-break" id="sec-petition">
+      <h2 class="amiri-h2">عريضة المحكمة النهائية والبحث القانوني المعتمد (${escapeHtml(courtPetitionDraft.caseNumber)})</h2>
+      <div class="card" style="white-space: pre-wrap; line-height: 1.9;"><strong>${escapeHtml(courtPetitionDraft.subject)}</strong>
+
+${escapeHtml(courtPetitionDraft.factsAndChronology)}
+
+${escapeHtml(courtPetitionDraft.statutoryGrounds)}
+
+رابعاً — الطلبات الختامية:
+${courtPetitionDraft.prayersList.map((p, i) => `${i + 1}. ${escapeHtml(p)}`).join('\n')}</div>
+    </section>`
+        : ''
+    }
+
     <!-- SECTION 8: FULL MASTER PROMPT -->
     <section class="panel page-break" id="sec-prompt">
       <div class="card-header">
         <h2 class="amiri-h2" style="margin:0; border:none;">البرومبت الرئيسي الشامل (Full Master Prompt)</h2>
         <button class="btn-mini" onclick="copyText(this, document.getElementById('full-master-prompt-box').innerText)">نسخ البرومبت الشامل</button>
       </div>
-      <pre id="full-master-prompt-box" dir="auto" style="white-space:pre-wrap; word-break:break-word; background:#fafaf9; border:1px solid #d6d3d1; padding:16px; border-radius:8px; font-size:12px;">Plaintiff: ${escapeHtml(CASE_METADATA.workerNameEn)} (${escapeHtml(CASE_METADATA.workerNameAr)}) | Civil ID: ${escapeHtml(CASE_METADATA.civilId)} | Work Permit: ${escapeHtml(CASE_METADATA.workPermitNo)}
-Employer: ${escapeHtml(CASE_METADATA.employerNameEn)} (CR: ${escapeHtml(CASE_METADATA.commercialRegNo)})
-MOL Complaints: ${escapeHtml(CASE_METADATA.molComplaintRef)} (15/03/2026) &amp; REF2607290085 (29/07/2026) | Grievance: REFXG 20261009001
-Barka Primary Court Case: ${escapeHtml(CASE_METADATA.sjcCaseNo)} | Rejected Huroob: DCA-20260615063 | Malicious Approved Huroob: ${escapeHtml(CASE_METADATA.desertionRefApproved)} (02/08/2026, alleging 30/03/2026 — 15 days AFTER active MOL complaint!)
-Actual WPS Salary (Bank Muscat): 250.000 OMR + 50.000 OMR Commission vs Sham Contract: 60.000 OMR ("Waiter"/"Loader" vs 11-year Branch Manager up to 53,000 OMR/mo sales)
+      <pre id="full-master-prompt-box" dir="auto" style="white-space:pre-wrap; word-break:break-word; background:#fafaf9; border:1px solid #d6d3d1; padding:16px; border-radius:8px; font-size:12px;">Plaintiff: ${escapeHtml(caseMetadata.workerNameEn)} (${escapeHtml(caseMetadata.workerNameAr)}) | Civil ID: ${escapeHtml(caseMetadata.civilId)} | Work Permit: ${escapeHtml(caseMetadata.workPermitNo)} | Joining: ${escapeHtml(caseMetadata.employmentStartDate)}
+Employer: ${escapeHtml(caseMetadata.employerNameEn)} (CR: ${escapeHtml(caseMetadata.commercialRegNo)})
+MOL Complaints: ${escapeHtml(caseMetadata.molComplaintRef)} (15/03/2026) &amp; REF2607290085 (29/07/2026) | Grievance: REFXG 20261009001
+Barka Primary Court Case: ${escapeHtml(caseMetadata.sjcCaseNo)} | Rejected Huroob: DCA-20260615063 | Malicious Approved Huroob: ${escapeHtml(caseMetadata.desertionRefApproved)} (02/08/2026, alleging 30/03/2026 — 15 days AFTER active MOL complaint!)
+Actual WPS Salary (Bank Muscat): ${caseMetadata.actualMonthlySalaryOMR.toFixed(3)} OMR + ${caseMetadata.actualCommissionOMR.toFixed(3)} OMR Commission vs Sham Contract: ${caseMetadata.contractRegisteredSalaryOMR.toFixed(3)} OMR ("Waiter"/"Loader" vs 11-year Branch Manager up to 53,000 OMR/mo sales)
 Shortage Rebuttal: Sub-ledger MARUF LOAN A/C shows +21.800 OMR Credit on 06/07/2024; 2,200 OMR shortage was fabricated via Master Password tampering and injecting SHAJAHAN (300+250 OMR) &amp; HAFEZ (100 OMR) loans.
-Legal Basis (Royal Decree 53/2023): Articles 3, 4, 29, 37, 53, 54, 55, 56, 58, 59, 61, 66, 114, 120; illegal passport retention; 25% deduction cap; mandatory 11-year EOSB gratuity; NOC/visa transfer eligibility.
+Legal Basis (Royal Decree 53/2023 — Verified Ministry Text): Article 12(3) pending complaint protection; Article 53 role/contract mismatch; Articles 63–68 disciplinary investigation/notice and Art. 68 25% cap strictly for proven intentional loss/damage; Article 61 EOSB (>= 1 basic wage/year, not Art. 37); Article 82 certified sick leave (not Art. 66).
 
 Arabic Judge Statement:
 ${escapeHtml(judgeArabicSpeech)}</pre>

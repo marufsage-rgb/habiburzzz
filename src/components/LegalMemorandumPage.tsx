@@ -1,21 +1,25 @@
 import React, { useState } from 'react';
 import {
-  Scale,
   Landmark,
   Copy,
   Check,
   Printer,
-  ShieldCheck,
   AlertCircle,
   FolderOpen,
   ShieldAlert,
+  Edit3,
+  Trash2,
+  Plus,
+  Save,
+  X,
 } from 'lucide-react';
-import { CASE_METADATA } from '../data/legalCaseData';
 import {
   VERIFIED_OMAN_LEGAL_ISSUES,
   DEVILS_ADVOCATE_AUDIT_RULES,
+  VERITAS_DRIVE_FOLDERS,
 } from '../data/veritasEvidenceData';
 import {
+  CaseMetadata,
   ChainOfCustodyEntry,
   EvidenceStatus,
   Language,
@@ -25,12 +29,16 @@ import { GoogleDriveEvidencePanel } from './GoogleDriveEvidencePanel';
 
 export interface LegalMemorandumPageProps {
   lang: Language;
+  caseMetadata: CaseMetadata;
   molNoAmountsMode: boolean;
   onToggleMolNoAmounts: (val: boolean) => void;
   onOpenPrintDossier: () => void;
   evidence: VeritasEvidenceItem[];
   custodyLog: ChainOfCustodyEntry[];
   onUpdateEvidenceStatus: (id: string, status: EvidenceStatus) => void;
+  onUpdateEvidenceItem: (item: VeritasEvidenceItem) => void;
+  onAddEvidenceItem: (item: Omit<VeritasEvidenceItem, 'id'> & { id?: string }) => void;
+  onDeleteEvidenceItem: (id: string) => void;
   onRecordEvidenceFile: (payload: {
     evidenceId: string;
     fileName: string;
@@ -61,22 +69,39 @@ const STATUS_STYLES: Record<EvidenceStatus, string> = {
 
 export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
   lang,
+  caseMetadata,
   molNoAmountsMode,
   onToggleMolNoAmounts,
   onOpenPrintDossier,
   evidence,
   custodyLog,
   onUpdateEvidenceStatus,
+  onUpdateEvidenceItem,
+  onAddEvidenceItem,
+  onDeleteEvidenceItem,
   onRecordEvidenceFile,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [evidenceFilter, setEvidenceFilter] = useState<EvidenceStatus | 'ALL'>('ALL');
+  const [editingItem, setEditingItem] = useState<VeritasEvidenceItem | null>(null);
+  const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
+  const [showAddForm, setShowAddForm] = useState<boolean>(false);
+  const [newItem, setNewItem] = useState({
+    title: '',
+    titleAr: '',
+    category: 'Custom Evidence',
+    driveFolder: '02_MOL_FILINGS',
+    source: 'Original document uploaded by party',
+    date: '',
+    note: '',
+    ocrText: '',
+  });
 
-  const proposedArabicRequest = `سعادة القاضي المحترم، ألتمس من عدالتكم التحقق من التسلسل الزمني بين النزاع العمالي القائم وبلاغ ترك العمل رقم DCA-20260802114، ومراجعة المستندات الرسمية التي تثبت وجود الشكوى والدعوى قبل البلاغ، واتخاذ ما ترونه مناسباً قانوناً إذا ثبت أن البلاغ استُخدم على نحو مخالف للقانون أو بقصد الإضرار بحقوق العامل في التقاضي.`;
+  const proposedArabicRequest = `سعادة القاضي المحترم، ألتمس من عدالتكم التحقق من التسلسل الزمني بين النزاع العمالي القائم وبلاغ ترك العمل رقم ${caseMetadata.desertionRefApproved}، ومراجعة المستندات الرسمية التي تثبت وجود الشكوى والدعوى قبل البلاغ، واتخاذ ما ترونه مناسباً قانوناً إذا ثبت أن البلاغ استُخدم على نحو مخالف للقانون أو بقصد الإضرار بحقوق العامل في التقاضي.`;
 
   const judgeArabicSpeech = `سَعَادَةَ القَاضِي / البَاحِثَ العُمَالِيَّ:
-قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (DCA-20260802114) بِتَارِيخِ 02/08/2026.
-عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (1005/1215/2026).
+قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (${caseMetadata.desertionRefApproved}) بِتَارِيخِ 02/08/2026.
+عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (${caseMetadata.molComplaintRef}) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (${caseMetadata.sjcCaseNo}).
 أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.`;
 
   const handleCopy = (key: string, text: string) => {
@@ -101,6 +126,33 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
       ? evidence
       : evidence.filter((item) => item.status === evidenceFilter);
 
+  const handleCreateEvidence = () => {
+    if (!newItem.title.trim() && !newItem.titleAr.trim()) return;
+    onAddEvidenceItem({
+      title: newItem.title.trim() || newItem.titleAr.trim(),
+      titleAr: newItem.titleAr.trim() || newItem.title.trim(),
+      category: newItem.category.trim() || 'Custom Evidence',
+      driveFolder: newItem.driveFolder,
+      status: 'UNVERIFIED',
+      source: newItem.source.trim() || 'Party submission',
+      date: newItem.date.trim() || undefined,
+      note: newItem.note.trim() || undefined,
+      ocrText: newItem.ocrText.trim() || undefined,
+      isCustom: true,
+    });
+    setNewItem({
+      title: '',
+      titleAr: '',
+      category: 'Custom Evidence',
+      driveFolder: '02_MOL_FILINGS',
+      source: 'Original document uploaded by party',
+      date: '',
+      note: '',
+      ocrText: '',
+    });
+    setShowAddForm(false);
+  };
+
   return (
     <div className="space-y-6" dir="rtl">
       {/* Control Toolbar (Non-Print) */}
@@ -119,7 +171,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             </h3>
             <p className="text-xs text-stone-500">
               Royal Decree 53/2023 (mol.gov.om/Laborlaw) · {verifiedCount} Verified ·{' '}
-              {reviewedCount} Reviewed · {unverifiedCount} Unverified
+              {reviewedCount} Reviewed · {unverifiedCount} Unverified · {evidence.length} Items
             </p>
           </div>
         </div>
@@ -179,7 +231,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
               مذكرة قانونية بشأن بلاغ ترك العمل والنزاع العمالي وملف الأدلة
             </h1>
             <p className="text-xs sm:text-sm text-stone-300 mt-1.5">
-              مقدمة إلى {CASE_METADATA.sjcCourtNameAr} — ملف منظم وفق منهج الأدلة والتحقق البشري (Human-Controlled Verification)
+              مقدمة إلى {caseMetadata.sjcCourtNameAr} — ملف منظم وفق منهج الأدلة والتحقق البشري (Human-Controlled Verification)
             </p>
           </div>
 
@@ -187,19 +239,19 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             <div className="bg-white/5 rounded-lg p-3 border border-white/10">
               <span className="text-stone-300 block text-[11px]">رقم الدعوى القضائية</span>
               <strong className="font-mono text-[#c6a44b] text-base">
-                {CASE_METADATA.sjcCaseNo}
+                {caseMetadata.sjcCaseNo}
               </strong>
             </div>
             <div className="bg-white/5 rounded-lg p-3 border border-white/10">
               <span className="text-stone-300 block text-[11px]">طالب المذكرة (العامل)</span>
               <strong className="text-white">
-                {CASE_METADATA.workerNameAr} ({CASE_METADATA.civilId})
+                {caseMetadata.workerNameAr} ({caseMetadata.civilId})
               </strong>
             </div>
             <div className="bg-white/5 rounded-lg p-3 border border-white/10">
               <span className="text-stone-300 block text-[11px]">المدعى عليها (صاحب العمل)</span>
               <strong className="text-white">
-                {CASE_METADATA.employerNameAr} (CR: {CASE_METADATA.commercialRegNo})
+                {caseMetadata.employerNameAr} (CR: {caseMetadata.commercialRegNo})
               </strong>
             </div>
           </div>
@@ -223,15 +275,14 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             </h2>
             <p className="text-sm leading-loose text-stone-800 text-justify">
               تتمحور هذه المذكرة حول طلب فحص ومراجعة مشروعية بلاغ ترك العمل المشار إليه بالرقم{' '}
-              <strong className="font-mono">{CASE_METADATA.desertionRefApproved}</strong> في ضوء
+              <strong className="font-mono">{caseMetadata.desertionRefApproved}</strong> في ضوء
               التسلسل الزمني للنزاع العمالي القائم، ولا سيما الدعوى رقم{' '}
-              <strong className="font-mono">{CASE_METADATA.sjcCaseNo}</strong> والشكاوى العمالية
+              <strong className="font-mono">{caseMetadata.sjcCaseNo}</strong> والشكاوى العمالية
               المذكورة في الملف. والمطلوب هو مقارنة التواريخ والسجلات الرسمية وتحديد الأثر القانوني
               الذي تراه الجهة المختصة وفق القانون العماني.
             </p>
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-              {/* Veritas Proposed Judicial Phrasing */}
               <div className="rounded-xl bg-[#faf8f3] border border-[#e4ddcf] border-r-[5px] border-r-[#c6a44b] p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-xs font-bold text-[#0c2340]">
@@ -254,7 +305,6 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                 </p>
               </div>
 
-              {/* Direct Spoken Statement */}
               <div className="rounded-xl bg-amber-50/50 border border-amber-200 border-r-[5px] border-r-amber-700 p-4 space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <strong className="text-xs font-bold text-amber-950">
@@ -296,60 +346,46 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                 </thead>
                 <tbody className="divide-y divide-[#e5e0d7]">
                   <tr>
+                    <td className="p-2.5 font-semibold">تاريخ الالتحاق بالعمل (استمارة بيانات عامل)</td>
+                    <td className="p-2.5 font-mono font-bold text-emerald-900">Permit {caseMetadata.workPermitNo} / Contract 3791415</td>
+                    <td className="p-2.5 font-mono">{caseMetadata.employmentStartDate}</td>
+                    <td className="p-2.5 text-xs text-stone-700">استمارة بيانات عامل الرسمية (E-19)</td>
+                  </tr>
+                  <tr>
                     <td className="p-2.5 font-semibold">شكوى عمالية أولى بوزارة العمل</td>
-                    <td className="p-2.5 font-mono font-bold text-[#0c2340]">
-                      {CASE_METADATA.molComplaintRef}
-                    </td>
-                    <td className="p-2.5 font-mono">2026-03-15</td>
-                    <td className="p-2.5 text-xs text-stone-700">
-                      إيصال القيد الرسمي (E-03)
-                    </td>
+                    <td className="p-2.5 font-mono font-bold text-[#0c2340]">{caseMetadata.molComplaintRef}</td>
+                    <td className="p-2.5 font-mono">{caseMetadata.molComplaintDate}</td>
+                    <td className="p-2.5 text-xs text-stone-700">إيصال القيد الرسمي (E-03)</td>
                   </tr>
                   <tr>
                     <td className="p-2.5 font-semibold">بلاغ ترك العمل الأول (مرفوض إدارياً)</td>
                     <td className="p-2.5 font-mono font-bold">DCA-20260615063</td>
                     <td className="p-2.5 font-mono">2026-06-15</td>
-                    <td className="p-2.5 text-xs text-stone-700">
-                      لقطة بوابة وزارة العمل (Rejected)
-                    </td>
+                    <td className="p-2.5 text-xs text-stone-700">لقطة بوابة وزارة العمل (Rejected)</td>
                   </tr>
                   <tr>
                     <td className="p-2.5 font-semibold">دعوى المحكمة الابتدائية ببركاء</td>
-                    <td className="p-2.5 font-mono font-bold text-rose-800">
-                      {CASE_METADATA.sjcCaseNo}
-                    </td>
-                    <td className="p-2.5 font-mono">2026-06-29</td>
-                    <td className="p-2.5 text-xs text-stone-700">
-                      إشعار وقيد المحكمة (E-07)
-                    </td>
+                    <td className="p-2.5 font-mono font-bold text-rose-800">{caseMetadata.sjcCaseNo}</td>
+                    <td className="p-2.5 font-mono">{caseMetadata.sjcHearingDate}</td>
+                    <td className="p-2.5 text-xs text-stone-700">إشعار وقيد المحكمة (E-07)</td>
                   </tr>
                   <tr>
                     <td className="p-2.5 font-semibold">شكوى / إعادة فتح بوزارة العمل</td>
                     <td className="p-2.5 font-mono font-bold">REF2607290085</td>
                     <td className="p-2.5 font-mono">2026-07-29</td>
-                    <td className="p-2.5 text-xs text-stone-700">
-                      إيصال الشكوى الثاني (E-04)
-                    </td>
+                    <td className="p-2.5 text-xs text-stone-700">إيصال الشكوى الثاني (E-04)</td>
                   </tr>
                   <tr>
                     <td className="p-2.5 font-semibold">بلاغ ترك العمل الثاني المطعون فيه</td>
-                    <td className="p-2.5 font-mono font-bold text-rose-800">
-                      {CASE_METADATA.desertionRefApproved}
-                    </td>
-                    <td className="p-2.5 font-mono">2026-08-02</td>
-                    <td className="p-2.5 text-xs text-stone-700">
-                      نسخة البلاغ الرسمية (E-06)
-                    </td>
+                    <td className="p-2.5 font-mono font-bold text-rose-800">{caseMetadata.desertionRefApproved}</td>
+                    <td className="p-2.5 font-mono">{caseMetadata.desertionSubmitDate} (حالة 09/08)</td>
+                    <td className="p-2.5 text-xs text-stone-700">نسخة البلاغ الرسمية (E-06 / E-19)</td>
                   </tr>
                   <tr>
                     <td className="p-2.5 font-semibold">التظلم الرسمي لإلغاء بلاغ الهروب</td>
-                    <td className="p-2.5 font-mono font-bold text-emerald-900">
-                      REFXG 20261009001
-                    </td>
+                    <td className="p-2.5 font-mono font-bold text-emerald-900">REFXG 20261009001</td>
                     <td className="p-2.5 font-mono">2026-10-09</td>
-                    <td className="p-2.5 text-xs text-stone-700">
-                      تأكيد التظلم الرسمي (E-05)
-                    </td>
+                    <td className="p-2.5 text-xs text-stone-700">تأكيد التظلم الرسمي (E-05)</td>
                   </tr>
                 </tbody>
               </table>
@@ -398,26 +434,28 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                 </tbody>
               </table>
             </div>
-
-            <p className="text-xs text-stone-600">
-              ملاحظة: لا تُعد هذه المذكرة بديلاً عن مراجعة محامٍ أو عن قرار المحكمة، كما لا تُثبت
-              الادعاءات الواقعية إلا بالمستندات الأصلية أو النسخ الرسمية التي يتم التحقق منها.
-            </p>
           </section>
 
-          {/* Section 4: Human-Controlled 18-Item Evidence Matrix */}
+          {/* Section 4: Fully Editable Human-Controlled Evidence Matrix */}
           <section className="p-6 sm:px-9 space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <h2 className="font-arabic-calligraphy text-xl sm:text-2xl font-bold text-[#0c2340]">
-                  ٤. مصفوفة الأدلة الرئيسية الـ ١٨ (التحقق البشري فقط)
+                  ٤. مصفوفة الأدلة القابلة للتعديل والحذف والإضافة ({evidence.length} عنصراً)
                 </h2>
                 <p className="text-xs text-stone-600 mt-0.5">
-                  غيّر حالة التحقق لكل مستند يدوياً بعد مطابقة الأصل أو إرفاقه عبر Google Drive أدناه:
+                  تعديل كامل لكل دليل أو إضافة دليل جديد أو حذفه مع حفظ نصوص OCR والصور المقصوصة وبصمة SHA-256:
                 </p>
               </div>
 
               <div className="no-print flex flex-wrap items-center gap-1.5 text-[11px]">
+                <button
+                  onClick={() => setShowAddForm(!showAddForm)}
+                  className="inline-flex items-center gap-1 px-3 py-1 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>إضافة دليل جديد</span>
+                </button>
                 {(['ALL', ...STATUS_OPTIONS] as const).map((st) => (
                   <button
                     key={st}
@@ -434,15 +472,172 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
               </div>
             </div>
 
+            {/* Add Custom Evidence Drawer */}
+            {showAddForm && (
+              <div className="no-print p-4 rounded-xl border border-emerald-300 bg-emerald-50/50 space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <strong className="text-emerald-950">إضافة مستند / دليل مخصص جديد:</strong>
+                  <button onClick={() => setShowAddForm(false)} className="text-stone-500 hover:text-stone-800">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <input
+                    type="text"
+                    value={newItem.titleAr}
+                    onChange={(e) => setNewItem({ ...newItem, titleAr: e.target.value })}
+                    placeholder="عنوان الدليل بالعربية..."
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={newItem.title}
+                    onChange={(e) => setNewItem({ ...newItem, title: e.target.value })}
+                    placeholder="English Title..."
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={newItem.category}
+                    onChange={(e) => setNewItem({ ...newItem, category: e.target.value })}
+                    placeholder="Category..."
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <select
+                    value={newItem.driveFolder}
+                    onChange={(e) => setNewItem({ ...newItem, driveFolder: e.target.value })}
+                    className="px-2.5 py-2 rounded border border-stone-300 bg-white font-mono"
+                  >
+                    {VERITAS_DRIVE_FOLDERS.map((f) => (
+                      <option key={f} value={f}>{f}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={newItem.source}
+                    onChange={(e) => setNewItem({ ...newItem, source: e.target.value })}
+                    placeholder="المصدر الرسمي..."
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={newItem.date}
+                    onChange={(e) => setNewItem({ ...newItem, date: e.target.value })}
+                    placeholder="التاريخ (YYYY-MM-DD)..."
+                    className="px-3 py-2 rounded border border-stone-300 bg-white font-mono"
+                  />
+                </div>
+                <textarea
+                  rows={2}
+                  value={newItem.ocrText}
+                  onChange={(e) => setNewItem({ ...newItem, ocrText: e.target.value })}
+                  placeholder="نص OCR المستخرج أو الملاحظات..."
+                  className="w-full px-3 py-2 rounded border border-stone-300 bg-white"
+                />
+                <button
+                  onClick={handleCreateEvidence}
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
+                >
+                  <Save className="w-3.5 h-3.5" />
+                  <span>حفظ الدليل في المصفوفة</span>
+                </button>
+              </div>
+            )}
+
+            {/* Inline Edit Modal/Box */}
+            {editingItem && (
+              <div className="no-print p-4 rounded-xl border-2 border-[#0c2340] bg-[#faf8f3] space-y-3 text-xs">
+                <div className="flex items-center justify-between">
+                  <strong className="text-[#0c2340]">تعديل الدليل: {editingItem.id}</strong>
+                  <button onClick={() => setEditingItem(null)} className="text-stone-500 hover:text-stone-900">
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+                  <input
+                    type="text"
+                    value={editingItem.titleAr}
+                    onChange={(e) => setEditingItem({ ...editingItem, titleAr: e.target.value })}
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={editingItem.title}
+                    onChange={(e) => setEditingItem({ ...editingItem, title: e.target.value })}
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <input
+                    type="text"
+                    value={editingItem.source}
+                    onChange={(e) => setEditingItem({ ...editingItem, source: e.target.value })}
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                  <select
+                    value={editingItem.driveFolder}
+                    onChange={(e) => setEditingItem({ ...editingItem, driveFolder: e.target.value })}
+                    className="px-2.5 py-2 rounded border border-stone-300 bg-white font-mono"
+                  >
+                    {VERITAS_DRIVE_FOLDERS.map((f) => (
+                      <option key={f} value={f}>{f}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={editingItem.date || ''}
+                    onChange={(e) => setEditingItem({ ...editingItem, date: e.target.value })}
+                    placeholder="التاريخ (YYYY-MM-DD)"
+                    className="px-3 py-2 rounded border border-stone-300 bg-white font-mono"
+                  />
+                  <input
+                    type="text"
+                    value={editingItem.note || ''}
+                    onChange={(e) => setEditingItem({ ...editingItem, note: e.target.value })}
+                    placeholder="ملاحظة المراجع..."
+                    className="px-3 py-2 rounded border border-stone-300 bg-white"
+                  />
+                </div>
+                <textarea
+                  rows={3}
+                  value={editingItem.ocrText || ''}
+                  onChange={(e) => setEditingItem({ ...editingItem, ocrText: e.target.value })}
+                  placeholder="نص OCR المستخرج من المستند..."
+                  className="w-full px-3 py-2 rounded border border-stone-300 bg-white"
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={() => {
+                      onUpdateEvidenceItem(editingItem);
+                      setEditingItem(null);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded bg-[#0c2340] hover:bg-[#173a66] text-white font-bold"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    <span>حفظ التعديلات</span>
+                  </button>
+                  <button
+                    onClick={() => setEditingItem(null)}
+                    className="px-3 py-2 rounded border border-stone-300 bg-white text-stone-700 font-semibold"
+                  >
+                    إلغاء
+                  </button>
+                </div>
+              </div>
+            )}
+
             <div className="overflow-x-auto">
               <table className="w-full text-right border-collapse border border-[#e5e0d7] text-xs">
                 <thead>
                   <tr className="bg-[#0c2340] text-white">
                     <th className="p-2.5 w-16">المعرف</th>
-                    <th className="p-2.5">المستند</th>
+                    <th className="p-2.5">المستند وملخص OCR</th>
                     <th className="p-2.5">التصنيف ومجلد Drive</th>
-                    <th className="p-2.5">حالة التحقق البشري</th>
+                    <th className="p-2.5">حالة التحقق</th>
                     <th className="p-2.5">المصدر وبصمة SHA-256</th>
+                    <th className="no-print p-2.5 w-24 text-center">تحكم</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#e5e0d7]">
@@ -451,15 +646,33 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                       <td className="p-2.5 font-mono font-bold text-[#0c2340] align-top">
                         {item.id}
                       </td>
-                      <td className="p-2.5 align-top">
+                      <td className="p-2.5 align-top space-y-1">
                         <div className="font-bold text-stone-950">{item.titleAr}</div>
                         <div className="text-[11px] text-stone-500">{item.title}</div>
+                        {item.note && (
+                          <div className="text-[11px] text-stone-700 bg-stone-50 px-2 py-1 rounded border border-stone-200">
+                            {item.note}
+                          </div>
+                        )}
+                        {item.ocrText && (
+                          <div className="text-[10.5px] text-blue-950 bg-blue-50/60 px-2 py-1 rounded border border-blue-200 line-clamp-3">
+                            <strong>OCR:</strong> {item.ocrText}
+                          </div>
+                        )}
                       </td>
                       <td className="p-2.5 align-top">
                         <div className="font-semibold text-stone-800">{item.category}</div>
                         <div className="text-[10px] font-mono text-stone-500">
                           {item.driveFolder}
                         </div>
+                        {item.croppedImageUrl && (
+                          <img
+                            src={item.croppedImageUrl}
+                            alt={item.title}
+                            className="mt-1.5 w-16 h-12 object-cover rounded border border-stone-300"
+                            referrerPolicy="no-referrer"
+                          />
+                        )}
                       </td>
                       <td className="p-2.5 align-top">
                         <select
@@ -502,6 +715,44 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
                         {item.sha256 && (
                           <div className="text-[10px] font-mono text-stone-500 mt-0.5">
                             SHA-256: {item.sha256.slice(0, 16)}...
+                          </div>
+                        )}
+                      </td>
+                      <td className="no-print p-2.5 align-top text-center">
+                        {confirmDeleteId === item.id ? (
+                          <div className="flex flex-col gap-1">
+                            <button
+                              onClick={() => {
+                                onDeleteEvidenceItem(item.id);
+                                setConfirmDeleteId(null);
+                              }}
+                              className="px-2 py-1 rounded bg-rose-700 text-white text-[10px] font-bold"
+                            >
+                              تأكيد حذف
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteId(null)}
+                              className="px-2 py-1 rounded bg-stone-200 text-stone-800 text-[10px]"
+                            >
+                              إلغاء
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="inline-flex items-center gap-1">
+                            <button
+                              onClick={() => setEditingItem(item)}
+                              className="p-1.5 rounded hover:bg-stone-200 text-stone-700"
+                              title="تعديل الدليل"
+                            >
+                              <Edit3 className="w-3.5 h-3.5" />
+                            </button>
+                            <button
+                              onClick={() => setConfirmDeleteId(item.id)}
+                              className="p-1.5 rounded hover:bg-rose-100 text-rose-700"
+                              title="حذف الدليل"
+                            >
+                              <Trash2 className="w-3.5 h-3.5" />
+                            </button>
                           </div>
                         )}
                       </td>
@@ -593,7 +844,7 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
               <ol className="list-decimal list-inside space-y-2 text-sm leading-relaxed text-stone-900">
                 <li>إثبات التسلسل الزمني الرسمي بين الشكاوى والدعوى العمالية وبلاغ ترك العمل.</li>
                 <li>
-                  فحص مشروعية البلاغ رقم ({CASE_METADATA.desertionRefApproved}) في ضوء الوقائع والسجلات الرسمية، وعدم افتراض عدم مشروعيته دون التحقق.
+                  فحص مشروعية البلاغ رقم ({caseMetadata.desertionRefApproved}) في ضوء الوقائع والسجلات الرسمية، وعدم افتراض عدم مشروعيته دون التحقق.
                 </li>
                 <li>اعتماد المستندات الأصلية والنسخ الرسمية وربط كل ادعاء بالدليل المؤيد له.</li>
                 <li>فحص أي خصومات أو مطالبات مالية على ضوء إجراءات التحقيق والحدود القانونية (المواد 63–68).</li>
@@ -621,8 +872,8 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
             </div>
           </div>
           <div className="text-left font-mono text-[11px] text-[#c6a44b]">
-            <div>{CASE_METADATA.workerNameEn}</div>
-            <div>Civil ID: {CASE_METADATA.civilId} · Permit: {CASE_METADATA.workPermitNo}</div>
+            <div>{caseMetadata.workerNameEn}</div>
+            <div>Civil ID: {caseMetadata.civilId} · Permit: {caseMetadata.workPermitNo}</div>
           </div>
         </footer>
       </article>

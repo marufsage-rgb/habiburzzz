@@ -216,6 +216,75 @@ export const TAB_EXPLAINERS: Record<string, TabExplainedText> = {
       bn: 'ভবিষ্যৎ করণীয়: এখানকার কুইক-লঞ্চ বাটন দিয়ে প্রয়োজনীয় টুলে যান, সম্পূর্ণ গাইড কপি করুন এবং অফলাইন HTML ফাইলটি ফোনে সংরক্ষণ করুন।',
     },
   },
+  'ocr-lab': {
+    tabId: 'ocr-lab',
+    title: {
+      ar: 'مختبر قص المستندات و OCR والذكاء الاصطناعي متعدد المحركات',
+      en: 'Image Crop Studio, OCR & Separated Multi-AI Lab',
+      bn: 'ছবি ক্রপ স্টুডিও, OCR এবং আলাদা AI এজেন্ট ল্যাব',
+    },
+    howItWorks: {
+      ar: 'ارفع أي صورة مستند، قص الجزء المطلوب مع تحسين التباين، واحصل على نتائج منفصلة لكل محرك (Gemini و Groq و DeepSeek و OpenAI) مع إرفاق الصورة المقصوصة بالأدلة.',
+      en: 'Upload any document image, drag to crop specific tables or seals, boost OCR contrast, generate SHA-256, and compare separated results from Gemini, Groq, DeepSeek, and OpenAI.',
+      bn: 'যেকোনো দলিল বা ছবি আপলোড করে প্রয়োজনীয় অংশ ক্রপ করুন, OCR কন্ট্রাস্ট বাড়িয়ে টেক্সট বের করুন এবং Gemini, Groq, DeepSeek ও OpenAI-এর আলাদা রেজাল্ট দেখুন।',
+    },
+    caseBenefit: {
+      ar: 'يحوّل لقطات بوابة وزارة العمل وإيصالات البنك إلى أدلة رقمية موثقة بالبصمة ونص OCR جاهز للبحث وعريضة المحكمة.',
+      en: 'Turns raw portal photos (like your MOL Worker Data Form) into cropped, SHA-256-hashed evidence with verbatim Arabic/English OCR text.',
+      bn: 'আপনার আপলোড করা শ্রম মন্ত্রণালয়ের ফর্মসহ সব ছবিকে SHA-256 হ্যাশ ও নির্ভুল OCR টেক্সটে রূপান্তর করে সরাসরি প্রমাণ তালিকায় যুক্ত করে।',
+    },
+    futureAction: {
+      ar: 'المستقبل: بعد قص كل مستند واستخراج نصه، احفظه في مصفوفة الأدلة ثم أرسل النتائج إلى البحث وعريضة المحكمة النهائية.',
+      en: 'Future Action: Crop each document, save OCR text to your Evidence Matrix, and send verified extractions straight into Legal Research & your Court Petition.',
+      bn: 'ভবিষ্যৎ করণীয়: প্রতিটি ডকুমেন্ট ক্রপ করে প্রমাণ ভল্টে সেভ করুন এবং ফলাফল সরাসরি আইনি গবেষণা ও কোর্ট পিটিশনে পাঠিয়ে দিন।',
+    },
+  },
+  'petition-research': {
+    tabId: 'petition-research',
+    title: {
+      ar: 'البحث القانوني المعتمد وصياغة عريضة المحكمة النهائية',
+      en: 'Verified Legal Research & Final Court Petition Builder',
+      bn: 'ওমান শ্রম আইন গবেষণা ও চূড়ান্ত আদালত পিটিশন বিল্ডার',
+    },
+    howItWorks: {
+      ar: 'يجمع أبحاث المرسوم السلطاني 53/2023 ونتائج مسح المستندات لتوليد عريضة دعوى ختامية قابلة للتعديل والتنزيل بصيغة HTML والطباعة.',
+      en: 'Synthesizes Royal Decree 53/2023 research and your edited evidence matrix into a formal, editable Barka Primary Court Petition ready to copy, refine with AI, or download as HTML.',
+      bn: 'রাজকীয় ডিক্রি ৫৩/২০২৩-এর সঠিক ধারা ও আপনার প্রমাণগুলোর সমন্বয়ে বারকা আদালতের চূড়ান্ত পিটিশন তৈরি, সম্পাদনা ও HTML প্রিন্ট করার সুবিধা দেয়।',
+    },
+    caseBenefit: {
+      ar: 'يضمن خلو العريضة النهائية من الأخطاء النظامية (تأكيد المواد 12(3) و53 و61 و63–68 و82) ودمج كل مستند جديد تلقائياً.',
+      en: 'Prevents statutory citation errors (Art. 12(3), 53, 61, 63–68, 82) and dynamically embeds newly scanned MOL records like Joining Date 2015/09/08.',
+      bn: 'ভুল ধারা পরিহার করে সঠিক আইন এবং ২০১৫/০৯/০৮ তারিখে যোগদানের মতো নতুন স্ক্যান করা প্রমাণ স্বয়ংক্রিয়ভাবে চূড়ান্ত পিটিশনে যুক্ত করে।',
+    },
+    futureAction: {
+      ar: 'المستقبل: حدّث الطلبات الختامية واضغط "إعادة التوليد من الأدلة الحالية" قبل كل جلسة، ثم نزّل العريضة بصيغة HTML للطباعة.',
+      en: 'Future Action: Rebuild the petition from your updated evidence before each hearing, refine Arabic phrasing if needed, and download the standalone A4 HTML petition.',
+      bn: 'ভবিষ্যৎ করণীয়: শুনানির আগে "বর্তমান প্রমাণ থেকে পুনর্গঠন" চাপুন, প্রয়োজনে দাবি সম্পাদনা করুন এবং A4 HTML পিটিশন ডাউনলোড করুন।',
+    },
+  },
+  'control-studio': {
+    tabId: 'control-studio',
+    title: {
+      ar: 'لوحة التحكم المخصصة وإعدادات القوائم والذكاء الاصطناعي',
+      en: 'Custom Control System, Module Settings & AI Configuration',
+      bn: 'কাস্টম কন্ট্রোল সিস্টেম, মেনু ও AI সেটিংস প্যানেল',
+    },
+    howItWorks: {
+      ar: 'يتيح إظهار أو إخفاء أي وحدة من شريط القوائم، وإزالة العناصر الافتراضية غير المطلوبة، وتعديل بيانات أطراف الدعوى وإعدادات محركات AI.',
+      en: 'Lets you toggle any menu module on/off, remove unwanted default banners, edit party metadata live, and configure models for Gemini, Groq, DeepSeek, and OpenAI.',
+      bn: 'মেনুর যেকোনো মডিউল চালু বা বন্ধ করুন, অপ্রয়োজনীয় সিস্টেম অংশ লুকিয়ে নিজের মতো কাস্টম ভিউ বানান এবং AI মডেল সেটআপ করুন।',
+    },
+    caseBenefit: {
+      ar: 'يمنحك سيطرة كاملة على شكل التطبيق وبيانات القضية بحيث يظهر فقط ما تحتاجه أمام الباحث أو المحكمة.',
+      en: 'Gives you total custom control over workspace modules and case metadata so your screen stays focused only on the tools you actively need.',
+      bn: 'আদালত বা মন্ত্রণালয়ে দেখানোর সময় অপ্রয়োজনীয় অংশ সরিয়ে শুধুমাত্র প্রয়োজনীয় টুলগুলো সামনে রাখার পূর্ণ নিয়ন্ত্রণ দেয়।',
+    },
+    futureAction: {
+      ar: 'المستقبل: اختر ملف الإعداد المناسب أو بدّل بيانات القضية ثم احفظ نسخة احتياطية كاملة بصيغة JSON.',
+      en: 'Future Action: Customize your visible modules, verify AI provider readiness, and save a full JSON backup to preserve your personalized setup.',
+      bn: 'ভবিষ্যৎ করণীয়: নিজের পছন্দমতো মডিউল ও তথ্য সাজিয়ে নিন এবং সেটিংস সুরক্ষিত রাখতে JSON ব্যাকআপ ডাউনলোড করুন।',
+    },
+  },
 };
 
 export interface TrilingualFuturePhase {

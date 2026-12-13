@@ -21,6 +21,7 @@ import { GoogleDriveEvidencePanel } from './GoogleDriveEvidencePanel';
 interface EvidencePhotosVaultProps {
   lang: Language;
   onOpenPrintDossier: () => void;
+  onOpenCropStudio?: () => void;
   veritasEvidence?: VeritasEvidenceItem[];
   custodyLog?: ChainOfCustodyEntry[];
   onRecordEvidenceFile?: (payload: {
@@ -38,6 +39,7 @@ interface EvidencePhotosVaultProps {
 export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
   lang,
   onOpenPrintDossier,
+  onOpenCropStudio,
   veritasEvidence = [],
   custodyLog = [],
   onRecordEvidenceFile,
@@ -315,6 +317,68 @@ export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
           )}
         </div>
       </div>
+
+      {/* Uploaded / Cropped Evidence Scans & OCR Repository */}
+      {veritasEvidence.some((ev) => ev.croppedImageUrl || ev.ocrText) && (
+        <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-sm space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
+            <div>
+              <h3 className="font-bold text-sm text-stone-900">
+                Uploaded & Cropped Document Scans + OCR Extracts ({veritasEvidence.filter((ev) => ev.croppedImageUrl || ev.ocrText).length})
+              </h3>
+              <p className="text-xs text-stone-500">
+                Includes your uploaded MOL Worker Data Form and any cropped images saved from the Crop OCR & AI Lab.
+              </p>
+            </div>
+            {onOpenCropStudio && (
+              <button
+                onClick={onOpenCropStudio}
+                className="px-3 py-1.5 rounded-lg bg-[#0c2340] hover:bg-[#173a66] text-white text-xs font-bold"
+              >
+                Open Image Crop & AI OCR Lab
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {veritasEvidence
+              .filter((ev) => ev.croppedImageUrl || ev.ocrText)
+              .map((ev) => (
+                <div
+                  key={ev.id}
+                  className="rounded-xl border border-stone-200 bg-stone-50/70 p-4 space-y-3"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <span className="font-mono text-xs font-bold text-[#0c2340]">{ev.id}</span>
+                      <h4 className="font-bold text-xs text-stone-950">{ev.titleAr}</h4>
+                      <div className="text-[11px] text-stone-500">{ev.source}</div>
+                    </div>
+                    <span className="px-2 py-0.5 rounded bg-stone-200 text-stone-800 text-[10px] font-mono font-bold">
+                      {ev.status}
+                    </span>
+                  </div>
+                  {ev.croppedImageUrl && (
+                    <img
+                      src={ev.croppedImageUrl}
+                      alt={ev.title}
+                      className="w-full max-h-64 object-contain bg-white rounded-lg border border-stone-200 p-1"
+                      referrerPolicy="no-referrer"
+                    />
+                  )}
+                  {ev.ocrText && (
+                    <pre
+                      dir="auto"
+                      className="text-[11px] leading-relaxed text-stone-800 bg-white p-3 rounded-lg border border-stone-200 whitespace-pre-wrap max-h-40 overflow-y-auto"
+                    >
+                      {ev.ocrText}
+                    </pre>
+                  )}
+                </div>
+              ))}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

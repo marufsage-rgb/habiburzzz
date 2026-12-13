@@ -13,10 +13,15 @@ import {
   Save,
 } from 'lucide-react';
 import {
+  AiLabRunRecord,
   CaseBackupData,
+  CaseMetadata,
   ChainOfCustodyEntry,
+  ControlSystemSettings,
+  CourtPetitionDraft,
   CustomCaseNote,
   Language,
+  LegalResearchEntry,
   VeritasEvidenceItem,
 } from '../types/legal';
 import { CASE_METADATA } from '../data/legalCaseData';
@@ -30,8 +35,13 @@ interface BackupRestoreModalProps {
   molNoAmountsMode: boolean;
   checkedChecklistIds: Record<string, boolean>;
   customNotes: CustomCaseNote[];
+  caseMetadata?: CaseMetadata;
   veritasEvidence?: VeritasEvidenceItem[];
   custodyLog?: ChainOfCustodyEntry[];
+  controlSettings?: ControlSystemSettings;
+  aiLabRuns?: AiLabRunRecord[];
+  researchEntries?: LegalResearchEntry[];
+  courtPetitionDraft?: CourtPetitionDraft;
   onRestoreBackup: (data: CaseBackupData) => void;
   onResetDefaults: () => void;
   onAddNote: (note: Omit<CustomCaseNote, 'id' | 'createdAt'>) => void;
@@ -46,8 +56,13 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   molNoAmountsMode,
   checkedChecklistIds,
   customNotes,
+  caseMetadata = CASE_METADATA,
   veritasEvidence,
   custodyLog,
+  controlSettings,
+  aiLabRuns,
+  researchEntries,
+  courtPetitionDraft,
   onRestoreBackup,
   onResetDefaults,
   onAddNote,
@@ -69,16 +84,20 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
 
   const handleDownloadJsonBackup = () => {
     const payload: CaseBackupData = {
-      version: '2.1',
+      version: '3.0',
       exportedAt: new Date().toISOString(),
       lang,
       currentTab,
       molNoAmountsMode,
       checkedChecklistIds,
       customNotes,
-      caseMetadata: CASE_METADATA,
+      caseMetadata,
       veritasEvidence,
       custodyLog,
+      controlSettings,
+      aiLabRuns,
+      researchEntries,
+      courtPetitionDraft,
     };
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -110,13 +129,16 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       customNotes,
       molNoAmountsMode,
       veritasEvidence,
-      custodyLog
+      custodyLog,
+      caseMetadata,
+      researchEntries,
+      courtPetitionDraft
     );
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `Oman_MOL_Court_Full_Dossier_${CASE_METADATA.civilId}_${new Date().toISOString().slice(0, 10)}.html`;
+    a.download = `Oman_MOL_Court_Full_Dossier_${caseMetadata.civilId}_${new Date().toISOString().slice(0, 10)}.html`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

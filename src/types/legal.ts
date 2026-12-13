@@ -137,6 +137,9 @@ export interface VeritasEvidenceItem {
   driveFileUrl?: string;
   fileName?: string;
   receivedAt?: string;
+  ocrText?: string;
+  croppedImageUrl?: string;
+  isCustom?: boolean;
 }
 
 export interface LegalIssueItem {
@@ -166,6 +169,61 @@ export interface ChainOfCustodyEntry {
   notes?: string;
 }
 
+export type AiProviderId = 'gemini' | 'groq' | 'deepseek' | 'openai';
+export type AiLabMode = 'ocr' | 'agent-analysis' | 'legal-research' | 'court-petition';
+
+export interface AiProviderConfig {
+  enabled: boolean;
+  model: string;
+}
+
+export interface ControlSystemSettings {
+  visibleTabs: Record<string, boolean>;
+  showHeroMarquee: boolean;
+  showExplainerBanner: boolean;
+  showHelplinesFooter: boolean;
+  ocrDefaultLanguage: Language;
+  aiProviders: Record<AiProviderId, AiProviderConfig>;
+}
+
+export interface AiProviderResultItem {
+  provider: AiProviderId;
+  label: string;
+  model: string;
+  status: 'ok' | 'missing_key' | 'error';
+  durationMs: number;
+  output: string;
+  error?: string;
+}
+
+export interface AiLabRunRecord {
+  id: string;
+  mode: AiLabMode;
+  executedAt: string;
+  documentLabel: string;
+  ocrInputSnippet: string;
+  results: AiProviderResultItem[];
+}
+
+export interface LegalResearchEntry {
+  id: string;
+  title: string;
+  statutoryRef: string;
+  summary: string;
+  createdAt: string;
+  sourceProvider?: string;
+}
+
+export interface CourtPetitionDraft {
+  courtName: string;
+  caseNumber: string;
+  subject: string;
+  factsAndChronology: string;
+  statutoryGrounds: string;
+  prayersList: string[];
+  updatedAt: string;
+}
+
 export interface CaseBackupData {
   version: string;
   exportedAt: string;
@@ -177,4 +235,9 @@ export interface CaseBackupData {
   caseMetadata: CaseMetadata;
   veritasEvidence?: VeritasEvidenceItem[];
   custodyLog?: ChainOfCustodyEntry[];
+  controlSettings?: ControlSystemSettings;
+  aiLabRuns?: AiLabRunRecord[];
+  researchEntries?: LegalResearchEntry[];
+  courtPetitionDraft?: CourtPetitionDraft;
 }
+
