@@ -21,6 +21,7 @@ export const CASE_METADATA: CaseMetadata = {
   molComplaintDate: "2026-03-15",
   molNextHearingDate: "2026-09-14",
   sjcCaseNo: "1005/1215/2026",
+  seebCaseNo: "CRT2601-3344",
   sjcCourtNameAr: "المحكمة الابتدائية ببركاء - الدائرة فردي مدني",
   sjcHearingDate: "2026-06-29",
   desertionRefApproved: "DCA-20260802114",

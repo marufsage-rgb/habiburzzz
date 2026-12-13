@@ -5,11 +5,17 @@ import { Language } from '../types/legal';
 
 interface DriveEvidenceTabletProps {
   lang: Language;
+  driveFolderUrl?: string;
 }
 
-export const DriveEvidenceTablet: React.FC<DriveEvidenceTabletProps> = ({ lang }) => {
-  const driveMainUrl = "https://drive.google.com/drive/folders/1BrPWN6UxqpvMnUDymhTfxKlpptLqrALc?usp=sharing";
-  
+export const DriveEvidenceTablet: React.FC<DriveEvidenceTabletProps> = ({
+  lang,
+  driveFolderUrl,
+}) => {
+  const driveMainUrl =
+    driveFolderUrl ||
+    'https://drive.google.com/drive/folders/1BrPWN6UxqpvMnUDymhTfxKlpptLqrALc?usp=sharing';
+
   // Real working QR code SVG generation for the user's Google Drive URL
   const qrSvgUrl = `https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=${encodeURIComponent(driveMainUrl)}&margin=4`;
 

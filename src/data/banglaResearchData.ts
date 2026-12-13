@@ -148,6 +148,30 @@ export const BANGLA_FEATURE_GUIDES: BanglaFeatureGuide[] = [
       'ভবিষ্যতে যেকোনো আইনজীবী, অনুবাদক বা AI টুলকে এক ক্লিকে আপনার পুরো মামলার নির্ভুল সারসংক্ষেপ দিতে পারবেন।',
     buttonLabelBn: 'মাস্টার প্রম্পট খুলুন',
   },
+  {
+    id: 'feat-forensic-suite',
+    targetTab: 'forensic-suite',
+    actionType: 'tab',
+    titleBn: '১১. অল-ইন-ওয়ান ফরেনসিক অডিট, টাইমলাইন চার্ট ও ডুয়াল-লেজার',
+    subtitleEn: 'Recharts Timeline, Dual-Ledger CRUD, Art. 61 Calculator & Track 1/2 Letters',
+    howItWorksBn:
+      'একই পাতায় ১,৯৪৭.৭০০ রিয়ালের ৭-দফা অবৈধ কাটিংয়ের গ্রাফ চার্ট, ২০১৫–২০২৬ টাইমলাইন, ব্যক্তিগত ও কোম্পানির ডুয়াল-লেজার হিসাব (CSV এক্সপোর্টসহ), ধারা ৬১ গ্র্যাচুইটি ক্যালকুলেটর এবং ট্র্যাক ১ ও ২ (সমঝোতা ও NOC) চিঠি রয়েছে।',
+    benefitBn:
+      'আলাদা কোনো অ্যাপ ছাড়াই সব হিসাব ও তারিখ এক ক্লিকে AI ল্যাবে বিশ্লেষণ এবং চূড়ান্ত আদালত পিটিশনে যুক্ত করতে পারবেন।',
+    buttonLabelBn: 'ফরেনসিক ও লেজার খুলুন',
+  },
+  {
+    id: 'feat-camera-ocr-lab',
+    targetTab: 'ocr-lab',
+    actionType: 'tab',
+    titleBn: '১২. ক্যামেরা ডকুমেন্ট স্ক্যানার, ক্রপ OCR ও ৭-ইঞ্জিন AI + WAI এজেন্ট ল্যাব',
+    subtitleEn: 'Live Camera Legal Scan, Crop Studio, SHA-256 & Separated Multi-AI Lab',
+    howItWorksBn:
+      'সরাসরি ক্যামেরায় ছবি তুলে বা ফাইল আপলোড করে নির্দিষ্ট অংশ ক্রপ ও সাদা-কালো OCR কন্ট্রাস্ট বাড়িয়ে SHA-256 হ্যাশসহ প্রমাণ ভল্টে সেভ করুন এবং Gemini, WAI, OpenRouter, Groq, DeepSeek ও OpenAI থেকে আলাদা ফলাফল দেখুন।',
+    benefitBn:
+      'যেকোনো কাগজের রসিদ বা সরকারি ফর্ম মুহূর্তেই আদালত-সম্মত ডিজিটাল প্রমাণ ও আরবি-বাংলা আইনি যুক্তিতে রূপান্তরিত হয়।',
+    buttonLabelBn: 'ক্যামেরা ও AI OCR ল্যাব খুলুন',
+  },
 ];
 
 export const BANGLA_LEGAL_RESEARCH: BanglaLegalResearchItem[] = [

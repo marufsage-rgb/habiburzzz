@@ -19,6 +19,7 @@ import {
   ChainOfCustodyEntry,
   CourtPetitionDraft,
   CustomCaseNote,
+  DualLedgerEntry,
   LegalResearchEntry,
   VeritasEvidenceItem,
 } from '../types/legal';
@@ -40,7 +41,8 @@ export function generateFullWebHtml(
   custodyLog: ChainOfCustodyEntry[] = [],
   caseMetadata: CaseMetadata = CASE_METADATA,
   researchEntries: LegalResearchEntry[] = [],
-  courtPetitionDraft?: CourtPetitionDraft
+  courtPetitionDraft?: CourtPetitionDraft,
+  dualLedger: DualLedgerEntry[] = []
 ): string {
   const totalClaim = FINANCIAL_CLAIMS.reduce((sum, item) => sum + item.amountOMR, 0);
   const exportedDate = new Date().toISOString().slice(0, 10);
@@ -63,6 +65,7 @@ export function generateFullWebHtml(
     custodyLog,
     researchEntries,
     courtPetitionDraft,
+    dualLedger,
   };
 
   const embeddedBackupBase64 = btoa(unescape(encodeURIComponent(JSON.stringify(backupJsonSnapshot, null, 2))));

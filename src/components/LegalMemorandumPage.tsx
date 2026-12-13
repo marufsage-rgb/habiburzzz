@@ -21,6 +21,7 @@ import {
 import {
   CaseMetadata,
   ChainOfCustodyEntry,
+  DriveConnectionConfig,
   EvidenceStatus,
   Language,
   VeritasEvidenceItem,
@@ -49,6 +50,8 @@ export interface LegalMemorandumPageProps {
     driveFileUrl?: string;
     notes?: string;
   }) => void;
+  driveConnection?: DriveConnectionConfig;
+  onUpdateDriveConnection?: (next: DriveConnectionConfig) => void;
 }
 
 const STATUS_OPTIONS: EvidenceStatus[] = [
@@ -80,6 +83,8 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
   onAddEvidenceItem,
   onDeleteEvidenceItem,
   onRecordEvidenceFile,
+  driveConnection,
+  onUpdateDriveConnection,
 }) => {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [evidenceFilter, setEvidenceFilter] = useState<EvidenceStatus | 'ALL'>('ALL');
@@ -980,6 +985,8 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
               evidenceItems={evidence}
               custodyLog={custodyLog}
               onRecordEvidenceFile={onRecordEvidenceFile}
+              driveConnection={driveConnection}
+              onUpdateDriveConnection={onUpdateDriveConnection}
             />
           </section>
 

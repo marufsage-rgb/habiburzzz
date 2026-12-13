@@ -20,6 +20,8 @@ import {
   ControlSystemSettings,
   CourtPetitionDraft,
   CustomCaseNote,
+  DriveConnectionConfig,
+  DualLedgerEntry,
   Language,
   LegalResearchEntry,
   VeritasEvidenceItem,
@@ -42,6 +44,8 @@ interface BackupRestoreModalProps {
   aiLabRuns?: AiLabRunRecord[];
   researchEntries?: LegalResearchEntry[];
   courtPetitionDraft?: CourtPetitionDraft;
+  driveConnection?: DriveConnectionConfig;
+  dualLedger?: DualLedgerEntry[];
   onRestoreBackup: (data: CaseBackupData) => void;
   onResetDefaults: () => void;
   onAddNote: (note: Omit<CustomCaseNote, 'id' | 'createdAt'>) => void;
@@ -63,6 +67,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   aiLabRuns,
   researchEntries,
   courtPetitionDraft,
+  driveConnection,
+  dualLedger,
   onRestoreBackup,
   onResetDefaults,
   onAddNote,
@@ -98,6 +104,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       aiLabRuns,
       researchEntries,
       courtPetitionDraft,
+      driveConnection,
+      dualLedger,
     };
 
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
@@ -132,7 +140,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       custodyLog,
       caseMetadata,
       researchEntries,
-      courtPetitionDraft
+      courtPetitionDraft,
+      dualLedger
     );
     const blob = new Blob([htmlContent], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -286,13 +295,23 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                     : 'Single self-contained HTML page with all tabs, Arabic Amiri/Cairo typography, A4 print styling, and offline access.'}
                 </p>
               </div>
-              <button
-                onClick={handleDownloadFullHtml}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
-              >
-                <Download className="w-4 h-4" />
-                <span>{lang === 'ar' ? 'تنزيل ملف HTML الكامل' : 'Download Full HTML'}</span>
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={handleDownloadFullHtml}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>{lang === 'ar' ? 'تنزيل ملف HTML الكامل' : 'Download Full HTML'}</span>
+                </button>
+                <a
+                  href="/marufedge-forensic-lab.html"
+                  download="marufedge-forensic-lab.html"
+                  className="w-full inline-flex items-center justify-center gap-2 px-3 py-1.5 bg-white hover:bg-emerald-50 text-emerald-900 border border-emerald-300 rounded-lg text-[11px] font-semibold transition-colors"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>MarufEdge Standalone HTML</span>
+                </a>
+              </div>
             </div>
 
             {/* 2. Export JSON Backup */}

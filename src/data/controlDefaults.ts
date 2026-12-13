@@ -2,6 +2,8 @@ import {
   CaseMetadata,
   ControlSystemSettings,
   CourtPetitionDraft,
+  CustomAiAgent,
+  DriveConnectionConfig,
   LegalResearchEntry,
   VeritasEvidenceItem,
 } from '../types/legal';
@@ -90,6 +92,15 @@ export const MENU_MODULE_DEFINITIONS: MenuModuleDefinition[] = [
     descriptionAr: 'كشف المطالبات المالية ومطابقة WPS وتفنيد العجز المزعوم',
   },
   {
+    id: 'forensic-suite',
+    labelAr: 'التدقيق والجدول الزمني',
+    labelEn: 'Forensic & Ledger',
+    labelBn: 'ফরেনসিক ও লেজার',
+    description: 'All-in-one Case Timeline charts, Dual-Ledger CRUD, Sub-Ledger Contamination audit, Statutory Calculator & Track 1/2 Appeal Letters',
+    descriptionBn: 'ইন্টারেক্টিভ টাইমলাইন চার্ট, ডুয়াল-লেজার ট্র্যাকার, সাব-লেজার অডিট, ক্ষতিপূরণ ক্যালকুলেটর ও NOC/আপস চিঠি',
+    descriptionAr: 'رسوم بيانية للجدول الزمني، دفتر الأستاذ المزدوج، تدقيق التلاعب، حاسبة الحقوق القانونية، وخطابات التسوية والـ NOC',
+  },
+  {
     id: 'defense',
     labelAr: 'المرافعة',
     labelEn: 'Defense',
@@ -136,6 +147,41 @@ export const MENU_MODULE_DEFINITIONS: MenuModuleDefinition[] = [
   },
 ];
 
+export const DEFAULT_CUSTOM_WAI_AGENTS: CustomAiAgent[] = [
+  {
+    id: 'wai-agent-researcher',
+    name: 'WAI ওমান শ্রম আইন বিশ্লেষক (Auto Engine)',
+    role: 'legal-research',
+    provider: 'auto',
+    model: '',
+    systemPrompt:
+      'Analyze the uploaded document or OCR text strictly against Oman Labour Law (Royal Decree 53/2023: Art. 12(3), 53, 61, 63-68, 82). Provide a clear Bangla summary for the worker and exact Arabic legal citations for the court.',
+    enabled: true,
+    createdAt: '2026-12-13T10:30:00.000Z',
+  },
+  {
+    id: 'wai-agent-arabic-petition',
+    name: 'WAI আরবি আদালত পিটিশন ও OCR এজেন্ট',
+    role: 'court-petition',
+    provider: 'auto',
+    model: '',
+    systemPrompt:
+      'Draft formal Arabic judicial paragraphs for Barka Primary Court (Case 1005/1215/2026) proving prior MOL complaints (REF2603150080) before Huroob (DCA-20260802114), sham 60 OMR contract vs 250 OMR WPS salary, and passport A16392355 return.',
+    enabled: true,
+    createdAt: '2026-12-13T10:30:00.000Z',
+  },
+];
+
+export const DEFAULT_DRIVE_CONNECTION: DriveConnectionConfig = {
+  mainFolderUrl:
+    'https://drive.google.com/drive/folders/1BrPWN6UxqpvMnUDymhTfxKlpptLqrALc?usp=sharing',
+  mainFolderId: '1BrPWN6UxqpvMnUDymhTfxKlpptLqrALc',
+  rootFolderName: 'Veritas_Oman_Case_1005_1215_2026',
+  preferredAuthMethod: 'gis-minimal',
+  useCustomFolderAsRoot: false,
+  updatedAt: '2026-12-13T10:30:00.000Z',
+};
+
 export const DEFAULT_CONTROL_SETTINGS: ControlSystemSettings = {
   visibleTabs: MENU_MODULE_DEFINITIONS.reduce<Record<string, boolean>>((acc, item) => {
     acc[item.id] = true;
@@ -150,7 +196,11 @@ export const DEFAULT_CONTROL_SETTINGS: ControlSystemSettings = {
     groq: { enabled: true, model: 'meta-llama/llama-4-scout-17b-16e-instruct' },
     deepseek: { enabled: true, model: 'deepseek-chat' },
     openai: { enabled: true, model: 'gpt-4o-mini' },
+    openrouter: { enabled: true, model: 'openai/gpt-4o-mini' },
+    wai: { enabled: true, model: 'openai/gpt-4o-mini' },
+    anthropic: { enabled: false, model: 'claude-3-5-sonnet-latest' },
   },
+  customAgents: DEFAULT_CUSTOM_WAI_AGENTS,
 };
 
 export const DEFAULT_LEGAL_RESEARCH_ENTRIES: LegalResearchEntry[] = [

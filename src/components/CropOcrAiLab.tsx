@@ -15,6 +15,10 @@ import {
   AlertCircle,
   Loader2,
   Trash2,
+  Bot,
+  Plus,
+  Camera,
+  X,
 } from 'lucide-react';
 import {
   AiLabMode,
@@ -23,10 +27,12 @@ import {
   AiProviderResultItem,
   CaseMetadata,
   ControlSystemSettings,
+  CustomAiAgent,
   Language,
   VeritasEvidenceItem,
 } from '../types/legal';
 import { VERITAS_DRIVE_FOLDERS } from '../data/veritasEvidenceData';
+import { DEFAULT_CONTROL_SETTINGS } from '../data/controlDefaults';
 
 interface CropOcrAiLabProps {
   lang: Language;
@@ -49,6 +55,9 @@ interface CropOcrAiLabProps {
   onAddResearchFromLab: (title: string, statutoryRef: string, summary: string, sourceProvider: string) => void;
   onAppendToPetition: (text: string) => void;
   onOpenSettingsTab: () => void;
+  onAddCustomAgent?: (agent: CustomAiAgent) => void;
+  initialDirective?: string;
+  onClearInitialDirective?: () => void;
 }
 
 interface CropRect {
@@ -80,6 +89,9 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
   onAddResearchFromLab,
   onAppendToPetition,
   onOpenSettingsTab,
+  onAddCustomAgent,
+  initialDirective,
+  onClearInitialDirective,
 }) => {
   const [sourceUrl, setSourceUrl] = useState<string>(SAMPLE_MOL_FORM_URL);
   const [sourceName, setSourceName] = useState<string>('20261212_182303_0f76be17.jpg');
@@ -94,14 +106,35 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
   const [croppedSha256, setCroppedSha256] = useState<string>('');
   const [imageLoadedTick, setImageLoadedTick] = useState<number>(0);
 
+  const getP = (id: AiProviderId) =>
+    settings.aiProviders?.[id] || DEFAULT_CONTROL_SETTINGS.aiProviders[id];
+
+  const customAgentsList = settings.customAgents || DEFAULT_CONTROL_SETTINGS.customAgents;
+
   // Separated AI Lab state
   const [mode, setMode] = useState<AiLabMode>('ocr');
   const [selectedProviders, setSelectedProviders] = useState<Record<AiProviderId, boolean>>({
-    gemini: settings.aiProviders.gemini.enabled,
-    groq: settings.aiProviders.groq.enabled,
-    deepseek: settings.aiProviders.deepseek.enabled,
-    openai: settings.aiProviders.openai.enabled,
+    gemini: getP('gemini').enabled,
+    wai: getP('wai').enabled,
+    openrouter: getP('openrouter').enabled,
+    groq: getP('groq').enabled,
+    deepseek: getP('deepseek').enabled,
+    openai: getP('openai').enabled,
+    anthropic: getP('anthropic').enabled,
   });
+  const [selectedAgentIds, setSelectedAgentIds] = useState<Record<string, boolean>>(() =>
+    customAgentsList.reduce<Record<string, boolean>>((acc, a) => {
+      acc[a.id] = a.enabled;
+      return acc;
+    }, {})
+  );
+  const [showQuickWaiForm, setShowQuickWaiForm] = useState(false);
+  const [quickWaiName, setQuickWaiName] = useState('');
+  const [quickWaiProvider, setQuickWaiProvider] = useState<CustomAiAgent['provider']>('auto');
+  const [quickWaiPrompt, setQuickWaiPrompt] = useState(
+    'Analyze against Oman Labour Law RD 53/2023 in clear Bangla + exact Arabic citations.'
+  );
+
   const [ocrManualInput, setOcrManualInput] = useState<string>('');
   const [customDirective, setCustomDirective] = useState<string>(
     'Extract all Arabic & English details verbatim, identify timeline/salary contradictions against Royal Decree 53/2023, and draft evidence points.'
@@ -119,8 +152,87 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
   const [attachedNotice, setAttachedNotice] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
 
+  // Live Camera Document Scanner state
+  const [showCameraModal, setShowCameraModal] = useState<boolean>(false);
+  const [cameraError, setCameraError] = useState<string | null>(null);
+  const [cameraReady, setCameraReady] = useState<boolean>(false);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+
   const stageRef = useRef<HTMLDivElement | null>(null);
   const imgRef = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    if (initialDirective && initialDirective.trim()) {
+      setMode('agent-analysis');
+      setCustomDirective(initialDirective);
+      if (onClearInitialDirective) onClearInitialDirective();
+    }
+  }, [initialDirective, onClearInitialDirective]);
+
+  const stopCameraStream = useCallback(() => {
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((track) => track.stop());
+      streamRef.current = null;
+    }
+    setCameraReady(false);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      stopCameraStream();
+    };
+  }, [stopCameraStream]);
+
+  const handleOpenCameraScanner = async () => {
+    setShowCameraModal(true);
+    setCameraError(null);
+    setCameraReady(false);
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error('Camera API not supported in this browser. Please upload a photo instead.');
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: 'environment' }, width: { ideal: 1600 }, height: { ideal: 1200 } },
+        audio: false,
+      });
+      streamRef.current = stream;
+      if (videoRef.current) {
+        videoRef.current.srcObject = stream;
+        await videoRef.current.play();
+        setCameraReady(true);
+      }
+    } catch (err) {
+      setCameraError(
+        err instanceof Error
+          ? err.message
+          : 'Could not access camera. Check browser permissions or upload an image file.'
+      );
+    }
+  };
+
+  const handleCloseCameraScanner = () => {
+    stopCameraStream();
+    setShowCameraModal(false);
+  };
+
+  const handleCaptureCameraFrame = () => {
+    const video = videoRef.current;
+    if (!video || !video.videoWidth || !video.videoHeight) return;
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const dataUrl = canvas.toDataURL('image/png');
+    setSourceUrl(dataUrl);
+    setSourceName(`CAMERA_SCAN_${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.png`);
+    setRotation(0);
+    setCrop({ x: 3, y: 3, w: 94, h: 94 });
+    setEnhanceOcr(true);
+    handleCloseCameraScanner();
+  };
 
   // Render cropped image onto offscreen canvas whenever crop/rotation/filter changes
   const renderCropCanvas = useCallback(async () => {
@@ -223,13 +335,46 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
     setDragOrigin(null);
   };
 
-  const handleRunSeparatedLab = async (singleProvider?: AiProviderId) => {
-    const providersToRun: AiProviderId[] = singleProvider
-      ? [singleProvider]
-      : (Object.keys(selectedProviders) as AiProviderId[]).filter((p) => selectedProviders[p]);
+  const handleCreateQuickWaiAgent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quickWaiName.trim()) return;
+    const created: CustomAiAgent = {
+      id: `wai-${Date.now()}`,
+      name: quickWaiName.trim(),
+      role: mode,
+      provider: quickWaiProvider,
+      model: '',
+      systemPrompt: quickWaiPrompt.trim(),
+      enabled: true,
+      createdAt: new Date().toISOString(),
+    };
+    if (onAddCustomAgent) {
+      onAddCustomAgent(created);
+    }
+    setSelectedAgentIds((prev) => ({ ...prev, [created.id]: true }));
+    setQuickWaiName('');
+    setShowQuickWaiForm(false);
+  };
 
-    if (providersToRun.length === 0) {
-      setLabError('Select at least one AI provider (Gemini, Groq, DeepSeek, or OpenAI).');
+  const handleRunSeparatedLab = async (singleTarget?: string) => {
+    const isAgentRetry = Boolean(singleTarget && singleTarget.startsWith('agent:'));
+    const retryAgentId = isAgentRetry && singleTarget ? singleTarget.replace('agent:', '') : null;
+
+    const providersToRun: AiProviderId[] =
+      singleTarget && !isAgentRetry
+        ? [singleTarget as AiProviderId]
+        : isAgentRetry
+        ? []
+        : (Object.keys(selectedProviders) as AiProviderId[]).filter((p) => selectedProviders[p]);
+
+    const activeCustomAgents = isAgentRetry
+      ? customAgentsList.filter((a) => a.id === retryAgentId)
+      : singleTarget
+      ? []
+      : customAgentsList.filter((a) => selectedAgentIds[a.id] ?? a.enabled);
+
+    if (providersToRun.length === 0 && activeCustomAgents.length === 0) {
+      setLabError('Select at least one AI provider or WAI Custom Agent.');
       return;
     }
 
@@ -253,11 +398,15 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
         body: JSON.stringify({
           mode,
           providers: providersToRun,
+          customAgents: activeCustomAgents,
           modelOverrides: {
-            gemini: settings.aiProviders.gemini.model,
-            groq: settings.aiProviders.groq.model,
-            deepseek: settings.aiProviders.deepseek.model,
-            openai: settings.aiProviders.openai.model,
+            gemini: getP('gemini').model,
+            wai: getP('wai').model,
+            openrouter: getP('openrouter').model,
+            groq: getP('groq').model,
+            deepseek: getP('deepseek').model,
+            openai: getP('openai').model,
+            anthropic: getP('anthropic').model,
           },
           imageBase64: base64Payload,
           imageMimeType: 'image/png',
@@ -372,6 +521,14 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
               <span>{lang === 'bn' ? 'যেকোনো ছবি আপলোড' : lang === 'ar' ? 'رفع أي صورة' : 'Upload Any Image'}</span>
               <input type="file" accept="image/*" onChange={handleFileUpload} className="hidden" />
             </label>
+            <button
+              type="button"
+              onClick={handleOpenCameraScanner}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold transition-colors"
+            >
+              <Camera className="w-4 h-4" />
+              <span>{lang === 'bn' ? 'ক্যামেরা স্ক্যান' : lang === 'ar' ? 'مسح بالكاميرا' : 'Camera Scan'}</span>
+            </button>
             <button
               onClick={() => {
                 setSourceUrl(SAMPLE_MOL_FORM_URL);
@@ -731,20 +888,23 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           </div>
         </div>
 
-        {/* Provider Selection + Run Trigger */}
-        <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-stone-200">
-          <div className="flex flex-wrap items-center gap-3 text-xs">
+        {/* Provider & WAI Agent Selection + Run Trigger */}
+        <div className="space-y-3 pt-2 border-t border-stone-200">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
             {(
               [
-                { id: 'gemini', title: `Gemini (${settings.aiProviders.gemini.model})` },
-                { id: 'groq', title: `Groq OCR (${settings.aiProviders.groq.model})` },
-                { id: 'deepseek', title: `DeepSeek (${settings.aiProviders.deepseek.model})` },
-                { id: 'openai', title: `OpenAI (${settings.aiProviders.openai.model})` },
+                { id: 'gemini', title: `Gemini (${getP('gemini').model})` },
+                { id: 'wai', title: `WAI Gateway (${getP('wai').model})` },
+                { id: 'openrouter', title: `OpenRouter (${getP('openrouter').model})` },
+                { id: 'groq', title: `Groq OCR (${getP('groq').model})` },
+                { id: 'deepseek', title: `DeepSeek (${getP('deepseek').model})` },
+                { id: 'openai', title: `OpenAI (${getP('openai').model})` },
+                { id: 'anthropic', title: `Claude (${getP('anthropic').model})` },
               ] as { id: AiProviderId; title: string }[]
             ).map((p) => (
               <label
                 key={p.id}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-stone-200 bg-stone-50 cursor-pointer font-semibold"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border border-stone-200 bg-stone-50 cursor-pointer font-semibold"
               >
                 <input
                   type="checkbox"
@@ -759,26 +919,107 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
             ))}
           </div>
 
-          <button
-            onClick={() => handleRunSeparatedLab()}
-            disabled={runningLab}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0c2340] hover:bg-[#173a66] text-white text-xs font-bold shadow-sm disabled:opacity-60"
-          >
-            {runningLab ? (
-              <Loader2 className="w-4 h-4 animate-spin text-[#c6a44b]" />
-            ) : (
-              <Sparkles className="w-4 h-4 text-[#c6a44b]" />
-            )}
-            <span>
-              {runningLab
-                ? lang === 'bn'
-                  ? 'আলাদা AI ল্যাব চলছে...'
-                  : 'Running Separated AI Lab...'
-                : lang === 'bn'
-                ? 'নির্বাচিত AI এজেন্ট চালান (আলাদা ফলাফল)'
-                : 'Run Selected AI Agents (Separated Results)'}
-            </span>
-          </button>
+          {/* Custom WAI Agents Strip */}
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-indigo-50/50 border border-indigo-200 rounded-xl p-3 text-xs">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 font-bold text-indigo-950">
+                <Bot className="w-3.5 h-3.5 text-indigo-700" />
+                <span>{lang === 'bn' ? 'WAI কাস্টম এজেন্ট:' : 'WAI Agents:'}</span>
+              </span>
+              {customAgentsList.map((agent) => (
+                <label
+                  key={agent.id}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-indigo-200 bg-white cursor-pointer font-semibold text-indigo-950"
+                >
+                  <input
+                    type="checkbox"
+                    checked={selectedAgentIds[agent.id] ?? agent.enabled}
+                    onChange={() =>
+                      setSelectedAgentIds((prev) => ({
+                        ...prev,
+                        [agent.id]: !(prev[agent.id] ?? agent.enabled),
+                      }))
+                    }
+                    className="accent-indigo-700"
+                  />
+                  <span>{agent.name}</span>
+                </label>
+              ))}
+              {onAddCustomAgent && (
+                <button
+                  type="button"
+                  onClick={() => setShowQuickWaiForm((v) => !v)}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-bold"
+                >
+                  <Plus className="w-3 h-3" />
+                  <span>{lang === 'bn' ? 'নতুন WAI এজেন্ট' : 'New WAI Agent'}</span>
+                </button>
+              )}
+            </div>
+
+            <button
+              onClick={() => handleRunSeparatedLab()}
+              disabled={runningLab}
+              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-lg bg-[#0c2340] hover:bg-[#173a66] text-white text-xs font-bold shadow-sm disabled:opacity-60"
+            >
+              {runningLab ? (
+                <Loader2 className="w-4 h-4 animate-spin text-[#c6a44b]" />
+              ) : (
+                <Sparkles className="w-4 h-4 text-[#c6a44b]" />
+              )}
+              <span>
+                {runningLab
+                  ? lang === 'bn'
+                    ? 'আলাদা AI ল্যাব চলছে...'
+                    : 'Running Separated AI Lab...'
+                  : lang === 'bn'
+                  ? 'নির্বাচিত AI ও WAI এজেন্ট চালান'
+                  : 'Run Selected AI & WAI Agents'}
+              </span>
+            </button>
+          </div>
+
+          {showQuickWaiForm && (
+            <form
+              onSubmit={handleCreateQuickWaiAgent}
+              className="p-3 rounded-xl border border-indigo-200 bg-white grid grid-cols-1 sm:grid-cols-4 gap-2 text-xs"
+            >
+              <input
+                type="text"
+                value={quickWaiName}
+                onChange={(e) => setQuickWaiName(e.target.value)}
+                placeholder={lang === 'bn' ? 'নতুন WAI এজেন্টের নাম...' : 'New WAI Agent Name...'}
+                className="px-2.5 py-1.5 rounded border border-stone-300"
+              />
+              <select
+                value={quickWaiProvider}
+                onChange={(e) =>
+                  setQuickWaiProvider(e.target.value as CustomAiAgent['provider'])
+                }
+                className="px-2.5 py-1.5 rounded border border-stone-300 font-mono"
+              >
+                <option value="auto">Auto Engine</option>
+                <option value="wai">WAI Gateway</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Gemini</option>
+              </select>
+              <input
+                type="text"
+                value={quickWaiPrompt}
+                onChange={(e) => setQuickWaiPrompt(e.target.value)}
+                placeholder="Agent system prompt..."
+                className="px-2.5 py-1.5 rounded border border-stone-300"
+              />
+              <button
+                type="submit"
+                className="px-3 py-1.5 rounded bg-indigo-700 text-white font-bold hover:bg-indigo-600"
+              >
+                {lang === 'bn' ? 'সেভ ও সক্রিয় করুন' : 'Save & Enable'}
+              </button>
+            </form>
+          )}
         </div>
 
         {labError && (
@@ -889,6 +1130,80 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           </div>
         )}
       </div>
+
+      {/* Live Camera Document Scanner Modal */}
+      {showCameraModal && (
+        <div className="fixed inset-0 z-50 bg-stone-950/85 backdrop-blur-xs p-4 flex items-center justify-center">
+          <div className="bg-white rounded-2xl border border-stone-300 w-full max-w-2xl overflow-hidden shadow-2xl">
+            <div className="bg-stone-900 text-white px-5 py-3.5 flex items-center justify-between">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <Camera className="w-4 h-4 text-amber-400" />
+                <span>
+                  {lang === 'bn'
+                    ? 'ডকুমেন্ট ক্যামেরা স্ক্যানার (সাদা-কালো হাই-কন্ট্রাস্ট OCR)'
+                    : lang === 'ar'
+                    ? 'ماسح المستندات بالكاميرا (تحويل عالي التباين لـ OCR)'
+                    : 'Live Document Camera Scanner (Grayscale Legal Scan)'}
+                </span>
+              </div>
+              <button
+                onClick={handleCloseCameraScanner}
+                className="p-1 text-stone-400 hover:text-white rounded-lg"
+                aria-label="Close Camera Scanner"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
+
+            <div className="p-5 space-y-4">
+              {cameraError ? (
+                <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs flex items-start gap-2">
+                  <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <div className="space-y-1">
+                    <div className="font-bold">Camera Unavailable</div>
+                    <div>{cameraError}</div>
+                  </div>
+                </div>
+              ) : (
+                <div className="bg-stone-950 rounded-xl overflow-hidden border border-stone-800 aspect-video flex items-center justify-center">
+                  <video
+                    ref={videoRef}
+                    playsInline
+                    muted
+                    className="w-full h-full object-contain"
+                  />
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-stone-500">
+                  {lang === 'bn'
+                    ? 'ছবি তোলার পর তা স্বয়ংক্রিয়ভাবে OCR ক্রপ ক্যানভাসে লোড হবে।'
+                    : 'Captured frame loads directly into the Crop + Grayscale Contrast OCR Studio.'}
+                </span>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleCloseCameraScanner}
+                    className="px-4 py-2 rounded-lg border border-stone-300 bg-white text-stone-800 font-semibold"
+                  >
+                    {lang === 'bn' ? 'বন্ধ করুন' : 'Cancel'}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!cameraReady}
+                    onClick={handleCaptureCameraFrame}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold disabled:opacity-50"
+                  >
+                    <Camera className="w-4 h-4" />
+                    <span>{lang === 'bn' ? 'স্ক্যান ক্যাপচার করুন' : 'Capture Legal Scan'}</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

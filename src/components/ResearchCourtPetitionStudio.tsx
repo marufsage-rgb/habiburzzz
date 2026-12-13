@@ -150,16 +150,21 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
     setAiNotice(null);
 
     const enabledProviders = (Object.keys(settings.aiProviders) as AiProviderId[]).filter(
-      (id) => settings.aiProviders[id].enabled
+      (id) => settings.aiProviders[id]?.enabled
     );
+    const priorityOrder: AiProviderId[] = [
+      'gemini',
+      'wai',
+      'openrouter',
+      'openai',
+      'groq',
+      'deepseek',
+      'anthropic',
+    ];
     const orderedProviders: AiProviderId[] =
       enabledProviders.length > 0
-        ? [
-            ...(['gemini', 'openai', 'groq', 'deepseek'] as AiProviderId[]).filter((p) =>
-              enabledProviders.includes(p)
-            ),
-          ]
-        : ['gemini', 'openai', 'groq'];
+        ? priorityOrder.filter((p) => enabledProviders.includes(p))
+        : ['gemini', 'wai', 'openrouter', 'openai', 'groq'];
 
     try {
       const evidenceContext = evidenceItems
@@ -178,10 +183,13 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
           mode: kind === 'research' ? 'legal-research' : 'court-petition',
           providers: orderedProviders,
           modelOverrides: {
-            gemini: settings.aiProviders.gemini.model,
-            groq: settings.aiProviders.groq.model,
-            deepseek: settings.aiProviders.deepseek.model,
-            openai: settings.aiProviders.openai.model,
+            gemini: settings.aiProviders.gemini?.model,
+            wai: settings.aiProviders.wai?.model,
+            openrouter: settings.aiProviders.openrouter?.model,
+            groq: settings.aiProviders.groq?.model,
+            deepseek: settings.aiProviders.deepseek?.model,
+            openai: settings.aiProviders.openai?.model,
+            anthropic: settings.aiProviders.anthropic?.model,
           },
           caseSummary,
           evidenceContext,

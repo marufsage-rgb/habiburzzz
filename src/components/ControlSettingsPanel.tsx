@@ -10,11 +10,17 @@ import {
   UserCheck,
   LayoutGrid,
   Sparkles,
+  Bot,
+  Plus,
+  Trash2,
+  RefreshCw,
+  Activity,
 } from 'lucide-react';
 import {
   AiProviderId,
   CaseMetadata,
   ControlSystemSettings,
+  CustomAiAgent,
   Language,
 } from '../types/legal';
 import {
@@ -33,13 +39,35 @@ interface ControlSettingsPanelProps {
   onNavigateTab: (tabId: string) => void;
 }
 
-type ProviderAvailability = Record<AiProviderId, boolean>;
+type ProviderAvailability = Record<AiProviderId, boolean> & {
+  diagnostics?: {
+    geminiPlaceholderDetected?: boolean;
+    waiBaseUrl?: string;
+  };
+};
+
+interface ProviderTestResult {
+  testing: boolean;
+  status?: 'ok' | 'missing_key' | 'error';
+  message?: string;
+  durationMs?: number;
+}
 
 const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; secretName: string }> = {
   gemini: {
     label: 'Google Gemini (OCR & Legal Research)',
     models: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-neon', 'gemini-4-argon'],
     secretName: 'GEMINI_API_KEY',
+  },
+  wai: {
+    label: 'WAI Custom AI Agent Gateway (Auto / Multi-Route)',
+    models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash', 'meta-llama/llama-4-scout-17b-16e-instruct', 'gpt-4o-mini'],
+    secretName: 'WAI_API_KEY (or OpenRouter/OpenAI/Groq)',
+  },
+  openrouter: {
+    label: 'OpenRouter Multi-Model Gateway',
+    models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash', 'anthropic/claude-3.5-sonnet', 'deepseek/deepseek-chat'],
+    secretName: 'OPENROUTER_API_KEY',
   },
   groq: {
     label: 'Groq Vision & Fast OCR Agent',
@@ -57,9 +85,14 @@ const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; 
     secretName: 'DEEPSEEK_API_KEY',
   },
   openai: {
-    label: 'OpenAI / OpenRouter Pleading Agent',
-    models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini', 'google/gemini-2.5-flash'],
+    label: 'OpenAI Pleading Agent',
+    models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
     secretName: 'OPENAI_API_KEY',
+  },
+  anthropic: {
+    label: 'Anthropic Claude Legal Analyst',
+    models: ['claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest'],
+    secretName: 'ANTHROPIC_API_KEY',
   },
 };
 
@@ -77,26 +110,38 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
     groq: false,
     deepseek: false,
     openai: false,
+    openrouter: false,
+    wai: false,
+    anthropic: false,
   });
   const [loadingProviders, setLoadingProviders] = useState(true);
+  const [testResults, setTestResults] = useState<Partial<Record<AiProviderId, ProviderTestResult>>>({});
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
-  useEffect(() => {
-    let cancelled = false;
+  // New WAI Custom Agent Builder form state
+  const [newAgentName, setNewAgentName] = useState('');
+  const [newAgentRole, setNewAgentRole] = useState<CustomAiAgent['role']>('legal-research');
+  const [newAgentProvider, setNewAgentProvider] = useState<CustomAiAgent['provider']>('auto');
+  const [newAgentModel, setNewAgentModel] = useState('');
+  const [newAgentPrompt, setNewAgentPrompt] = useState(
+    'Analyze against Oman Labour Law Royal Decree 53/2023 (Art. 12(3), 53, 61, 63-68, 82). Provide concise Bangla summary + Arabic legal points.'
+  );
+
+  const fetchProviderStatus = () => {
+    setLoadingProviders(true);
     fetch('/api/ai/providers')
       .then((res) => res.json())
       .then((data: ProviderAvailability) => {
-        if (!cancelled) {
-          setAvailability(data);
-          setLoadingProviders(false);
-        }
+        setAvailability(data);
+        setLoadingProviders(false);
       })
       .catch(() => {
-        if (!cancelled) setLoadingProviders(false);
+        setLoadingProviders(false);
       });
-    return () => {
-      cancelled = true;
-    };
+  };
+
+  useEffect(() => {
+    fetchProviderStatus();
   }, []);
 
   const flashNotice = (msg: string) => {
@@ -161,29 +206,122 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
     flashNotice('Applied MOL Worker Form (2015-09-08 joining, Contract 3791415, Passport A16392355).');
   };
 
+  const getProviderCfg = (id: AiProviderId) =>
+    settings.aiProviders?.[id] || DEFAULT_CONTROL_SETTINGS.aiProviders[id];
+
   const toggleAiProvider = (id: AiProviderId) => {
+    const current = getProviderCfg(id);
     onUpdateSettings({
       ...settings,
       aiProviders: {
+        ...DEFAULT_CONTROL_SETTINGS.aiProviders,
         ...settings.aiProviders,
         [id]: {
-          ...settings.aiProviders[id],
-          enabled: !settings.aiProviders[id].enabled,
+          ...current,
+          enabled: !current.enabled,
         },
       },
     });
   };
 
   const changeAiModel = (id: AiProviderId, model: string) => {
+    const current = getProviderCfg(id);
     onUpdateSettings({
       ...settings,
       aiProviders: {
+        ...DEFAULT_CONTROL_SETTINGS.aiProviders,
         ...settings.aiProviders,
         [id]: {
-          ...settings.aiProviders[id],
+          ...current,
           model,
         },
       },
+    });
+  };
+
+  const handleTestProvider = async (id: AiProviderId) => {
+    const cfg = getProviderCfg(id);
+    setTestResults((prev) => ({
+      ...prev,
+      [id]: { testing: true },
+    }));
+    try {
+      const res = await fetch('/api/ai/test', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: id, model: cfg.model }),
+      });
+      const data = (await res.json()) as {
+        status: 'ok' | 'missing_key' | 'error';
+        output?: string;
+        error?: string;
+        durationMs?: number;
+      };
+      setTestResults((prev) => ({
+        ...prev,
+        [id]: {
+          testing: false,
+          status: data.status,
+          durationMs: data.durationMs,
+          message:
+            data.status === 'ok'
+              ? `Connected (${data.durationMs || 0}ms): ${data.output || 'OK'}`
+              : data.error || 'Connection test failed',
+        },
+      }));
+    } catch (err) {
+      setTestResults((prev) => ({
+        ...prev,
+        [id]: {
+          testing: false,
+          status: 'error',
+          message: err instanceof Error ? err.message : 'Network error during AI test',
+        },
+      }));
+    }
+  };
+
+  const customAgents = settings.customAgents || DEFAULT_CONTROL_SETTINGS.customAgents;
+
+  const handleAddCustomAgent = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAgentName.trim()) return;
+    const created: CustomAiAgent = {
+      id: `wai-${Date.now()}`,
+      name: newAgentName.trim(),
+      role: newAgentRole,
+      provider: newAgentProvider,
+      model: newAgentModel.trim(),
+      systemPrompt: newAgentPrompt.trim(),
+      enabled: true,
+      createdAt: new Date().toISOString(),
+    };
+    onUpdateSettings({
+      ...settings,
+      customAgents: [created, ...customAgents],
+    });
+    setNewAgentName('');
+    setNewAgentModel('');
+    flashNotice(
+      lang === 'bn'
+        ? `নতুন WAI এজেন্ট "${created.name}" যুক্ত হয়েছে।`
+        : `Added new WAI Agent "${created.name}".`
+    );
+  };
+
+  const handleToggleCustomAgent = (agentId: string) => {
+    onUpdateSettings({
+      ...settings,
+      customAgents: customAgents.map((a) =>
+        a.id === agentId ? { ...a, enabled: !a.enabled } : a
+      ),
+    });
+  };
+
+  const handleDeleteCustomAgent = (agentId: string) => {
+    onUpdateSettings({
+      ...settings,
+      customAgents: customAgents.filter((a) => a.id !== agentId),
     });
   };
 
@@ -409,17 +547,25 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               <Cpu className="w-4 h-4 text-[#0c2340]" />
               <span>
                 {lang === 'bn'
-                  ? 'মাল্টি-AI ইঞ্জিন কন্ট্রোল (Gemini, Groq OCR, DeepSeek, OpenAI)'
-                  : 'Multi-AI Lab Engines (Gemini, Groq OCR, DeepSeek, OpenAI Agents)'}
+                  ? 'মাল্টি-AI ইঞ্জিন ও নতুন WAI গেটওয়ে (Gemini · WAI · OpenRouter · Groq · DeepSeek · OpenAI · Claude)'
+                  : 'Multi-AI Lab Engines (Gemini · WAI · OpenRouter · Groq · DeepSeek · OpenAI · Claude)'}
               </span>
             </h3>
             <p className="text-xs text-stone-600 mt-0.5">
               {lang === 'bn'
-                ? 'সকল AI কল নিরাপদ সার্ভার রুট (/api/ai/lab) দিয়ে চলে। AI Studio Settings > Secrets প্যানেলে API কী সেট করা যায়।'
-                : 'All AI calls execute securely via server-side routes (/api/ai/lab). Configure provider keys in the AI Studio Settings > Secrets panel.'}
+                ? 'সব API কী নিরাপদ সার্ভারে থাকে। নতুন কোনো API Key যোগ বা পরিবর্তন করতে AI Studio-এর Settings > Secrets প্যানেলে যুক্ত করে "Recheck Secrets" চাপুন।'
+                : 'All AI keys are managed securely via server secrets. Add or update provider secrets in AI Studio Settings > Secrets, then click Recheck Secrets or Test Connection.'}
             </p>
           </div>
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              onClick={fetchProviderStatus}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-stone-300 bg-stone-50 hover:bg-stone-100 text-xs font-semibold"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${loadingProviders ? 'animate-spin' : ''}`} />
+              <span>{lang === 'bn' ? 'Secrets রিচেক' : 'Recheck Secrets'}</span>
+            </button>
             <span className="text-stone-600 font-semibold">
               {lang === 'bn' ? 'ডিফল্ট আউটপুট ভাষা:' : 'Default Output Lang:'}
             </span>
@@ -440,11 +586,31 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
           </div>
         </div>
 
+        {/* Live Secret Diagnostics Banner */}
+        {availability.diagnostics?.geminiPlaceholderDetected && (
+          <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
+            <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <strong className="block">
+                {lang === 'bn'
+                  ? 'জরুরি শনাক্তকরণ: বর্তমান GEMINI_API_KEY টি একটি প্লেসহোল্ডার টোকেন!'
+                  : 'Secret Diagnostic: Current GEMINI_API_KEY is a placeholder token'}
+              </strong>
+              <p className="leading-relaxed">
+                {lang === 'bn'
+                  ? 'এই কারণেই পুরনো AI কাজ করছিল না। AI Studio-এর Settings > Secrets-এ আপনার আসল GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, WAI_API_KEY বা OPENAI_API_KEY সেট করুন এবং নিচের "Test" বাটনে ক্লিক করে যাচাই করুন।'
+                  : 'That is why previous AI calls failed. Set a real GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, WAI_API_KEY, or OPENAI_API_KEY in AI Studio Settings > Secrets, then click Test Connection on any card below.'}
+              </p>
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           {(Object.keys(AI_MODEL_CHOICES) as AiProviderId[]).map((providerId) => {
             const meta = AI_MODEL_CHOICES[providerId];
-            const cfg = settings.aiProviders[providerId];
+            const cfg = getProviderCfg(providerId);
             const isConfigured = availability[providerId];
+            const testState = testResults[providerId];
 
             return (
               <div
@@ -487,7 +653,39 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                       </span>
                     </span>
                   )}
+
+                  <button
+                    type="button"
+                    disabled={testState?.testing}
+                    onClick={() => handleTestProvider(providerId)}
+                    className="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#0c2340] hover:bg-[#173a66] text-white text-[11px] font-bold disabled:opacity-60"
+                  >
+                    <Activity className="w-3 h-3 text-[#c6a44b]" />
+                    <span>
+                      {testState?.testing
+                        ? lang === 'bn'
+                          ? 'টেস্ট হচ্ছে...'
+                          : 'Testing...'
+                        : lang === 'bn'
+                        ? 'লাইভ টেস্ট'
+                        : 'Test'}
+                    </span>
+                  </button>
                 </div>
+
+                {testState && !testState.testing && testState.message && (
+                  <div
+                    className={`px-2.5 py-1.5 rounded border text-[11px] font-mono break-words ${
+                      testState.status === 'ok'
+                        ? 'bg-emerald-50 border-emerald-200 text-emerald-900'
+                        : testState.status === 'missing_key'
+                        ? 'bg-amber-50 border-amber-200 text-amber-900'
+                        : 'bg-rose-50 border-rose-200 text-rose-900'
+                    }`}
+                  >
+                    {testState.message}
+                  </div>
+                )}
 
                 <div>
                   <label className="block text-[11px] font-semibold text-stone-700 mb-1">
@@ -508,6 +706,158 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               </div>
             );
           })}
+        </div>
+
+        {/* 2B. Custom WAI Agent Builder (+ Add New WAI Agent Option) */}
+        <div className="pt-4 border-t border-stone-200 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 className="font-bold text-sm text-[#0c2340] flex items-center gap-2">
+                <Bot className="w-4 h-4 text-[#c6a44b]" />
+                <span>
+                  {lang === 'bn'
+                    ? `নতুন WAI কাস্টম এজেন্ট বিল্ডার (${customAgents.length}টি তৈরি করা)`
+                    : `Custom WAI AI Agents Builder (${customAgents.length} Configured)`}
+                </span>
+              </h4>
+              <p className="text-xs text-stone-600 mt-0.5">
+                {lang === 'bn'
+                  ? 'নিজের পছন্দমতো আলাদা WAI এজেন্ট তৈরি করুন (যেমন: বাংলা হুরুপ গবেষক, আরবি পিটিশন লেখক, বেতন অডিটর) এবং ল্যাব থেকে একসাথে চালান।'
+                  : 'Create specialized WAI Agents with custom legal instructions and automatic routing across WAI, OpenRouter, Groq, OpenAI, or Gemini.'}
+              </p>
+            </div>
+          </div>
+
+          <form
+            onSubmit={handleAddCustomAgent}
+            className="p-4 rounded-xl border border-indigo-200 bg-indigo-50/40 space-y-3 text-xs"
+          >
+            <div className="font-bold text-indigo-950 flex items-center gap-1.5">
+              <Plus className="w-4 h-4 text-indigo-700" />
+              <span>
+                {lang === 'bn' ? '+ নতুন WAI এজেন্ট যোগ করুন' : '+ Add New WAI Agent'}
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <input
+                type="text"
+                value={newAgentName}
+                onChange={(e) => setNewAgentName(e.target.value)}
+                placeholder={
+                  lang === 'bn' ? 'এজেন্টের নাম (যেমন: WAI শর্টেজ অডিটর)' : 'Agent Name...'
+                }
+                className="px-3 py-2 rounded-lg border border-stone-300 bg-white"
+              />
+              <select
+                value={newAgentRole}
+                onChange={(e) => setNewAgentRole(e.target.value as CustomAiAgent['role'])}
+                className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white"
+              >
+                <option value="legal-research">
+                  {lang === 'bn' ? 'আইনি গবেষণা এজেন্ট' : 'Legal Research Agent'}
+                </option>
+                <option value="court-petition">
+                  {lang === 'bn' ? 'আদালত পিটিশন এজেন্ট' : 'Court Petition Agent'}
+                </option>
+                <option value="ocr">
+                  {lang === 'bn' ? 'ডকুমেন্ট OCR এজেন্ট' : 'Document OCR Agent'}
+                </option>
+                <option value="agent-analysis">
+                  {lang === 'bn' ? 'প্রমাণ যাচাই ও অডিট' : 'Evidence Audit Agent'}
+                </option>
+                <option value="custom">
+                  {lang === 'bn' ? 'কাস্টম বিশেষজ্ঞ এজেন্ট' : 'Custom Specialist Agent'}
+                </option>
+              </select>
+              <select
+                value={newAgentProvider}
+                onChange={(e) =>
+                  setNewAgentProvider(e.target.value as CustomAiAgent['provider'])
+                }
+                className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-mono"
+              >
+                <option value="auto">Auto (Best Working Engine)</option>
+                <option value="wai">WAI Gateway</option>
+                <option value="openrouter">OpenRouter</option>
+                <option value="groq">Groq</option>
+                <option value="openai">OpenAI</option>
+                <option value="gemini">Gemini</option>
+                <option value="deepseek">DeepSeek</option>
+                <option value="anthropic">Claude (Anthropic)</option>
+              </select>
+              <input
+                type="text"
+                value={newAgentModel}
+                onChange={(e) => setNewAgentModel(e.target.value)}
+                placeholder={
+                  lang === 'bn'
+                    ? 'মডেল আইডি (খালি রাখলে অটো)'
+                    : 'Model override (optional)'
+                }
+                className="px-3 py-2 rounded-lg border border-stone-300 bg-white font-mono"
+              />
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-2.5">
+              <textarea
+                rows={2}
+                value={newAgentPrompt}
+                onChange={(e) => setNewAgentPrompt(e.target.value)}
+                placeholder="System instruction for this WAI agent..."
+                className="flex-1 px-3 py-2 rounded-lg border border-stone-300 bg-white"
+              />
+              <button
+                type="submit"
+                className="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white font-bold shrink-0"
+              >
+                <Plus className="w-4 h-4" />
+                <span>{lang === 'bn' ? 'WAI এজেন্ট যুক্ত করুন' : 'Create WAI Agent'}</span>
+              </button>
+            </div>
+          </form>
+
+          {customAgents.length > 0 && (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+              {customAgents.map((agent) => (
+                <div
+                  key={agent.id}
+                  className={`p-3.5 rounded-xl border space-y-2 ${
+                    agent.enabled
+                      ? 'bg-white border-indigo-200'
+                      : 'bg-stone-100 border-stone-200 opacity-75'
+                  }`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div>
+                      <div className="font-bold text-stone-900">{agent.name}</div>
+                      <div className="text-[10.5px] font-mono text-stone-500">
+                        {agent.role} · engine: {agent.provider.toUpperCase()}
+                        {agent.model ? ` (${agent.model})` : ''}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <input
+                        type="checkbox"
+                        checked={agent.enabled}
+                        onChange={() => handleToggleCustomAgent(agent.id)}
+                        className="w-4 h-4 accent-indigo-700 cursor-pointer"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteCustomAgent(agent.id)}
+                        className="p-1 rounded text-stone-400 hover:text-rose-700 hover:bg-rose-50"
+                        title="Delete WAI Agent"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  <p className="text-[11px] text-stone-600 line-clamp-2">{agent.systemPrompt}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
@@ -633,15 +983,27 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
             </div>
           </div>
           <div>
-            <label className="block font-semibold text-stone-700 mb-1">Court Case No</label>
-            <input
-              type="text"
-              value={caseMetadata.sjcCaseNo}
-              onChange={(e) =>
-                onUpdateCaseMetadata({ ...caseMetadata, sjcCaseNo: e.target.value })
-              }
-              className="w-full px-3 py-2 rounded-lg border border-stone-300 font-mono"
-            />
+            <label className="block font-semibold text-stone-700 mb-1">Barka &amp; Seeb Court Case Nos</label>
+            <div className="grid grid-cols-2 gap-2">
+              <input
+                type="text"
+                value={caseMetadata.sjcCaseNo}
+                onChange={(e) =>
+                  onUpdateCaseMetadata({ ...caseMetadata, sjcCaseNo: e.target.value })
+                }
+                placeholder="1005/1215/2026"
+                className="w-full px-2.5 py-2 rounded-lg border border-stone-300 font-mono"
+              />
+              <input
+                type="text"
+                value={caseMetadata.seebCaseNo || ''}
+                onChange={(e) =>
+                  onUpdateCaseMetadata({ ...caseMetadata, seebCaseNo: e.target.value })
+                }
+                placeholder="CRT2601-3344"
+                className="w-full px-2.5 py-2 rounded-lg border border-stone-300 font-mono"
+              />
+            </div>
           </div>
           <div>
             <label className="block font-semibold text-stone-700 mb-1">MOL Complaint Ref / Huroob Ref</label>

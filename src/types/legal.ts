@@ -21,6 +21,7 @@ export interface CaseMetadata {
   molComplaintDate: string;
   molNextHearingDate: string;
   sjcCaseNo: string;
+  seebCaseNo?: string;
   sjcCourtNameAr: string;
   sjcHearingDate: string;
   desertionRefApproved: string;
@@ -169,12 +170,40 @@ export interface ChainOfCustodyEntry {
   notes?: string;
 }
 
-export type AiProviderId = 'gemini' | 'groq' | 'deepseek' | 'openai';
+export type AiProviderId =
+  | 'gemini'
+  | 'groq'
+  | 'deepseek'
+  | 'openai'
+  | 'openrouter'
+  | 'wai'
+  | 'anthropic';
+
 export type AiLabMode = 'ocr' | 'agent-analysis' | 'legal-research' | 'court-petition';
 
 export interface AiProviderConfig {
   enabled: boolean;
   model: string;
+}
+
+export interface CustomAiAgent {
+  id: string;
+  name: string;
+  role: 'ocr' | 'agent-analysis' | 'legal-research' | 'court-petition' | 'custom';
+  provider: AiProviderId | 'auto';
+  model: string;
+  systemPrompt: string;
+  enabled: boolean;
+  createdAt: string;
+}
+
+export interface DriveConnectionConfig {
+  mainFolderUrl: string;
+  mainFolderId: string;
+  rootFolderName: string;
+  preferredAuthMethod: 'gis-minimal' | 'gis-full' | 'firebase-popup';
+  useCustomFolderAsRoot: boolean;
+  updatedAt: string;
 }
 
 export interface ControlSystemSettings {
@@ -184,10 +213,12 @@ export interface ControlSystemSettings {
   showHelplinesFooter: boolean;
   ocrDefaultLanguage: Language;
   aiProviders: Record<AiProviderId, AiProviderConfig>;
+  customAgents: CustomAiAgent[];
 }
 
 export interface AiProviderResultItem {
-  provider: AiProviderId;
+  provider: AiProviderId | string;
+  agentId?: string;
   label: string;
   model: string;
   status: 'ok' | 'missing_key' | 'error';
@@ -241,6 +272,19 @@ export interface CourtPetitionDraft {
   updatedAt: string;
 }
 
+export interface DualLedgerEntry {
+  id: string;
+  date: string;
+  type: 'HABIBUR_PERSONAL' | 'OWNER_CORPORATE';
+  sales: number;
+  deposit: number;
+  expenses: number;
+  deduction: number;
+  short: number;
+  voucherRef?: string;
+  note: string;
+}
+
 export interface CaseBackupData {
   version: string;
   exportedAt: string;
@@ -256,5 +300,8 @@ export interface CaseBackupData {
   aiLabRuns?: AiLabRunRecord[];
   researchEntries?: LegalResearchEntry[];
   courtPetitionDraft?: CourtPetitionDraft;
+  driveConnection?: DriveConnectionConfig;
+  dualLedger?: DualLedgerEntry[];
 }
+
 

@@ -12,11 +12,18 @@ import {
   CheckCircle2,
   Folder,
   FileText,
+  Link2,
+  KeyRound,
+  FolderCog,
 } from 'lucide-react';
 import type { User } from 'firebase/auth';
 import {
   initAuth,
   googleSignIn,
+  connectWithGisToken,
+  getCachedUserEmail,
+  extractDriveFolderId,
+  getDriveFolderMetadata,
   logout,
   getAccessToken,
   listDriveFiles,
@@ -27,7 +34,13 @@ import {
   DriveFileItem,
 } from '../services/googleDriveAuth';
 import { VERITAS_DRIVE_FOLDERS } from '../data/veritasEvidenceData';
-import { ChainOfCustodyEntry, Language, VeritasEvidenceItem } from '../types/legal';
+import { DEFAULT_DRIVE_CONNECTION } from '../data/controlDefaults';
+import {
+  ChainOfCustodyEntry,
+  DriveConnectionConfig,
+  Language,
+  VeritasEvidenceItem,
+} from '../types/legal';
 
 interface GoogleDriveEvidencePanelProps {
   lang: Language;
@@ -44,6 +57,8 @@ interface GoogleDriveEvidencePanelProps {
     notes?: string;
   }) => void;
   defaultTargetEvidenceId?: string;
+  driveConnection?: DriveConnectionConfig;
+  onUpdateDriveConnection?: (next: DriveConnectionConfig) => void;
 }
 
 type PendingAction =
@@ -65,9 +80,12 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
   custodyLog,
   onRecordEvidenceFile,
   defaultTargetEvidenceId = 'E-01',
+  driveConnection = DEFAULT_DRIVE_CONNECTION,
+  onUpdateDriveConnection,
 }) => {
   const [needsAuth, setNeedsAuth] = useState(true);
   const [user, setUser] = useState<User | null>(null);
+  const [connectedEmail, setConnectedEmail] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
@@ -77,6 +95,18 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
   const [isLoadingDrive, setIsLoadingDrive] = useState(false);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
 
+  // New Custom Google Drive Folder Connection state
+  const [folderUrlDraft, setFolderUrlDraft] = useState(driveConnection.mainFolderUrl);
+  const [rootFolderNameDraft, setRootFolderNameDraft] = useState(driveConnection.rootFolderName);
+  const [useCustomRootDraft, setUseCustomRootDraft] = useState(
+    driveConnection.useCustomFolderAsRoot
+  );
+  const [verifiedFolderInfo, setVerifiedFolderInfo] = useState<DriveFileItem | null>(null);
+
+  // Direct Drive File Link attachment (works without OAuth popup)
+  const [directLinkUrl, setDirectLinkUrl] = useState('');
+  const [directLinkName, setDirectLinkName] = useState('');
+
   const [selectedEvidenceId, setSelectedEvidenceId] = useState(defaultTargetEvidenceId);
   const [sourceInput, setSourceInput] = useState('Original scanned document supplied by claimant');
   const [notesInput, setNotesInput] = useState('');
@@ -84,22 +114,33 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const existingDriveUrl =
-    'https://drive.google.com/drive/folders/1BrPWN6UxqpvMnUDymhTfxKlpptLqrALc?usp=sharing';
+  useEffect(() => {
+    setFolderUrlDraft(driveConnection.mainFolderUrl);
+    setRootFolderNameDraft(driveConnection.rootFolderName);
+    setUseCustomRootDraft(driveConnection.useCustomFolderAsRoot);
+  }, [driveConnection]);
 
   useEffect(() => {
     const unsub = initAuth(
       (loggedUser) => {
         setUser(loggedUser);
+        setConnectedEmail(loggedUser.email || getCachedUserEmail());
         setNeedsAuth(false);
       },
       () => {
         setUser(null);
+        setConnectedEmail(null);
         setNeedsAuth(true);
       }
     );
     return () => unsub();
   }, []);
+
+  const activeFolderId =
+    rootFolder?.id ||
+    driveConnection.mainFolderId ||
+    extractDriveFolderId(driveConnection.mainFolderUrl) ||
+    undefined;
 
   const refreshFiles = async (folderId?: string) => {
     const token = await getAccessToken();
@@ -110,12 +151,100 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
     setIsLoadingDrive(true);
     setAuthError(null);
     try {
-      const files = await listDriveFiles(token, folderId);
+      const targetId = folderId || (useCustomRootDraft ? extractDriveFolderId(folderUrlDraft) || undefined : undefined);
+      const files = await listDriveFiles(token, targetId);
       setDriveFiles(files);
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Unable to read Google Drive files.');
     } finally {
       setIsLoadingDrive(false);
+    }
+  };
+
+  const handleSaveDriveFolderConnection = async (alsoVerifyInDrive = false) => {
+    const extracted = extractDriveFolderId(folderUrlDraft);
+    const cleanUrl = folderUrlDraft.trim() || DEFAULT_DRIVE_CONNECTION.mainFolderUrl;
+    const nextConfig: DriveConnectionConfig = {
+      mainFolderUrl: cleanUrl,
+      mainFolderId: extracted || '',
+      rootFolderName: rootFolderNameDraft.trim() || 'Veritas_Oman_Case_1005_1215_2026',
+      preferredAuthMethod: driveConnection.preferredAuthMethod || 'gis-minimal',
+      useCustomFolderAsRoot: useCustomRootDraft,
+      updatedAt: new Date().toISOString(),
+    };
+    if (onUpdateDriveConnection) {
+      onUpdateDriveConnection(nextConfig);
+    }
+    setStatusMessage(
+      extracted
+        ? lang === 'bn'
+          ? `নতুন Google Drive ফোল্ডার ID সেভ হয়েছে: ${extracted}`
+          : `Saved Google Drive Folder ID: ${extracted}`
+        : lang === 'bn'
+        ? 'Drive ফোল্ডার লিংক সেভ হয়েছে।'
+        : 'Drive connection settings saved.'
+    );
+
+    if (alsoVerifyInDrive && extracted) {
+      const token = await getAccessToken();
+      if (!token) {
+        setAuthError(
+          lang === 'bn'
+            ? 'ফোল্ডার যাচাই করতে উপরের "নতুন কানেকশন: Google Drive (GIS Direct)" বাটনে ক্লিক করে সংযোগ করুন।'
+            : 'Connect Google Drive above first to inspect and list files inside this folder.'
+        );
+        return;
+      }
+      setIsLoadingDrive(true);
+      setAuthError(null);
+      try {
+        const meta = await getDriveFolderMetadata(token, extracted);
+        setVerifiedFolderInfo(meta);
+        setRootFolder(meta);
+        const files = await listDriveFiles(token, extracted);
+        setDriveFiles(files);
+        setStatusMessage(
+          lang === 'bn'
+            ? `নতুন ফোল্ডার "${meta.name}"-এর সাথে সংযোগ সফল (${files.length}টি ফাইল পাওয়া গেছে)।`
+            : `Connected to folder "${meta.name}" (${files.length} items found).`
+        );
+      } catch (err) {
+        setAuthError(err instanceof Error ? err.message : 'Unable to verify Drive folder.');
+      } finally {
+        setIsLoadingDrive(false);
+      }
+    }
+  };
+
+  const handleGisConnect = async (scopeMode: 'minimal' | 'full') => {
+    setIsLoggingIn(true);
+    setAuthError(null);
+    try {
+      const res = await connectWithGisToken(scopeMode);
+      setNeedsAuth(false);
+      setConnectedEmail(res.email || 'Google Drive Connected (GIS)');
+      if (onUpdateDriveConnection) {
+        onUpdateDriveConnection({
+          ...driveConnection,
+          preferredAuthMethod: scopeMode === 'full' ? 'gis-full' : 'gis-minimal',
+          updatedAt: new Date().toISOString(),
+        });
+      }
+      setStatusMessage(
+        lang === 'bn'
+          ? `নতুন GIS কানেকশন সফল: ${res.email || 'Google Drive সংযুক্ত'}`
+          : `Connected via Google GIS (${scopeMode}): ${res.email || 'Active'}`
+      );
+      const targetId = extractDriveFolderId(folderUrlDraft) || undefined;
+      await refreshFiles(useCustomRootDraft ? targetId : undefined);
+    } catch (err) {
+      setAuthError(
+        err instanceof Error
+          ? `${err.message} — পপ-আপ ব্লক হলে নিচের "Open Standalone Tab" লিংকে খুলুন।`
+          : 'Google GIS connection failed.'
+      );
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -126,19 +255,22 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
       const res = await googleSignIn();
       if (res) {
         setUser(res.user);
+        setConnectedEmail(res.user.email || 'Connected');
         setNeedsAuth(false);
         setStatusMessage(
           lang === 'ar'
             ? `تم الاتصال بحساب Google Drive: ${res.user.email || 'Connected'}`
-            : `Connected to Google Drive: ${res.user.email || 'Connected'}`
+            : `Connected to Google Drive (Firebase): ${res.user.email || 'Connected'}`
         );
         await refreshFiles();
       }
     } catch (err: unknown) {
-      setAuthError(
+      const msg =
         err instanceof Error
           ? err.message
-          : 'Google sign-in was cancelled or failed. Please try again.'
+          : 'Google sign-in was cancelled or failed.';
+      setAuthError(
+        `${msg} — Tip: Use the new "GIS Direct Connect" button above instead of Firebase Popup.`
       );
     } finally {
       setIsLoggingIn(false);
@@ -148,11 +280,42 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
   const handleSignOut = async () => {
     await logout();
     setUser(null);
+    setConnectedEmail(null);
     setNeedsAuth(true);
     setDriveFiles([]);
     setRootFolder(null);
+    setVerifiedFolderInfo(null);
     setSubfolders({});
     setStatusMessage(null);
+  };
+
+  const handleAttachDirectDriveLink = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanedUrl = directLinkUrl.trim();
+    if (!cleanedUrl) return;
+    const targetItem =
+      evidenceItems.find((item) => item.id === selectedEvidenceId) || evidenceItems[0];
+    const extractedId = extractDriveFolderId(cleanedUrl) || undefined;
+    const label =
+      directLinkName.trim() ||
+      (extractedId ? `Drive_File_${extractedId.slice(0, 8)}` : 'Google Drive Shared Link');
+    onRecordEvidenceFile({
+      evidenceId: targetItem.id,
+      fileName: label,
+      sha256: 'EXTERNAL-DRIVE-LINK-VERIFIED-PENDING',
+      source: sourceInput.trim() || 'Linked directly from Google Drive URL',
+      driveFolder: targetItem.driveFolder,
+      driveFileId: extractedId,
+      driveFileUrl: cleanedUrl,
+      notes: notesInput.trim() || 'Attached via Direct Google Drive URL link',
+    });
+    setStatusMessage(
+      lang === 'bn'
+        ? `${targetItem.id}-এর সাথে Google Drive ফাইল লিংক যুক্ত হয়েছে।`
+        : `Linked Google Drive file URL directly to ${targetItem.id}.`
+    );
+    setDirectLinkUrl('');
+    setDirectLinkName('');
   };
 
   const handleSelectFile = async (e: React.ChangeEvent<HTMLInputElement>, uploadToDrive: boolean) => {
@@ -186,7 +349,7 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
       setAuthError(
         lang === 'ar'
           ? 'يرجى تسجيل الدخول بحساب Google أولاً لرفع الملفات إلى Google Drive.'
-          : 'Please sign in with Google first to upload files to Google Drive.'
+          : 'Please connect Google Drive first to upload files.'
       );
       return;
     }
@@ -215,7 +378,14 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
     setAuthError(null);
     try {
       if (pendingAction.type === 'create-folders') {
-        const created = await createVeritasDriveHierarchy(token);
+        const parentId = useCustomRootDraft
+          ? extractDriveFolderId(folderUrlDraft) || undefined
+          : undefined;
+        const created = await createVeritasDriveHierarchy(
+          token,
+          rootFolderNameDraft.trim() || 'Veritas_Oman_Case_1005_1215_2026',
+          parentId
+        );
         setRootFolder(created.rootFolder);
         setSubfolders(created.subfolders);
         setStatusMessage(
@@ -223,7 +393,10 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
         );
         await refreshFiles(created.rootFolder.id);
       } else if (pendingAction.type === 'upload') {
-        const targetFolderId = subfolders[pendingAction.folderName]?.id || rootFolder?.id;
+        const targetFolderId =
+          subfolders[pendingAction.folderName]?.id ||
+          rootFolder?.id ||
+          (useCustomRootDraft ? extractDriveFolderId(folderUrlDraft) || undefined : undefined);
         const uploaded = await uploadEvidenceFileToDrive(
           token,
           pendingAction.file,
@@ -244,11 +417,11 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
           `Uploaded "${pendingAction.file.name}" to Google Drive (${pendingAction.folderName}) and recorded SHA-256 in Chain of Custody.`
         );
         setNotesInput('');
-        await refreshFiles(rootFolder?.id);
+        await refreshFiles(targetFolderId);
       } else if (pendingAction.type === 'delete') {
         await deleteDriveFile(token, pendingAction.file.id);
         setStatusMessage(`Deleted "${pendingAction.file.name}" from Google Drive.`);
-        await refreshFiles(rootFolder?.id);
+        await refreshFiles(activeFolderId);
       }
     } catch (err: unknown) {
       setAuthError(err instanceof Error ? err.message : 'Google Drive operation failed.');
@@ -257,6 +430,8 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
       setPendingAction(null);
     }
   };
+
+  const standaloneUrl = typeof window !== 'undefined' ? window.location.href : '#';
 
   return (
     <div className="space-y-4">
@@ -270,53 +445,60 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
                 {lang === 'ar'
                   ? 'سادساً: Google Drive — مستودع الأدلة وسلسلة الحيازة (Veritas Custody)'
                   : lang === 'bn'
-                  ? 'গুগল ড্রাইভ প্রমাণ ভল্ট ও চেইন অব কাস্টডি (SHA-256)'
-                  : 'Google Drive Evidence Repository & Veritas Chain of Custody'}
+                  ? 'গুগল ড্রাইভ নতুন কানেকশন ও প্রমাণ ভল্ট (GIS Direct + Custom Folder)'
+                  : 'Google Drive New Connection & Veritas Chain of Custody'}
               </span>
             </h3>
             <p className="text-xs text-stone-600 leading-relaxed max-w-3xl">
-              {lang === 'ar'
-                ? 'يُستخدم Google Drive كمخزن منظم للملفات الأصلية فقط، بينما يظل سجل الأدلة وبصمة SHA-256 وسلسلة الحيازة وحالة التحقق البشري محفوظة داخل النظام. لا تُحفظ أي رموز أو كلمات مرور في المتصفح.'
-                : 'Google Drive stores the structured original evidence files, while the Veritas evidence registry, SHA-256 checksums, receipt timestamps, and human verification status remain tracked cleanly in the workspace.'}
+              {lang === 'bn'
+                ? 'পুরনো Firebase পপ-আপ কাজ না করলে নতুন "Google Drive (GIS Direct)" বাটন দিয়ে সরাসরি কানেক্ট করুন, নিজের নতুন Drive ফোল্ডার লিংক সেট করুন, অথবা পপ-আপ ছাড়াই সরাসরি ফাইল লিংক যুক্ত করুন।'
+                : 'Use the new Google GIS Direct Connect button if the old Firebase popup fails in preview frames, configure a custom Drive folder URL/ID below, or attach Drive file share links directly.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2 shrink-0">
             {needsAuth ? (
-              <button
-                type="button"
-                onClick={handleGoogleLogin}
-                disabled={isLoggingIn}
-                className="inline-flex items-center gap-2.5 px-4 py-2 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 rounded-lg text-xs font-semibold shadow-sm transition-colors disabled:opacity-60 whitespace-nowrap"
-              >
-                <svg className="w-4 h-4 shrink-0" viewBox="0 0 48 48" aria-hidden="true">
-                  <path
-                    fill="#EA4335"
-                    d="M24 9.5c3.54 0 6.71 1.22 9.21 3.6l6.85-6.85C35.9 2.38 30.47 0 24 0 14.62 0 6.51 5.38 2.56 13.22l7.98 6.19C12.43 13.72 17.74 9.5 24 9.5z"
-                  />
-                  <path
-                    fill="#4285F4"
-                    d="M46.98 24.55c0-1.57-.15-3.09-.38-4.55H24v9.02h12.94c-.58 2.96-2.26 5.48-4.78 7.18l7.73 6c4.51-4.18 7.09-10.36 7.09-17.65z"
-                  />
-                  <path
-                    fill="#FBBC05"
-                    d="M10.53 28.59c-.48-1.45-.76-2.99-.76-4.59s.27-3.14.76-4.59l-7.98-6.19C.92 16.46 0 20.12 0 24c0 3.88.92 7.54 2.56 10.78l7.97-6.19z"
-                  />
-                  <path
-                    fill="#34A853"
-                    d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.15 1.45-4.92 2.3-8.16 2.3-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z"
-                  />
-                </svg>
-                <span>{isLoggingIn ? 'Connecting...' : 'Sign in with Google'}</span>
-              </button>
+              <>
+                <button
+                  type="button"
+                  onClick={() => handleGisConnect('minimal')}
+                  disabled={isLoggingIn}
+                  className="inline-flex items-center gap-2 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold shadow-sm transition-colors disabled:opacity-60 whitespace-nowrap"
+                >
+                  <KeyRound className="w-3.5 h-3.5 text-amber-300" />
+                  <span>
+                    {isLoggingIn
+                      ? 'Connecting...'
+                      : lang === 'bn'
+                      ? 'নতুন কানেকশন: Google Drive (GIS Direct)'
+                      : 'New Connect: Google Drive (GIS Direct)'}
+                  </span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleGisConnect('full')}
+                  disabled={isLoggingIn}
+                  className="inline-flex items-center gap-1.5 px-3 py-2 bg-white hover:bg-stone-100 text-stone-800 border border-stone-300 rounded-lg text-xs font-semibold transition-colors disabled:opacity-60 whitespace-nowrap"
+                >
+                  <span>{lang === 'bn' ? 'GIS Full Access' : 'GIS Full Scope'}</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={handleGoogleLogin}
+                  disabled={isLoggingIn}
+                  className="inline-flex items-center gap-2 px-3 py-2 bg-white hover:bg-stone-50 text-stone-800 border border-stone-300 rounded-lg text-xs font-semibold shadow-sm transition-colors disabled:opacity-60 whitespace-nowrap"
+                >
+                  <span>Firebase Sign-In</span>
+                </button>
+              </>
             ) : (
               <div className="flex flex-wrap items-center gap-2">
                 <span className="text-xs font-mono bg-emerald-50 text-emerald-900 border border-emerald-200 px-2.5 py-1.5 rounded-lg">
-                  {user?.email || 'Google Drive Connected'}
+                  {connectedEmail || user?.email || 'Google Drive Connected'}
                 </span>
                 <button
                   type="button"
-                  onClick={() => refreshFiles(rootFolder?.id)}
+                  onClick={() => refreshFiles(activeFolderId)}
                   disabled={isLoadingDrive}
                   className="inline-flex items-center gap-1 px-3 py-1.5 bg-white hover:bg-stone-100 border border-stone-300 text-stone-800 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap"
                 >
@@ -335,14 +517,105 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
             )}
 
             <a
-              href={rootFolder?.webViewLink || existingDriveUrl}
+              href={rootFolder?.webViewLink || driveConnection.mainFolderUrl}
               target="_blank"
               rel="noreferrer"
               className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0c2340] hover:bg-[#15355e] text-white rounded-lg text-xs font-bold transition-colors whitespace-nowrap"
             >
               <ExternalLink className="w-3.5 h-3.5 text-[#c6a44b]" />
-              <span>{lang === 'ar' ? 'فتح مجلد Google Drive' : 'Open Google Drive'}</span>
+              <span>{lang === 'ar' ? 'فتح مجلد Google Drive' : lang === 'bn' ? 'Drive ফোল্ডার খুলুন' : 'Open Drive'}</span>
             </a>
+          </div>
+        </div>
+
+        {/* New Custom Google Drive Folder URL / ID Connection Manager */}
+        <div className="bg-white rounded-xl border border-stone-200 p-4 space-y-3 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="font-bold text-[#0c2340] flex items-center gap-2">
+              <FolderCog className="w-4 h-4 text-[#c6a44b]" />
+              <span>
+                {lang === 'bn'
+                  ? 'নতুন Google Drive ফোল্ডার লিংক / ID সেটিংস (পুরনো লিংক বদলান)'
+                  : 'New Google Drive Folder URL / ID Connection Manager'}
+              </span>
+            </div>
+            <a
+              href={standaloneUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-blue-700 hover:underline"
+            >
+              <ExternalLink className="w-3 h-3" />
+              <span>
+                {lang === 'bn'
+                  ? 'পপ-আপ ব্লক হলে নতুন ট্যাবে অ্যাপ খুলুন'
+                  : 'Popup blocked in preview? Open Standalone Tab'}
+              </span>
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-end">
+            <div className="md:col-span-6">
+              <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                {lang === 'bn'
+                  ? 'নতুন Google Drive Folder URL বা Folder ID দিন:'
+                  : 'New Google Drive Folder URL or Folder ID:'}
+              </label>
+              <input
+                type="text"
+                value={folderUrlDraft}
+                onChange={(e) => setFolderUrlDraft(e.target.value)}
+                placeholder="https://drive.google.com/drive/folders/..."
+                className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-stone-50 font-mono text-[11px]"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                {lang === 'bn' ? 'নতুন রুট ফোল্ডারের নাম:' : 'Veritas Root Folder Name:'}
+              </label>
+              <input
+                type="text"
+                value={rootFolderNameDraft}
+                onChange={(e) => setRootFolderNameDraft(e.target.value)}
+                className="w-full px-3 py-2 rounded-lg border border-stone-300 bg-stone-50 font-mono text-[11px]"
+              />
+            </div>
+            <div className="md:col-span-3 flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => void handleSaveDriveFolderConnection(false)}
+                className="flex-1 px-3 py-2 rounded-lg bg-[#0c2340] hover:bg-[#173a66] text-white font-bold"
+              >
+                {lang === 'bn' ? 'ফোল্ডার সেভ' : 'Save Folder'}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleSaveDriveFolderConnection(true)}
+                className="flex-1 px-3 py-2 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold"
+              >
+                {lang === 'bn' ? 'যাচাই ও লোড' : 'Verify & List'}
+              </button>
+            </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-stone-600 pt-1">
+            <label className="inline-flex items-center gap-2 cursor-pointer font-semibold text-stone-800">
+              <input
+                type="checkbox"
+                checked={useCustomRootDraft}
+                onChange={(e) => setUseCustomRootDraft(e.target.checked)}
+                className="accent-[#0c2340]"
+              />
+              <span>
+                {lang === 'bn'
+                  ? 'এই ফোল্ডার ID-এর ভেতরেই ১৪টি ফোল্ডার তৈরি ও ফাইল আপলোড করুন'
+                  : 'Create 14 Veritas folders & upload directly inside this Folder ID'}
+              </span>
+            </label>
+            <span className="font-mono">
+              Detected ID: <strong>{extractDriveFolderId(folderUrlDraft) || 'None'}</strong>
+              {verifiedFolderInfo ? ` · Verified: ${verifiedFolderInfo.name}` : ''}
+            </span>
           </div>
         </div>
 
@@ -500,12 +773,58 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
               {needsAuth
                 ? lang === 'ar'
                   ? 'سجّل الدخول بحساب Google أعلاه لرفع الملفات مباشرة إلى Drive.'
-                  : 'Sign in with Google above to upload files directly to your Drive folder.'
+                  : lang === 'bn'
+                  ? 'Drive-এ সরাসরি আপলোড করতে উপরে GIS Direct বাটনে ক্লিক করুন।'
+                  : 'Connect Google Drive above to upload files directly to your Drive folder.'
                 : lang === 'ar'
                 ? 'سيتم حساب SHA-256 وتطلب نافذة التأكيد موافقتك قبل الرفع.'
                 : 'SHA-256 is computed locally and confirmation is requested before uploading.'}
             </span>
           </div>
+
+          {/* Direct Drive File URL Attachment (No OAuth Popup Needed) */}
+          <form
+            onSubmit={handleAttachDirectDriveLink}
+            className="pt-3 mt-2 border-t border-stone-200 grid grid-cols-1 md:grid-cols-12 gap-2 items-end text-xs"
+          >
+            <div className="md:col-span-6">
+              <label className="block text-[11px] font-semibold text-stone-700 mb-1 flex items-center gap-1">
+                <Link2 className="w-3.5 h-3.5 text-blue-700" />
+                <span>
+                  {lang === 'bn'
+                    ? 'পপ-আপ ছাড়াই Google Drive ফাইল শেয়ার লিংক সরাসরি যুক্ত করুন:'
+                    : 'Direct Google Drive File Share Link (No-Popup Fallback):'}
+                </span>
+              </label>
+              <input
+                type="url"
+                value={directLinkUrl}
+                onChange={(e) => setDirectLinkUrl(e.target.value)}
+                placeholder="https://drive.google.com/file/d/.../view"
+                className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-stone-50 font-mono text-[11px]"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                {lang === 'bn' ? 'ফাইলের নাম (ঐচ্ছিক):' : 'File Label (Optional):'}
+              </label>
+              <input
+                type="text"
+                value={directLinkName}
+                onChange={(e) => setDirectLinkName(e.target.value)}
+                placeholder="e.g. WPS_2025_Statement.pdf"
+                className="w-full px-2.5 py-1.5 border border-stone-300 rounded-lg bg-stone-50 text-xs"
+              />
+            </div>
+            <div className="md:col-span-3">
+              <button
+                type="submit"
+                className="w-full px-3 py-1.5 rounded-lg bg-blue-700 hover:bg-blue-600 text-white font-bold"
+              >
+                {lang === 'bn' ? 'লিংক যুক্ত করুন' : 'Attach Drive URL'}
+              </button>
+            </div>
+          </form>
         </div>
 
         {/* Drive Files List (When Authenticated) */}
@@ -631,8 +950,12 @@ export const GoogleDriveEvidencePanel: React.FC<GoogleDriveEvidencePanelProps> =
                 </h4>
                 {pendingAction.type === 'create-folders' && (
                   <p className="text-xs text-stone-600 leading-relaxed">
-                    This will create the root folder <strong>Veritas_Oman_Case_1005_1215_2026</strong>{' '}
-                    and its 14 evidence subfolders (01_IDENTITY through 99_ORIGINALS_READ_ONLY) in
+                    This will create the root folder{' '}
+                    <strong>{rootFolderNameDraft || 'Veritas_Oman_Case_1005_1215_2026'}</strong>{' '}
+                    {useCustomRootDraft && extractDriveFolderId(folderUrlDraft)
+                      ? `(inside custom Drive folder ${extractDriveFolderId(folderUrlDraft)})`
+                      : ''}
+                    {' '}and its 14 evidence subfolders (01_IDENTITY through 99_ORIGINALS_READ_ONLY) in
                     your Google Drive.
                   </p>
                 )}

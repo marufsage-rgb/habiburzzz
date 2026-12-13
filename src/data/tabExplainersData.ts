@@ -308,6 +308,29 @@ export const TAB_EXPLAINERS: Record<string, TabExplainedText> = {
       bn: 'ভবিষ্যৎ করণীয়: শুনানির আগে হ্যান্ডস-ফ্রি মোডে অন্তত ৩ বার অনুশীলন করুন এবং গুরুত্বপূর্ণ পয়েন্ট সরাসরি গবেষণা বা কোর্ট পিটিশনে সেভ করুন।',
     },
   },
+  'forensic-suite': {
+    tabId: 'forensic-suite',
+    title: {
+      ar: 'مركز التدقيق الجنائي، الجدول الزمني، دفتر الأستاذ وحاسبة الحقوق',
+      en: 'Forensic Timeline Charts, Dual-Ledger CRUD & Statutory Calculator Suite',
+      bn: 'ফরেনসিক অডিট, টাইমলাইন চার্ট, ডুয়াল-লেজার ও ক্যালকুলেটর স্যুইট',
+    },
+    howItWorks: {
+      ar: 'يجمع هذا القسم الرسوم البيانية للجدول الزمني والخصومات (1,947.700 ر.ع)، وتتبع دفتر الأستاذ المزدوج (شخصي/شركة)، وكشف حساب MARUF LOAN A/C، وحاسبة المادة 61، وخطابات التسوية ونقل الكفالة.',
+      en: 'Combines interactive Recharts deduction/timeline visualizations, Dual-Ledger CRUD (Personal vs Corporate), MARUF LOAN A/C contamination trail, Art. 61 calculator, and Track 1/2 letters in one panel.',
+      bn: 'একই জায়গায় ১,৯৪৭.৭০০ রিয়াল কাটিংয়ের চার্ট, সময়ক্রমিক টাইমলাইন, ব্যক্তিগত ও কোম্পানির ডুয়াল-লেজার হিসাব (যোগ/মুছুন/CSV), MARUF LOAN A/C অডিট, ক্ষতিপূরণ ক্যালকুলেটর ও ট্র্যাক ১/২ চিঠি পাওয়া যাবে।',
+    },
+    caseBenefit: {
+      ar: 'يحول الأرقام والوقائع المبعثرة من عام 2015 إلى 2026 إلى أدلة بصرية ومحاسبية جاهزة للإرسال مباشرة إلى مختبر الذكاء الاصطناعي أو عريضة المحكمة.',
+      en: 'Turns scattered 2015–2026 receipts and sub-ledger rows into visual analytics and statutory calculations ready to push straight into the AI Lab or Final Court Petition.',
+      bn: '২০১৫–২০২৬ সালের সব হিসাব ও তারিখকে চার্ট ও আইনি প্রমাণে রূপান্তর করে সরাসরি AI ল্যাব বা চূড়ান্ত কোর্ট পিটিশনে পাঠানোর সুযোগ দেয়।',
+    },
+    futureAction: {
+      ar: 'المستقبل: سجّل أي إيصالات أو اقتطاعات جديدة في دفتر الأستاذ المزدوج وصدّر الحسابات مباشرة إلى عريضة المحكمة قبل الجلسة.',
+      en: 'Future Action: Keep daily sales/deduction slips updated in the Dual-Ledger Tracker, export CSV backups, and insert verified statutory totals into your Court Petition.',
+      bn: 'ভবিষ্যৎ করণীয়: নতুন কোনো রসিদ বা কর্তনের হিসাব ডুয়াল-লেজারে সংরক্ষণ করুন এবং হিসাবকৃত বকেয়া সরাসরি চূড়ান্ত পিটিশনে যুক্ত করুন।',
+    },
+  },
 };
 
 export interface TrilingualFuturePhase {

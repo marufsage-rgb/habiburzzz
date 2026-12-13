@@ -11,6 +11,7 @@ import {
   Scale,
   Sliders,
   Mic,
+  Activity,
 } from 'lucide-react';
 import { Header } from './components/Header';
 import { LegalMemorandumPage } from './components/LegalMemorandumPage';
@@ -31,11 +32,14 @@ import { CropOcrAiLab } from './components/CropOcrAiLab';
 import { ControlSettingsPanel } from './components/ControlSettingsPanel';
 import { ResearchCourtPetitionStudio } from './components/ResearchCourtPetitionStudio';
 import { ExportPrintCenterModal } from './components/ExportPrintCenterModal';
+import { AllInOneForensicSuite } from './components/AllInOneForensicSuite';
 import { CASE_METADATA, FINANCIAL_CLAIMS } from './data/legalCaseData';
 import { COURT_CHECKLIST_ITEMS } from './data/grievanceData';
 import { DEFAULT_VERITAS_EVIDENCE } from './data/veritasEvidenceData';
+import { DEFAULT_DUAL_LEDGER } from './data/forensicData';
 import {
   DEFAULT_CONTROL_SETTINGS,
+  DEFAULT_DRIVE_CONNECTION,
   DEFAULT_LEGAL_RESEARCH_ENTRIES,
   buildCourtPetitionDraft,
 } from './data/controlDefaults';
@@ -46,7 +50,10 @@ import {
   ChainOfCustodyEntry,
   ControlSystemSettings,
   CourtPetitionDraft,
+  CustomAiAgent,
   CustomCaseNote,
+  DriveConnectionConfig,
+  DualLedgerEntry,
   EvidenceStatus,
   ExportLanguage,
   ExportScopeOptions,
@@ -134,8 +141,16 @@ export default function App() {
         ...DEFAULT_CONTROL_SETTINGS.aiProviders,
         ...(stored.aiProviders || {}),
       },
+      customAgents:
+        Array.isArray(stored.customAgents) && stored.customAgents.length > 0
+          ? stored.customAgents
+          : DEFAULT_CONTROL_SETTINGS.customAgents,
     };
   });
+  const [driveConnection, setDriveConnection] = useState<DriveConnectionConfig>(() => ({
+    ...DEFAULT_DRIVE_CONNECTION,
+    ...readStoredJson<Partial<DriveConnectionConfig>>('driveConnection', {}),
+  }));
   const [aiLabRuns, setAiLabRuns] = useState<AiLabRunRecord[]>(() =>
     readStoredJson<AiLabRunRecord[]>('aiLabRuns', [])
   );
@@ -167,6 +182,10 @@ export default function App() {
     includeClaims: true,
     includeNotes: true,
   });
+  const [dualLedger, setDualLedger] = useState<DualLedgerEntry[]>(() =>
+    readStoredJson<DualLedgerEntry[]>('dualLedger', DEFAULT_DUAL_LEDGER)
+  );
+  const [forwardedAiDirective, setForwardedAiDirective] = useState<string>('');
 
   // Auto-save to localStorage
   useEffect(() => {
@@ -185,9 +204,11 @@ export default function App() {
           veritasEvidence,
           custodyLog,
           controlSettings,
+          driveConnection,
           aiLabRuns,
           researchEntries,
           courtPetitionDraft,
+          dualLedger,
         })
       );
     } catch {
@@ -204,9 +225,11 @@ export default function App() {
     veritasEvidence,
     custodyLog,
     controlSettings,
+    driveConnection,
     aiLabRuns,
     researchEntries,
     courtPetitionDraft,
+    dualLedger,
   ]);
 
   const totalDues = FINANCIAL_CLAIMS.reduce((acc, curr) => acc + curr.amountOMR, 0);
@@ -393,6 +416,27 @@ export default function App() {
     setCustomNotes((prev) => prev.filter((n) => n.id !== id));
   };
 
+  const handleAddCustomAgent = (agent: CustomAiAgent) => {
+    setControlSettings((prev) => ({
+      ...prev,
+      customAgents: [agent, ...(prev.customAgents || DEFAULT_CONTROL_SETTINGS.customAgents)],
+    }));
+  };
+
+  const handleAddLedgerEntry = (entry: Omit<DualLedgerEntry, 'id' | 'short'>) => {
+    const short = Math.max(0, (entry.sales || 0) - (entry.deposit || 0) - (entry.expenses || 0));
+    const created: DualLedgerEntry = {
+      ...entry,
+      id: `dl-${Date.now()}`,
+      short,
+    };
+    setDualLedger((prev) => [created, ...prev]);
+  };
+
+  const handleDeleteLedgerEntry = (id: string) => {
+    setDualLedger((prev) => prev.filter((item) => item.id !== id));
+  };
+
   const handleRestoreBackup = (data: CaseBackupData) => {
     if (data.lang) setLang(data.lang);
     if (data.currentTab) setCurrentTab(data.currentTab);
@@ -402,10 +446,35 @@ export default function App() {
     if (data.caseMetadata) setCaseMetadata(data.caseMetadata);
     if (Array.isArray(data.veritasEvidence)) setVeritasEvidence(data.veritasEvidence);
     if (Array.isArray(data.custodyLog)) setCustodyLog(data.custodyLog);
-    if (data.controlSettings) setControlSettings(data.controlSettings);
+    if (data.controlSettings) {
+      setControlSettings({
+        ...DEFAULT_CONTROL_SETTINGS,
+        ...data.controlSettings,
+        visibleTabs: {
+          ...DEFAULT_CONTROL_SETTINGS.visibleTabs,
+          ...(data.controlSettings.visibleTabs || {}),
+        },
+        aiProviders: {
+          ...DEFAULT_CONTROL_SETTINGS.aiProviders,
+          ...(data.controlSettings.aiProviders || {}),
+        },
+        customAgents:
+          Array.isArray(data.controlSettings.customAgents) &&
+          data.controlSettings.customAgents.length > 0
+            ? data.controlSettings.customAgents
+            : DEFAULT_CONTROL_SETTINGS.customAgents,
+      });
+    }
+    if (data.driveConnection) {
+      setDriveConnection({
+        ...DEFAULT_DRIVE_CONNECTION,
+        ...data.driveConnection,
+      });
+    }
     if (Array.isArray(data.aiLabRuns)) setAiLabRuns(data.aiLabRuns);
     if (Array.isArray(data.researchEntries)) setResearchEntries(data.researchEntries);
     if (data.courtPetitionDraft) setCourtPetitionDraft(data.courtPetitionDraft);
+    if (Array.isArray(data.dualLedger)) setDualLedger(data.dualLedger);
   };
 
   const handleResetDefaults = () => {
@@ -419,8 +488,10 @@ export default function App() {
     setVeritasEvidence(DEFAULT_VERITAS_EVIDENCE);
     setCustodyLog([]);
     setControlSettings(DEFAULT_CONTROL_SETTINGS);
+    setDriveConnection(DEFAULT_DRIVE_CONNECTION);
     setAiLabRuns([]);
     setResearchEntries(DEFAULT_LEGAL_RESEARCH_ENTRIES);
+    setDualLedger(DEFAULT_DUAL_LEDGER);
     setCourtPetitionDraft(
       buildCourtPetitionDraft(
         CASE_METADATA,
@@ -444,7 +515,8 @@ export default function App() {
       custodyLog,
       caseMetadata,
       researchEntries,
-      courtPetitionDraft
+      courtPetitionDraft,
+      dualLedger
     );
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -512,7 +584,9 @@ export default function App() {
                         : `البلاغ الكيدي: ${caseMetadata.desertionRefApproved} (تظلم REFXG 20261009001)`}
                     </span>
                     <span className="bg-emerald-950/80 text-emerald-300 border border-emerald-700/60 px-2.5 py-0.5 rounded">
-                      {lang === 'bn' ? `মামলা নং: ${caseMetadata.sjcCaseNo}` : `الدعوى: ${caseMetadata.sjcCaseNo}`}
+                      {lang === 'bn'
+                        ? `মামলা নং: ${caseMetadata.sjcCaseNo}${caseMetadata.seebCaseNo ? ` · ${caseMetadata.seebCaseNo}` : ''}`
+                        : `الدعوى: ${caseMetadata.sjcCaseNo}${caseMetadata.seebCaseNo ? ` · ${caseMetadata.seebCaseNo}` : ''}`}
                     </span>
                   </div>
                 </div>
@@ -618,6 +692,19 @@ export default function App() {
                     <span>{lang === 'bn' ? 'ছবি ক্রপ ও AI OCR ল্যাব' : 'Crop Image & AI OCR Lab'}</span>
                   </button>
                   <button
+                    onClick={() => setCurrentTab('forensic-suite')}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                  >
+                    <Activity className="w-4 h-4 text-amber-200" />
+                    <span>
+                      {lang === 'bn'
+                        ? 'ফরেনসিক চার্ট, লেজার ও ক্যালকুলেটর'
+                        : lang === 'ar'
+                        ? 'التدقيق والجدول ودفتر الأستاذ'
+                        : 'Forensic Charts & Dual-Ledger'}
+                    </span>
+                  </button>
+                  <button
                     onClick={() => setCurrentTab('petition-research')}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
                   >
@@ -721,6 +808,8 @@ export default function App() {
               onAddEvidenceItem={handleAddEvidenceItem}
               onDeleteEvidenceItem={handleDeleteEvidenceItem}
               onRecordEvidenceFile={handleRecordEvidenceFile}
+              driveConnection={driveConnection}
+              onUpdateDriveConnection={setDriveConnection}
             />
           )}
 
@@ -747,6 +836,9 @@ export default function App() {
               }
               onAppendToPetition={handleAppendToPetition}
               onOpenSettingsTab={() => setCurrentTab('control-studio')}
+              onAddCustomAgent={handleAddCustomAgent}
+              initialDirective={forwardedAiDirective}
+              onClearInitialDirective={() => setForwardedAiDirective('')}
             />
           )}
 
@@ -792,6 +884,8 @@ export default function App() {
               veritasEvidence={veritasEvidence}
               custodyLog={custodyLog}
               onRecordEvidenceFile={handleRecordEvidenceFile}
+              driveConnection={driveConnection}
+              onUpdateDriveConnection={setDriveConnection}
             />
           )}
 
@@ -813,6 +907,33 @@ export default function App() {
 
           {currentTab === 'financial' && (
             <FinancialReconciliationSheet lang={lang} />
+          )}
+
+          {currentTab === 'forensic-suite' && (
+            <AllInOneForensicSuite
+              lang={lang}
+              caseMetadata={caseMetadata}
+              dualLedger={dualLedger}
+              onAddLedgerEntry={handleAddLedgerEntry}
+              onDeleteLedgerEntry={handleDeleteLedgerEntry}
+              onSendToAiLab={(promptText) => {
+                setForwardedAiDirective(promptText);
+                setCurrentTab('ocr-lab');
+              }}
+              onInsertIntoPetition={handleAppendToPetition}
+              onAddResearchEntry={(title, statutoryRef, summary, sourceProvider) =>
+                handleAddResearch({
+                  title,
+                  titleBn: lang === 'bn' ? title : undefined,
+                  titleAr: lang === 'ar' ? title : undefined,
+                  statutoryRef,
+                  summary,
+                  summaryBn: lang === 'bn' ? summary : undefined,
+                  summaryAr: lang === 'ar' ? summary : undefined,
+                  sourceProvider,
+                })
+              }
+            />
           )}
 
           {currentTab === 'defense' && (
@@ -933,6 +1054,7 @@ export default function App() {
         veritasEvidence={veritasEvidence}
         researchEntries={researchEntries}
         courtPetitionDraft={courtPetitionDraft}
+        driveFolderUrl={driveConnection.mainFolderUrl}
       />
 
       {/* Multi-Language Print & Export Center Modal (AR / BN / EN | PDF / Excel / CSV / Text / HTML) */}
@@ -978,6 +1100,8 @@ export default function App() {
         aiLabRuns={aiLabRuns}
         researchEntries={researchEntries}
         courtPetitionDraft={courtPetitionDraft}
+        driveConnection={driveConnection}
+        dualLedger={dualLedger}
         onRestoreBackup={handleRestoreBackup}
         onResetDefaults={handleResetDefaults}
         onAddNote={handleAddNote}

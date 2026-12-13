@@ -6,6 +6,7 @@ import {
 import { EVIDENCE_DOCUMENTS } from '../data/legalCaseData';
 import {
   ChainOfCustodyEntry,
+  DriveConnectionConfig,
   EvidenceDocument,
   Language,
   VeritasEvidenceItem,
@@ -34,6 +35,8 @@ interface EvidencePhotosVaultProps {
     driveFileUrl?: string;
     notes?: string;
   }) => void;
+  driveConnection?: DriveConnectionConfig;
+  onUpdateDriveConnection?: (next: DriveConnectionConfig) => void;
 }
 
 export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
@@ -43,6 +46,8 @@ export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
   veritasEvidence = [],
   custodyLog = [],
   onRecordEvidenceFile,
+  driveConnection,
+  onUpdateDriveConnection,
 }) => {
   const [activeCategory, setActiveCategory] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState<string>('');
@@ -144,7 +149,7 @@ export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
       </div>
 
       {/* Drive Evidence Tablet Infographic (from court_evidence_drive_archive) */}
-      <DriveEvidenceTablet lang={lang} />
+      <DriveEvidenceTablet lang={lang} driveFolderUrl={driveConnection?.mainFolderUrl} />
 
       {/* Live Google Drive Sign-In, 14-Folder Sync & SHA-256 Upload Panel */}
       {onRecordEvidenceFile && veritasEvidence.length > 0 && (
@@ -153,6 +158,8 @@ export const EvidencePhotosVault: React.FC<EvidencePhotosVaultProps> = ({
           evidenceItems={veritasEvidence}
           custodyLog={custodyLog}
           onRecordEvidenceFile={onRecordEvidenceFile}
+          driveConnection={driveConnection}
+          onUpdateDriveConnection={onUpdateDriveConnection}
         />
       )}
 

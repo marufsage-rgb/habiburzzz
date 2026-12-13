@@ -42,13 +42,74 @@ const liveAi = hasGeminiKey
     })
   : null;
 
-type ProviderId = 'gemini' | 'groq' | 'deepseek' | 'openai';
+function getGeminiKey(): string | undefined {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  if (!key || key === 'MY_GEMINI_API_KEY') return undefined;
+  return key;
+}
+
+function isGeminiKeyPlaceholder(): boolean {
+  const key = process.env.GEMINI_API_KEY?.trim();
+  return Boolean(key && key.startsWith('__AISTUDIO'));
+}
+
+function getGeminiClient(): GoogleGenAI | null {
+  const apiKey = getGeminiKey();
+  if (!apiKey) return null;
+  if (sharedGeminiClient && apiKey === geminiApiKey) return sharedGeminiClient;
+  return new GoogleGenAI({
+    apiKey,
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
+function getTtsGeminiClient(): GoogleGenAI | null {
+  const apiKey = getGeminiKey();
+  if (!apiKey) return null;
+  if (ttsAi && apiKey === geminiApiKey) return ttsAi;
+  return new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
+function getLiveGeminiClient(): GoogleGenAI | null {
+  const apiKey = getGeminiKey();
+  if (!apiKey) return null;
+  if (liveAi && apiKey === geminiApiKey) return liveAi;
+  return new GoogleGenAI({
+    apiKey,
+    apiVersion: 'v1beta',
+    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+  });
+}
+
+type ProviderId =
+  | 'gemini'
+  | 'groq'
+  | 'deepseek'
+  | 'openai'
+  | 'openrouter'
+  | 'wai'
+  | 'anthropic';
+
 type LabTaskMode = 'ocr' | 'agent-analysis' | 'legal-research' | 'court-petition';
+
+interface CustomAgentInput {
+  id: string;
+  name: string;
+  role: string;
+  provider: ProviderId | 'auto';
+  model?: string;
+  systemPrompt?: string;
+}
 
 interface LabRequestBody {
   mode?: LabTaskMode;
   providers?: ProviderId[];
   modelOverrides?: Partial<Record<ProviderId, string>>;
+  customAgents?: CustomAgentInput[];
   imageBase64?: string;
   imageMimeType?: string;
   ocrText?: string;
@@ -59,7 +120,8 @@ interface LabRequestBody {
 }
 
 interface ProviderResult {
-  provider: ProviderId;
+  provider: ProviderId | string;
+  agentId?: string;
   label: string;
   model: string;
   status: 'ok' | 'missing_key' | 'error';
@@ -76,11 +138,11 @@ const VALID_GEMINI_MODELS = new Set([
   'gemini-4-carbon',
 ]);
 
-function getGeminiClient(): GoogleGenAI | null {
-  return sharedGeminiClient;
-}
-
-function buildSystemInstruction(mode: LabTaskMode, language: 'ar' | 'en' | 'bn'): string {
+function buildSystemInstruction(
+  mode: LabTaskMode,
+  language: 'ar' | 'en' | 'bn',
+  extraSystemPrompt?: string
+): string {
   const langLabel =
     language === 'ar'
       ? 'Arabic primary with exact English/Latin reference IDs preserved'
@@ -91,16 +153,20 @@ function buildSystemInstruction(mode: LabTaskMode, language: 'ar' | 'en' | 'bn')
   const veritasGuard =
     'VERITAS POLICY: Never fabricate dates, amounts, or article numbers. Never mark an unverified fact as legally settled unless grounded in the provided document or Oman Labour Law (Royal Decree 53/2023: Art. 12(3) retaliatory complaint dismissal, Art. 53 contract/role mismatch, Art. 61 EOSB >= 1 basic wage/year not Art. 37, Art. 63-68 disciplinary investigation/notice and Art. 68 25% cap on proven intentional loss/damage, Art. 82 certified sick leave not Art. 66).';
 
+  const customBlock = extraSystemPrompt?.trim()
+    ? `\n\nAGENT ROLE DIRECTIVE:\n${extraSystemPrompt.trim()}`
+    : '';
+
   if (mode === 'ocr') {
-    return `${veritasGuard} Output Language: ${langLabel}. Perform faithful, verbatim OCR transcription of every Arabic and English line, stamp, table cell, ID number, date, CR number, contract number, wage figure, and verification UUID visible in the cropped document image. Then list structured key-value fields at the bottom.`;
+    return `${veritasGuard} Output Language: ${langLabel}. Perform faithful, verbatim OCR transcription of every Arabic and English line, stamp, table cell, ID number, date, CR number, contract number, wage figure, and verification UUID visible in the cropped document image. Then list structured key-value fields at the bottom.${customBlock}`;
   }
   if (mode === 'legal-research') {
-    return `${veritasGuard} Output Language: ${langLabel}. Conduct Oman Labour Law (Royal Decree 53/2023) legal research correlating the provided case records, OCR text, timeline chronology, and active evidence matrix. Flag gaps requiring original physical proof.`;
+    return `${veritasGuard} Output Language: ${langLabel}. Conduct Oman Labour Law (Royal Decree 53/2023) legal research correlating the provided case records, OCR text, timeline chronology, and active evidence matrix. Flag gaps requiring original physical proof.${customBlock}`;
   }
   if (mode === 'court-petition') {
-    return `${veritasGuard} Draft a formal Arabic court pleading / memorandum section (مع ملخص إنجليزي موجز عند الحاجة) ready for Barka Primary Court (المحكمة الابتدائية ببركاء), citing verified evidence IDs (E-01..) and verified Royal Decree 53/2023 articles.`;
+    return `${veritasGuard} Draft a formal Arabic court pleading / memorandum section (مع ملخص موجز عند الحاجة) ready for Barka Primary Court (المحكمة الابتدائية ببركاء), citing verified evidence IDs (E-01..) and verified Royal Decree 53/2023 articles.${customBlock}`;
   }
-  return `${veritasGuard} Output Language: ${langLabel}. Audit the provided document/OCR text for evidentiary value, timeline contradictions (e.g., complaint before desertion notice), wage discrepancies (WPS vs registered 60 OMR contract), and recommended physical folder placement.`;
+  return `${veritasGuard} Output Language: ${langLabel}. Audit the provided document/OCR text for evidentiary value, timeline contradictions (e.g., complaint before desertion notice), wage discrepancies (WPS vs registered 60 OMR contract), and recommended physical folder placement.${customBlock}`;
 }
 
 function buildUserPrompt(body: LabRequestBody): string {
@@ -142,7 +208,8 @@ function formatGeminiError(rawMsg: string): string {
 
 async function runGeminiProvider(
   body: LabRequestBody,
-  requestedModel?: string
+  requestedModel?: string,
+  extraSystemPrompt?: string
 ): Promise<ProviderResult> {
   const started = Date.now();
   const model =
@@ -165,8 +232,8 @@ async function runGeminiProvider(
 
   try {
     const mode = body.mode || 'ocr';
-    const language = body.language || 'ar';
-    const systemInstruction = buildSystemInstruction(mode, language);
+    const language = body.language || 'bn';
+    const systemInstruction = buildSystemInstruction(mode, language, extraSystemPrompt);
     const promptText = buildUserPrompt(body);
 
     const parts: Array<
@@ -217,6 +284,111 @@ async function runGeminiProvider(
   }
 }
 
+async function runAnthropicProvider(
+  body: LabRequestBody,
+  requestedModel?: string,
+  extraSystemPrompt?: string
+): Promise<ProviderResult> {
+  const started = Date.now();
+  const model = requestedModel?.trim() || 'claude-3-5-sonnet-latest';
+  const apiKey = process.env.ANTHROPIC_API_KEY?.trim();
+  if (!apiKey) {
+    return {
+      provider: 'anthropic',
+      label: 'Anthropic Claude Agent',
+      model,
+      status: 'missing_key',
+      durationMs: Date.now() - started,
+      output: '',
+      error: 'Configure ANTHROPIC_API_KEY in Settings > Secrets to enable Claude Agent.',
+    };
+  }
+
+  try {
+    const mode = body.mode || 'ocr';
+    const language = body.language || 'bn';
+    const systemInstruction = buildSystemInstruction(mode, language, extraSystemPrompt);
+    const userText = buildUserPrompt(body);
+
+    const contentParts: Array<
+      | { type: 'text'; text: string }
+      | {
+          type: 'image';
+          source: { type: 'base64'; media_type: string; data: string };
+        }
+    > = [];
+
+    if (body.imageBase64) {
+      contentParts.push({
+        type: 'image',
+        source: {
+          type: 'base64',
+          media_type: body.imageMimeType || 'image/png',
+          data: body.imageBase64,
+        },
+      });
+    }
+    contentParts.push({ type: 'text', text: userText });
+
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+      },
+      body: JSON.stringify({
+        model,
+        max_tokens: 2048,
+        system: systemInstruction,
+        messages: [{ role: 'user', content: contentParts }],
+      }),
+    });
+
+    const data = (await res.json()) as {
+      content?: Array<{ type: string; text?: string }>;
+      error?: { message?: string };
+    };
+
+    if (!res.ok) {
+      return {
+        provider: 'anthropic',
+        label: 'Anthropic Claude Agent',
+        model,
+        status: 'error',
+        durationMs: Date.now() - started,
+        output: '',
+        error: data?.error?.message || `HTTP ${res.status} from Anthropic`,
+      };
+    }
+
+    const textOut = (data.content || [])
+      .filter((c) => c.type === 'text' && c.text)
+      .map((c) => c.text)
+      .join('\n')
+      .trim();
+
+    return {
+      provider: 'anthropic',
+      label: 'Anthropic Claude Agent',
+      model,
+      status: 'ok',
+      durationMs: Date.now() - started,
+      output: textOut,
+    };
+  } catch (err) {
+    return {
+      provider: 'anthropic',
+      label: 'Anthropic Claude Agent',
+      model,
+      status: 'error',
+      durationMs: Date.now() - started,
+      output: '',
+      error: err instanceof Error ? err.message : 'Anthropic request failed.',
+    };
+  }
+}
+
 async function discoverGroqModel(apiKey: string, supportsVisionNeeded: boolean): Promise<string | null> {
   try {
     const res = await fetch('https://api.groq.com/openai/v1/models', {
@@ -240,11 +412,16 @@ async function discoverGroqModel(apiKey: string, supportsVisionNeeded: boolean):
 }
 
 async function runOpenAiCompatibleProvider(
-  provider: 'groq' | 'deepseek' | 'openai',
+  provider: 'groq' | 'deepseek' | 'openai' | 'openrouter' | 'wai',
   body: LabRequestBody,
-  requestedModel?: string
+  requestedModel?: string,
+  extraSystemPrompt?: string
 ): Promise<ProviderResult> {
   const started = Date.now();
+  const waiBaseUrl =
+    process.env.WAI_BASE_URL?.trim() || 'https://openrouter.ai/api/v1/chat/completions';
+  const waiDefaultModel = process.env.WAI_MODEL?.trim() || 'openai/gpt-4o-mini';
+
   const configMap = {
     groq: {
       label: 'Groq Fast OCR / Agent',
@@ -270,10 +447,53 @@ async function runOpenAiCompatibleProvider(
       defaultVisionModel: 'gpt-4o-mini',
       supportsVision: true,
     },
+    openrouter: {
+      label: 'OpenRouter Multi-Model Agent',
+      envKey: 'OPENROUTER_API_KEY',
+      url: 'https://openrouter.ai/api/v1/chat/completions',
+      defaultTextModel: 'openai/gpt-4o-mini',
+      defaultVisionModel: 'openai/gpt-4o-mini',
+      supportsVision: true,
+    },
+    wai: {
+      label: 'WAI Custom AI Agent Gateway',
+      envKey: 'WAI_API_KEY',
+      url: waiBaseUrl,
+      defaultTextModel: waiDefaultModel,
+      defaultVisionModel: waiDefaultModel,
+      supportsVision: true,
+    },
   } as const;
 
   const cfg = configMap[provider];
-  const apiKey = process.env[cfg.envKey]?.trim();
+  let apiKey = process.env[cfg.envKey]?.trim();
+  let effectiveUrl: string = cfg.url;
+
+  // Smart key resolution for OpenRouter and WAI so users with OPENROUTER_API_KEY or WAI_API_KEY work seamlessly
+  if (!apiKey && provider === 'openrouter') {
+    const maybeOpenAi = process.env.OPENAI_API_KEY?.trim();
+    if (maybeOpenAi?.startsWith('sk-or-v1-')) {
+      apiKey = maybeOpenAi;
+    }
+  }
+  if (!apiKey && provider === 'wai') {
+    const fallbackOpenRouter = process.env.OPENROUTER_API_KEY?.trim();
+    const fallbackOpenAi = process.env.OPENAI_API_KEY?.trim();
+    const fallbackGroq = process.env.GROQ_API_KEY?.trim();
+    if (fallbackOpenRouter) {
+      apiKey = fallbackOpenRouter;
+      effectiveUrl = 'https://openrouter.ai/api/v1/chat/completions';
+    } else if (fallbackOpenAi) {
+      apiKey = fallbackOpenAi;
+      effectiveUrl = fallbackOpenAi.startsWith('sk-or-v1-')
+        ? 'https://openrouter.ai/api/v1/chat/completions'
+        : 'https://api.openai.com/v1/chat/completions';
+    } else if (fallbackGroq) {
+      apiKey = fallbackGroq;
+      effectiveUrl = 'https://api.groq.com/openai/v1/chat/completions';
+    }
+  }
+
   if (!apiKey) {
     return {
       provider,
@@ -282,15 +502,18 @@ async function runOpenAiCompatibleProvider(
       status: 'missing_key',
       durationMs: Date.now() - started,
       output: '',
-      error: `Configure ${cfg.envKey} in Settings > Secrets to enable ${cfg.label} on the server.`,
+      error: `Configure ${cfg.envKey} in AI Studio Settings > Secrets to enable ${cfg.label}.`,
     };
   }
 
   // Detect if user placed an OpenRouter key (sk-or-v1-...) into any provider secret
-  const isOpenRouterKey = apiKey.startsWith('sk-or-v1-');
+  const isOpenRouterKey =
+    provider === 'openrouter' ||
+    apiKey.startsWith('sk-or-v1-') ||
+    effectiveUrl.includes('openrouter.ai');
   const endpointUrl = isOpenRouterKey
     ? 'https://openrouter.ai/api/v1/chat/completions'
-    : cfg.url;
+    : effectiveUrl;
 
   const hasImage = Boolean(body.imageBase64);
   let model =
@@ -305,15 +528,20 @@ async function runOpenAiCompatibleProvider(
     } else if (!model.includes('/')) {
       model = 'google/gemini-2.5-flash';
     }
+  } else if (effectiveUrl.includes('api.groq.com') && model.includes('/') && !/llama|qwen|meta-llama/i.test(model)) {
+    model = 'llama-3.3-70b-versatile';
   }
 
   const mode = body.mode || 'ocr';
-  const language = body.language || 'ar';
-  const systemInstruction = buildSystemInstruction(mode, language);
+  const language = body.language || 'bn';
+  const systemInstruction = buildSystemInstruction(mode, language, extraSystemPrompt);
   const userText = buildUserPrompt(body);
 
   const makePayload = (chosenModel: string) => {
-    const canSendVision = cfg.supportsVision && (!provider || provider !== 'groq' || /scout|maverick|vision|llama-4/i.test(chosenModel));
+    const isGroqEndpoint = endpointUrl.includes('api.groq.com');
+    const canSendVision =
+      cfg.supportsVision &&
+      (!isGroqEndpoint || /scout|maverick|vision|llama-4/i.test(chosenModel));
     const userContent =
       hasImage && canSendVision
         ? [
@@ -367,9 +595,10 @@ async function runOpenAiCompatibleProvider(
     // If Groq rejects model ID (tier / deprecation), auto-discover active model and retry once
     if (
       !res.ok &&
-      provider === 'groq' &&
-      !isOpenRouterKey &&
-      /does not exist|do not have access/i.test(data?.error?.message || '')
+      endpointUrl.includes('api.groq.com') &&
+      /does not exist|do not have access|decommissioned|not found/i.test(
+        data?.error?.message || ''
+      )
     ) {
       const discovered = await discoverGroqModel(apiKey, hasImage);
       if (discovered && discovered !== model) {
@@ -391,7 +620,7 @@ async function runOpenAiCompatibleProvider(
     if (!res.ok) {
       return {
         provider,
-        label: isOpenRouterKey ? `${cfg.label} (OpenRouter)` : cfg.label,
+        label: isOpenRouterKey && provider !== 'openrouter' ? `${cfg.label} (OpenRouter)` : cfg.label,
         model,
         status: 'error',
         durationMs: Date.now() - started,
@@ -403,7 +632,7 @@ async function runOpenAiCompatibleProvider(
     const content = data?.choices?.[0]?.message?.content || '';
     return {
       provider,
-      label: isOpenRouterKey ? `${cfg.label} (OpenRouter)` : cfg.label,
+      label: isOpenRouterKey && provider !== 'openrouter' ? `${cfg.label} (OpenRouter)` : cfg.label,
       model,
       status: 'ok',
       durationMs: Date.now() - started,
@@ -422,35 +651,165 @@ async function runOpenAiCompatibleProvider(
   }
 }
 
+async function runSingleProviderDispatch(
+  provider: ProviderId,
+  body: LabRequestBody,
+  requestedModel?: string,
+  extraSystemPrompt?: string
+): Promise<ProviderResult> {
+  if (provider === 'gemini') {
+    return runGeminiProvider(body, requestedModel, extraSystemPrompt);
+  }
+  if (provider === 'anthropic') {
+    return runAnthropicProvider(body, requestedModel, extraSystemPrompt);
+  }
+  return runOpenAiCompatibleProvider(provider, body, requestedModel, extraSystemPrompt);
+}
+
+async function runCustomAgent(
+  agent: CustomAgentInput,
+  body: LabRequestBody
+): Promise<ProviderResult> {
+  const effectiveBody: LabRequestBody = {
+    ...body,
+    mode:
+      agent.role === 'ocr' ||
+      agent.role === 'agent-analysis' ||
+      agent.role === 'legal-research' ||
+      agent.role === 'court-petition'
+        ? agent.role
+        : body.mode || 'agent-analysis',
+  };
+
+  if (agent.provider !== 'auto') {
+    const res = await runSingleProviderDispatch(
+      agent.provider,
+      effectiveBody,
+      agent.model || body.modelOverrides?.[agent.provider],
+      agent.systemPrompt
+    );
+    return {
+      ...res,
+      provider: `agent:${agent.id}`,
+      agentId: agent.id,
+      label: agent.name,
+    };
+  }
+
+  // 'auto' picks first configured working provider in priority order
+  const order: ProviderId[] = [
+    'wai',
+    'openrouter',
+    'groq',
+    'openai',
+    'gemini',
+    'deepseek',
+    'anthropic',
+  ];
+  let lastResult: ProviderResult | null = null;
+  for (const cand of order) {
+    const res = await runSingleProviderDispatch(
+      cand,
+      effectiveBody,
+      agent.model || body.modelOverrides?.[cand],
+      agent.systemPrompt
+    );
+    lastResult = res;
+    if (res.status === 'ok') {
+      return {
+        ...res,
+        provider: `agent:${agent.id}`,
+        agentId: agent.id,
+        label: `${agent.name} (${cand.toUpperCase()})`,
+      };
+    }
+  }
+  return {
+    provider: `agent:${agent.id}`,
+    agentId: agent.id,
+    label: agent.name,
+    model: agent.model || 'auto',
+    status: lastResult?.status || 'missing_key',
+    durationMs: lastResult?.durationMs || 0,
+    output: '',
+    error:
+      lastResult?.error ||
+      'No active AI secret configured in Settings > Secrets. Add GROQ_API_KEY, OPENAI_API_KEY, OPENROUTER_API_KEY, WAI_API_KEY, or GEMINI_API_KEY.',
+  };
+}
+
 async function startServer() {
   const app = express();
   app.use(express.json({ limit: '16mb' }));
 
   app.get('/api/ai/providers', (_req, res) => {
+    const geminiConfigured = Boolean(getGeminiKey());
+    const groqConfigured = Boolean(process.env.GROQ_API_KEY?.trim());
+    const deepseekConfigured = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
+    const openaiConfigured = Boolean(process.env.OPENAI_API_KEY?.trim());
+    const openrouterConfigured = Boolean(
+      process.env.OPENROUTER_API_KEY?.trim() ||
+        process.env.OPENAI_API_KEY?.trim()?.startsWith('sk-or-v1-')
+    );
+    const waiConfigured = Boolean(
+      process.env.WAI_API_KEY?.trim() || openrouterConfigured || openaiConfigured || groqConfigured
+    );
+    const anthropicConfigured = Boolean(process.env.ANTHROPIC_API_KEY?.trim());
+
     res.json({
-      gemini: Boolean(process.env.GEMINI_API_KEY && process.env.GEMINI_API_KEY !== 'MY_GEMINI_API_KEY'),
-      groq: Boolean(process.env.GROQ_API_KEY),
-      deepseek: Boolean(process.env.DEEPSEEK_API_KEY),
-      openai: Boolean(process.env.OPENAI_API_KEY),
+      gemini: geminiConfigured,
+      groq: groqConfigured,
+      deepseek: deepseekConfigured,
+      openai: openaiConfigured,
+      openrouter: openrouterConfigured,
+      wai: waiConfigured,
+      anthropic: anthropicConfigured,
+      diagnostics: {
+        geminiPlaceholderDetected: isGeminiKeyPlaceholder(),
+        waiBaseUrl:
+          process.env.WAI_BASE_URL?.trim() || 'https://openrouter.ai/api/v1/chat/completions',
+      },
     });
+  });
+
+  app.post('/api/ai/test', async (req, res) => {
+    const { provider, model } = (req.body || {}) as {
+      provider?: ProviderId;
+      model?: string;
+    };
+    const target: ProviderId = provider || 'gemini';
+    const result = await runSingleProviderDispatch(
+      target,
+      {
+        mode: 'agent-analysis',
+        language: 'en',
+        ocrText: 'Connection health test. Reply strictly with: OK',
+        customPrompt: 'Reply strictly with: OK',
+      },
+      model
+    );
+    res.json(result);
   });
 
   app.post('/api/ai/lab', async (req, res) => {
     const body = (req.body || {}) as LabRequestBody;
-    const requestedProviders: ProviderId[] =
-      Array.isArray(body.providers) && body.providers.length > 0
-        ? body.providers
-        : ['gemini'];
+    const requestedProviders: ProviderId[] = Array.isArray(body.providers)
+      ? body.providers
+      : [];
+    const customAgents: CustomAgentInput[] = Array.isArray(body.customAgents)
+      ? body.customAgents
+      : [];
 
-    const tasks = requestedProviders.map((provider) => {
-      const requestedModel = body.modelOverrides?.[provider];
-      if (provider === 'gemini') {
-        return runGeminiProvider(body, requestedModel);
-      }
-      return runOpenAiCompatibleProvider(provider, body, requestedModel);
-    });
+    if (requestedProviders.length === 0 && customAgents.length === 0) {
+      requestedProviders.push('gemini');
+    }
 
-    const results = await Promise.all(tasks);
+    const providerTasks = requestedProviders.map((provider) =>
+      runSingleProviderDispatch(provider, body, body.modelOverrides?.[provider])
+    );
+    const agentTasks = customAgents.map((agent) => runCustomAgent(agent, body));
+
+    const results = await Promise.all([...providerTasks, ...agentTasks]);
     res.json({
       mode: body.mode || 'ocr',
       executedAt: new Date().toISOString(),
@@ -535,7 +894,7 @@ async function startServer() {
     const requestedProviders: ProviderId[] =
       Array.isArray(body.providers) && body.providers.length > 0
         ? body.providers
-        : ['gemini', 'openai', 'groq', 'deepseek'];
+        : ['gemini', 'wai', 'openrouter', 'openai', 'groq', 'deepseek', 'anthropic'];
 
     const results: ProviderResult[] = [];
     let winner: ProviderResult | null = null;
@@ -549,10 +908,11 @@ async function startServer() {
         customPrompt: systemPrompt,
         ocrText: combinedPrompt,
       };
-      const result =
-        provider === 'gemini'
-          ? await runGeminiProvider(syntheticBody, requestedModel)
-          : await runOpenAiCompatibleProvider(provider, syntheticBody, requestedModel);
+      const result = await runSingleProviderDispatch(
+        provider,
+        syntheticBody,
+        requestedModel
+      );
       results.push(result);
       if (result.status === 'ok' && result.output.trim()) {
         winner = result;
@@ -579,7 +939,8 @@ async function startServer() {
       return;
     }
 
-    if (!ttsAi) {
+    const ttsClient = getTtsGeminiClient();
+    if (!ttsClient) {
       res.json({
         status: 'unavailable',
         error: 'GEMINI_API_KEY not configured for Gemini TTS; using browser voice synthesis.',
@@ -588,7 +949,7 @@ async function startServer() {
     }
 
     try {
-      const response = await ttsAi.models.generateContent({
+      const response = await ttsClient.models.generateContent({
         model: 'gemini-3.8-flash-lite-tts',
         contents: [
           {
@@ -648,9 +1009,10 @@ async function startServer() {
     }
 
     // 1. Try Gemini audio transcription if configured
-    if (sharedGeminiClient) {
+    const transcribeClient = getGeminiClient();
+    if (transcribeClient) {
       try {
-        const response = await sharedGeminiClient.models.generateContent({
+        const response = await transcribeClient.models.generateContent({
           model: 'gemini-3.5-transcribe',
           contents: {
             parts: [
@@ -735,11 +1097,12 @@ async function startServer() {
   });
 
   wss.on('connection', async (clientWs, req) => {
-    if (!liveAi) {
+    const liveClient = getLiveGeminiClient();
+    if (!liveClient) {
       clientWs.send(
         JSON.stringify({
           error:
-            'Gemini Live API requires an active GEMINI_API_KEY in Settings > Secrets. Switch to Hands-Free Hybrid Voice mode to talk using OpenRouter / Groq.',
+            'Gemini Live API requires an active GEMINI_API_KEY in Settings > Secrets. Switch to Hands-Free Hybrid Voice mode to talk using OpenRouter / WAI / Groq.',
         })
       );
       clientWs.close();
@@ -752,7 +1115,7 @@ async function startServer() {
     const voiceName = reqUrl.searchParams.get('voice') || 'Zephyr';
 
     try {
-      const session = await liveAi.live.connect({
+      const session = await liveClient.live.connect({
         model: 'gemini-4-live',
         config: {
           responseModalities: [Modality.AUDIO],

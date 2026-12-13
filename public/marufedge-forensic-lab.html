@@ -1,0 +1,919 @@
+<!doctype html>
+<html lang="bn" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MarufEdge Forensic Lab — Oman Labour Court & Evidence Portal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&family=Hind+Siliguri:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --navy:#0b1f3a;
+  --navy2:#1d2c41;
+  --navy3:#2c3f5a;
+  --gold:#c9a227;
+  --gold2:#e9c65a;
+  --gold3:#fdf9ec;
+  --bg:#f3f2ee;
+  --card:#ffffff;
+  --text:#1c1917;
+  --muted:#78716c;
+  --line:#e7e5e4;
+  --ok:#16a34a;
+  --warn:#d97706;
+  --err:#dc2626;
+  --r:12px;
+}
+[data-theme="dark"]{
+  --navy:#060c1a;
+  --navy2:#0e172a;
+  --navy3:#1e293b;
+  --bg:#0a0f1a;
+  --card:#121a2b;
+  --text:#e5e7eb;
+  --line:#1e293b;
+  --muted:#94a3b8;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{
+  font-family:'Hind Siliguri',system-ui,sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  line-height:1.65;
+  font-size:14px;
+}
+body[data-lang="ar"]{font-family:'Cairo','Amiri',sans-serif;direction:rtl}
+body[data-lang="en"]{font-family:'Plus Jakarta Sans',sans-serif;direction:ltr}
+
+/* Layout */
+.app-layout{display:flex;min-height:100vh}
+.sidebar{
+  width:280px;background:var(--navy);color:#e2e8f0;
+  display:flex;flex-direction:column;flex-shrink:0;
+  position:fixed;top:0;bottom:0;inset-inline-start:0;z-index:40;
+  border-inline-end:1px solid rgba(255,255,255,0.08);
+  transition:transform .3s ease;
+}
+.main-wrapper{
+  flex:1;margin-inline-start:280px;
+  display:flex;flex-direction:column;min-width:0;
+}
+@media (max-width:900px){
+  .sidebar{transform:translateX(-100%)}
+  body[data-lang="ar"] .sidebar{transform:translateX(100%)}
+  .sidebar.open{transform:translateX(0)}
+  .main-wrapper{margin-inline-start:0}
+}
+
+/* Header */
+.topbar{
+  background:var(--card);border-bottom:1px solid var(--line);
+  padding:.75rem 1.25rem;display:flex;align-items:center;
+  justify-content:space-between;gap:1rem;position:sticky;top:0;z-index:30;
+}
+.brand-strip{display:flex;align-items:center;gap:.6rem;font-weight:700}
+.brand-badge{
+  background:rgba(201,162,39,.15);color:var(--gold);
+  border:1px solid rgba(201,162,39,.3);padding:.2rem .5rem;
+  border-radius:6px;font-size:.72rem;font-mono:true;
+}
+
+/* Nav items */
+.nav-group-title{
+  font-size:.68rem;text-transform:uppercase;letter-spacing:.7px;
+  color:#94a3b8;padding:.6rem .8rem .2rem;font-weight:700;
+}
+.nav-btn{
+  width:100%;text-align:start;background:transparent;border:0;
+  color:#cbd5e1;padding:.55rem .8rem;border-radius:8px;
+  font-family:inherit;font-size:.82rem;font-weight:600;
+  cursor:pointer;display:flex;align-items:center;gap:.6rem;
+  transition:.15s;
+}
+.nav-btn:hover{background:rgba(255,255,255,.08);color:#fff}
+.nav-btn.active{background:var(--gold);color:var(--navy);font-weight:700}
+
+/* Content */
+.content-area{max-width:1200px;width:100%;margin:0 auto;padding:1.5rem}
+.card{
+  background:var(--card);border:1px solid var(--line);
+  border-radius:var(--r);padding:1.4rem;margin-bottom:1.25rem;
+  box-shadow:0 1px 3px rgba(0,0,0,.03);
+}
+.card h2{
+  font-size:1.25rem;color:var(--navy);font-weight:700;
+  margin-bottom:.5rem;display:flex;align-items:center;gap:.5rem;
+}
+[data-theme="dark"] .card h2{color:#f1f5f9}
+
+/* Table */
+table.data-table{width:100%;border-collapse:collapse;font-size:.85rem;margin-top:.75rem}
+table.data-table th{
+  background:var(--navy);color:#fff;padding:.65rem .8rem;
+  text-align:start;font-weight:600;font-size:.8rem;
+}
+table.data-table td{padding:.6rem .8rem;border-bottom:1px solid var(--line)}
+table.data-table tr:nth-child(even) td{background:rgba(0,0,0,.015)}
+table.data-table .total-row td{
+  background:var(--gold)!important;color:var(--navy);
+  font-weight:700;font-size:.95rem;
+}
+.mono{font-family:'JetBrains Mono',monospace}
+
+/* Alerts */
+.alert{
+  padding:.8rem 1rem;border-radius:10px;margin-bottom:.75rem;
+  font-size:.84rem;display:flex;gap:.65rem;align-items:flex-start;
+  border:1px solid;line-height:1.5;
+}
+.alert.err{background:#fef2f2;border-color:#fca5a5;color:#991b1b}
+.alert.warn{background:#fffbeb;border-color:#fde68a;color:#92400e}
+.alert.ok{background:#f0fdf4;border-color:#bbf7d0;color:#166534}
+.alert.info{background:#eff6ff;border-color:#bfdbfe;color:#1e40af}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;gap:.4rem;padding:.5rem 1rem;
+  border-radius:8px;border:1px solid var(--line);background:var(--card);
+  color:inherit;font-family:inherit;font-weight:700;font-size:.8rem;
+  cursor:pointer;transition:.15s;
+}
+.btn:hover{border-color:var(--gold);color:var(--navy)}
+.btn.primary{background:var(--navy);color:#fff;border-color:var(--navy)}
+.btn.primary:hover{background:var(--navy2)}
+.btn.gold{background:var(--gold);color:var(--navy);border-color:var(--gold)}
+.btn.gold:hover{background:var(--gold2)}
+
+/* Print Layout */
+@media print{
+  body{background:#fff!important;color:#000!important}
+  .no-print,.sidebar,.topbar,.nav-btn,.btn,button{display:none!important}
+  .main-wrapper{margin:0!important;padding:0!important}
+  .content-area{max-width:none!important;padding:0!important;margin:0!important}
+  .section-panel{display:none!important}
+  #sec-court-petition{display:block!important}
+  .a4-print-page{
+    width:210mm!important;min-height:297mm!important;
+    padding:14mm 16mm!important;margin:0 auto!important;
+    page-break-after:always!important;box-shadow:none!important;
+    border:0!important;
+  }
+  .a4-print-page:last-child{page-break-after:auto!important}
+  @page{size:A4 portrait;margin:0}
+}
+</style>
+</head>
+<body data-lang="bn" data-theme="light">
+
+<div class="app-layout">
+  
+  <!-- Sidebar -->
+  <aside class="sidebar no-print" id="appSidebar">
+    <div style="padding:1rem;border-bottom:1px solid rgba(255,255,255,0.08);display:flex;align-items:center;justify-content:space-between">
+      <div>
+        <div style="font-weight:800;font-size:.95rem;color:#fff">⚖️ MarufEdge Forensic</div>
+        <div style="font-size:.7rem;color:var(--gold);font-family:monospace">Royal Decree 53/2023</div>
+      </div>
+      <button onclick="toggleSidebar()" class="btn" style="padding:.2rem .4rem;display:none" id="closeSidebarBtn">✕</button>
+    </div>
+
+    <div style="flex:1;overflow-y:auto;padding:.5rem">
+      <div class="nav-group-title">الرئيسية / Main</div>
+      <button class="nav-btn active" onclick="showSec('dashboard')">🏠 Dashboard (ড্যাশবোর্ড)</button>
+      <button class="nav-btn" onclick="showSec('forensic-audit')">📊 Forensic Audit (1,947 OMR)</button>
+      <button class="nav-btn" onclick="showSec('statutory-violations')">🚨 ৫টি আইনি লঙ্ঘন (Violations)</button>
+
+      <div class="nav-group-title">الأدلة / Evidence</div>
+      <button class="nav-btn" onclick="showSec('evidence-vault')">🗄️ Evidence Vault (৭৯+ প্রমাণ)</button>
+      <button class="nav-btn" onclick="showSec('dual-ledger')">📑 Dual-Ledger Tracker (CRUD)</button>
+      <button class="nav-btn" onclick="showSec('sub-ledger')">🔍 Sub-Ledger Contamination</button>
+
+      <div class="nav-group-title">التحليل / Analysis</div>
+      <button class="nav-btn" onclick="showSec('ai-lab')">🤖 AI Judicial Lab (Gemini)</button>
+      <button class="nav-btn" onclick="showSec('calculator')">🧮 Statutory Calculator (EOSB)</button>
+
+      <div class="nav-group-title">الخطابات / Letters</div>
+      <button class="nav-btn" onclick="showSec('strategic-letters')">✉️ Strategic Letters (Track 1/2)</button>
+      <button class="nav-btn" onclick="showSec('court-petition')">📄 Court Petition & Cover (A4)</button>
+
+      <div class="nav-group-title">النظام / System</div>
+      <button class="nav-btn" onclick="showSec('settings')">⚙️ Settings & Backup (JSON)</button>
+    </div>
+  </aside>
+
+  <!-- Main Area -->
+  <div class="main-wrapper">
+    <header class="topbar no-print">
+      <div style="display:flex;align-items:center;gap:.6rem">
+        <button onclick="toggleSidebar()" class="btn" style="padding:.4rem .6rem">☰</button>
+        <div class="brand-strip">
+          <span>Habibur Rahman (Maruf)</span>
+          <span class="brand-badge">CRT2601-3344</span>
+        </div>
+      </div>
+
+      <div style="display:flex;align-items:center;gap:.4rem">
+        <button onclick="setAppLang('bn')" class="btn">বাংলা</button>
+        <button onclick="setAppLang('en')" class="btn">EN</button>
+        <button onclick="setAppLang('ar')" class="btn">العربية</button>
+        <button onclick="window.print()" class="btn gold">🖨️ Print A4</button>
+      </div>
+    </header>
+
+    <div class="content-area">
+
+      <!-- SECTION 1: DASHBOARD -->
+      <section id="sec-dashboard" class="section-panel">
+        <div class="card">
+          <h2>🏠 কেস সারসংক্ষেপ — সিব ও বারকা আদালত</h2>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+            মামলা নম্বর: <b>CTR2601-3344</b> (সিব প্রাথমিক আদালত — শ্রম সার্কিট) ও <b>1005/1215/2026</b> (বারকা আদালত)।
+          </p>
+
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin-bottom:1rem">
+            <div style="padding:.9rem;background:var(--bg);border-radius:10px">
+              <div style="font-size:.7rem;color:var(--muted);font-weight:700">মোট আইনি দাবি</div>
+              <div style="font-size:1.4rem;font-weight:800;color:var(--gold);font-family:monospace">7,642.000 OMR</div>
+              <div style="font-size:.7rem;color:var(--muted)">EOSB + বকেয়া বেতন + অবৈধ কর্তন</div>
+            </div>
+            <div style="padding:.9rem;background:var(--bg);border-radius:10px">
+              <div style="font-size:.7rem;color:var(--muted);font-weight:700">প্রকৃত WPS বেতন</div>
+              <div style="font-size:1.4rem;font-weight:800;color:var(--ok);font-family:monospace">250.000 OMR</div>
+              <div style="font-size:.7rem;color:var(--muted)">ব্যাংক মাস্কাট প্রমাণিত (৬০ রিয়াল ভুয়া)</div>
+            </div>
+            <div style="padding:.9rem;background:var(--bg);border-radius:10px">
+              <div style="font-size:.7rem;color:var(--muted);font-weight:700">চাকরির সময়কাল</div>
+              <div style="font-size:1.4rem;font-weight:800;color:var(--navy);font-family:monospace">11 Years</div>
+              <div style="font-size:.7rem;color:var(--muted)">জুলাই ২০১৫ – ২০২৬ (নিরবচ্ছিন্ন)</div>
+            </div>
+            <div style="padding:.9rem;background:var(--bg);border-radius:10px">
+              <div style="font-size:.7rem;color:var(--muted);font-weight:700">মাসিক পিক সেলস</div>
+              <div style="font-size:1.4rem;font-weight:800;color:var(--warn);font-family:monospace">53,000 OMR</div>
+              <div style="font-size:.7rem;color:var(--muted)">বারকা শাখা ম্যানেজার ও ১৮০ ক্লায়েন্ট</div>
+            </div>
+          </div>
+
+          <div class="alert err">
+            <span>🚨</span>
+            <div><b>পাসপোর্ট আটকে রাখা আইনত দণ্ডনীয়:</b> ওমান শ্রম আইনের ৬ ও ১৪৭ ধারা অনুযায়ী ৫০০–১,০০০ রিয়াল জরিমানা।</div>
+          </div>
+          <div class="alert warn">
+            <span>⚠️</span>
+            <div><b>WPS ৩ দিনের নিয়ম (MD 729/2024):</b> ৩ দিনের মধ্যে বেতন না দিলে ৫০ রিয়াল জরিমানা ও ভিসা ব্লক।</div>
+          </div>
+          <div class="alert ok">
+            <span>✅</span>
+            <div><b>ওমানে অবস্থানের আইনগত অধিকার:</b> ধারা ১১৪ অনুযায়ী চূড়ান্ত নিষ্পত্তি পর্যন্ত ওমানে বৈধ অবস্থানের অধিকার।</div>
+          </div>
+          <div class="alert info">
+            <span>ℹ️</span>
+            <div><b>আদালত ফি ১০০% মওকুফ:</b> ধারা ১২০ অনুযায়ী শ্রম মামলার কোনো কোর্ট ফি প্রদান করতে হবে না।</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 2: FORENSIC AUDIT -->
+      <section id="sec-forensic-audit" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>📊 ফরেনসিক অডিট রিপোর্ট — ১,৯৪৭.৭০০ ওমানি রিয়াল</h2>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+            আল ইয়ারমুক এলএলসি কর্তৃক বেতন থেকে কেটে নেওয়া অবৈধ ৭টি খাতের বিস্তারিত প্রমাণ:
+          </p>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>খাতের বিবরণ (Item)</th>
+                <th>বাস্তব প্রমাণ ও পটভূমি (Classification)</th>
+                <th style="text-align:end">পরিমাণ (OMR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>1</td><td>মাসিক বেআইনি বেতন কর্তন</td><td>৫০ রিয়াল × ১২ মাস কোনো লিখিত সম্মতি ছাড়া</td><td style="text-align:end" class="mono">600.000</td></tr>
+              <tr><td>2</td><td>করোনাকালীন জোরপূর্বক কোয়ারেন্টাইন জরিমানা</td><td>শ্রমিক নিজে টিকিট ও খরচ বহন করলেও বেতন কাটা হয়</td><td style="text-align:end" class="mono">600.000</td></tr>
+              <tr><td>3</td><td>কাস্টমার দেনা শ্রমিকের ওপর চাপানো</td><td>কোম্পানির ডেলিভারি দেরির কারণে বকেয়া দেনা</td><td style="text-align:end" class="mono">100.000</td></tr>
+              <tr><td>4</td><td>মেডিকেল ছুটির বেতন কর্তন</td><td>২৭/০১/২০২৬ ডাক্তার সনদ থাকা সত্ত্বেও ৩ দিনের বেতন কাটা</td><td style="text-align:end" class="mono">25.000</td></tr>
+              <tr><td>5</td><td>অন্য শ্রমিকের দেনা ঢুকিয়ে জালিয়াতি</td><td>শাহজাহান (৩০০) ও হাফেজ (১০০) মারুফের খাতায় জুড়ে দেওয়া</td><td style="text-align:end" class="mono">400.000</td></tr>
+              <tr><td>6</td><td>কোম্পানির অরিডু ইন্টারনেট বিল কর্তন</td><td>ওয়ার্কশপের লাইন শ্রমিকের আইডিতে নিয়ে বিল বকেয়া রাখা</td><td style="text-align:end" class="mono">220.000</td></tr>
+              <tr><td>7</td><td>ভুয়া শ্রমিক কর কর্তন</td><td>কোনো সরকারি অনুমোদন ছাড়া খাতার মধ্যে বসানো কর্তন</td><td style="text-align:end" class="mono">2.700</td></tr>
+              <tr class="total-row">
+                <td colspan="3">সর্বমোট ফরেনসিক অডিট কর্তন</td>
+                <td style="text-align:end" class="mono">1,947.700 OMR</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <div style="background:#0b1f3a;color:#f8fafc;padding:1.2rem;border-radius:10px;margin-top:1.5rem">
+            <h3 style="color:var(--gold2);font-size:.95rem;margin-bottom:.5rem">January / February 2026 Salary Reconstruction (Monospace):</h3>
+            <pre class="mono" style="font-size:.8rem;line-height:1.6;overflow-x:auto">
+(+) Contractual Gross Base Wage (WPS Baseline):       + 250.000 OMR
+(-) Shortage / Arbitrary Loan Deduction:             -  50.000 OMR
+(-) Unlawful Absence Cut (3 days @ 8.333 OMR):        -  25.000 OMR (Violates Art. 66 Medical Leave)
+(-) Coerced Medical Advance Recovery:                -  15.000 OMR
+(-) Arbitrary "Worker Tax" Deduction:                 -   2.700 OMR
+─────────────────────────────────────────────────────────────────
+Total Unlawful Deductions Confiscated:               -  92.700 OMR
+═════════════════════════════════════════════════════════════════
+NET EXECUTED SALARY DISBURSED:                         157.300 OMR
+
+ACTUAL EXECUTION SPLIT:
+ • Bank Muscat WPS Bank Transfer (Error/Slashed):       80.000 OMR  (29/01/2026)
+ • Cash Complementary Handed After Written Protest:     77.300 OMR  (02/02/2026)
+─────────────────────────────────────────────────────────────────
+TOTAL RECEIVED BY WORKER:                              157.300 OMR
+            </pre>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 3: STATUTORY VIOLATIONS -->
+      <section id="sec-statutory-violations" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>🚨 মালিকপক্ষের ৫টি প্রধান আইনি লঙ্ঘন (Royal Decree 53/2023)</h2>
+          <div style="display:grid;gap:1rem;margin-top:1rem">
+            <div style="padding:1rem;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2">
+              <div style="font-weight:700;color:#991b1b">১. পাসপোর্ট জব্দ রাখা (ধারা ৬ ও ১৪৭) — ফৌজদারি অপরাধ</div>
+              <p style="font-size:.85rem;color:#7f1d1d">১১ বছর ধরে মূল পাসপোর্ট আটকে রাখা হয়েছে। জরিমানা ৫০০–১,০০০ রিয়াল প্রতি শ্রমিকের জন্য।</p>
+            </div>
+            <div style="padding:1rem;border:1px solid #fde68a;border-radius:10px;background:#fffbeb">
+              <div style="font-weight:700;color:#92400e">২. সার্ভিস বেনিফিট ফাঁকি (ধারা ৩৭)</div>
+              <p style="font-size:.85rem;color:#78350f">প্রকৃত বেতন ২৫০ রিয়াল হলেও ৬০ রিয়ালের ভুয়া চুক্তি দেখিয়ে গ্র্যাচুইটি চুরি করার অপচেষ্টা।</p>
+            </div>
+            <div style="padding:1rem;border:1px solid #fca5a5;border-radius:10px;background:#fef2f2">
+              <div style="font-weight:700;color:#991b1b">৩. বেআইনি কর্তন (ধারা ৫৫ ও ৫৮)</div>
+              <p style="font-size:.85rem;color:#7f1d1d">আইনে সর্বোচ্চ ১৫-২৫% কাটার সীমা থাকলেও বেতনের ৭০% পর্যন্ত কেটে মাত্র ৮০ রিয়াল দেওয়া হয়েছে।</p>
+            </div>
+            <div style="padding:1rem;border:1px solid #bfdbfe;border-radius:10px;background:#eff6ff">
+              <div style="font-weight:700;color:#1e40af">৪. ১১ বছরের ৩৩০ দিনের সঞ্চিত ছুটি অনাদায়ী (ধারা ৫৮ ও ৬৬)</div>
+              <p style="font-size:.85rem;color:#1e3a8a">১১ বছরে প্রতি বছরের ৩০ দিন করে মোট ৩৩০ দিনের বাৎসরিক ছুটির টাকা বকেয়া রাখা হয়েছে (২,৭৫০ রিয়াল)।</p>
+            </div>
+            <div style="padding:1rem;border:1px solid #e9d5ff;border-radius:10px;background:#faf5ff">
+              <div style="font-weight:700;color:#6b21a8">৫. মেডিকেল ছুটির বেতন কর্তন (ধারা ৬৬)</div>
+              <p style="font-size:.85rem;color:#581c87">২৭/০১/২০২৬ তারিখের ডাক্তার-অনুমোদিত ছুটি থাকা সত্ত্বেও ৩ দিনের ২৫ রিয়াল বেআইনিভাবে কাটা হয়েছে।</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 5: DUAL LEDGER TRACKER -->
+      <section id="sec-dual-ledger" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>📑 ডুয়াল-লেজার ট্র্যাকার (Dual-Ledger Separation)</h2>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.8rem;margin:1rem 0">
+            <div style="padding:.8rem;background:var(--bg);border-radius:8px">
+              <div style="font-size:.7rem;color:var(--muted)">ব্যক্তিগত কর্তন (Personal)</div>
+              <div style="font-size:1.3rem;font-weight:700;color:var(--navy);font-family:monospace" id="statPersonal">0.000 OMR</div>
+            </div>
+            <div style="padding:.8rem;background:var(--bg);border-radius:8px">
+              <div style="font-size:.7rem;color:var(--muted)">কোম্পানির দায় (Corporate)</div>
+              <div style="font-size:1.3rem;font-weight:700;color:var(--warn);font-family:monospace" id="statCorporate">0.000 OMR</div>
+            </div>
+            <div style="padding:.8rem;background:var(--bg);border-radius:8px">
+              <div style="font-size:.7rem;color:var(--muted)">মোট রেকর্ড সংখ্যা</div>
+              <div style="font-size:1.3rem;font-weight:700;color:var(--ok);font-family:monospace" id="statCount">0</div>
+            </div>
+          </div>
+
+          <!-- Add Entry Form -->
+          <div style="background:var(--bg);padding:1rem;border-radius:10px;margin-bottom:1rem">
+            <h3 style="font-size:.9rem;font-weight:700;margin-bottom:.6rem">নতুন এন্ট্রি যোগ করুন:</h3>
+            <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:.6rem;font-size:.8rem">
+              <div>
+                <label>Date</label>
+                <input type="date" id="ledDate" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px">
+              </div>
+              <div>
+                <label>Total Sales</label>
+                <input type="number" id="ledSales" step="0.001" value="0" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px">
+              </div>
+              <div>
+                <label>Deposit</label>
+                <input type="number" id="ledDeposit" step="0.001" value="0" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px">
+              </div>
+              <div>
+                <label>Expenses</label>
+                <input type="number" id="ledExp" step="0.001" value="0" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px">
+              </div>
+              <div>
+                <label>Deduction</label>
+                <input type="number" id="ledDed" step="0.001" value="0" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px">
+              </div>
+              <div>
+                <label>Ledger Type</label>
+                <select id="ledType" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px">
+                  <option value="HABIBUR_PERSONAL">HABIBUR_PERSONAL</option>
+                  <option value="OWNER_CORPORATE">OWNER_CORPORATE</option>
+                </select>
+              </div>
+            </div>
+            <div style="margin-top:.6rem">
+              <input type="text" id="ledNote" placeholder="Note / Voucher details" style="width:100%;padding:.4rem;border:1px solid #ccc;border-radius:6px;font-size:.8rem">
+            </div>
+            <div style="margin-top:.6rem;text-align:end">
+              <button onclick="addLedgerEntry()" class="btn gold">Save Entry</button>
+            </div>
+          </div>
+
+          <table class="data-table" id="dualLedgerTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Type</th>
+                <th>Sales</th>
+                <th>Deposit</th>
+                <th>Expenses</th>
+                <th>Short</th>
+                <th>Deduction</th>
+                <th>Note</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dualLedgerBody"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 6: SUB-LEDGER CONTAMINATION -->
+      <section id="sec-sub-ledger" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>🔍 সাব-লেজার টেম্পারিং ও হিসাব দূষণ (MARUF LOAN A/C)</h2>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+            কোম্পানির সাব-লেজারে অন্য কর্মচারীর ঋণ ঢুকিয়ে মারুফের নামে ভুয়া ঘাটতি তৈরির অকাট্য অডিট ট্রেইল:
+          </p>
+
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Voucher</th>
+                <th>Narrative</th>
+                <th style="text-align:end">Debit (OMR)</th>
+                <th style="text-align:end">Credit (OMR)</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>13-03-2021</td><td>Dnt:5</td><td>BANK MUSCAT NAZAR TICKET / SALARY / ETC MARUF</td><td style="text-align:end">—</td><td style="text-align:end" class="mono">509.300</td></tr>
+              <tr style="background:#fef3c7;font-weight:700"><td>11-12-2021</td><td>Pmt:2080</td><td>SHAJAHAN ADVANCE (অন্য শ্রমিকের দেনা মারুফের হিসাবে!)</td><td style="text-align:end" class="mono" style="color:#b91c1c">300.000</td><td style="text-align:end">—</td></tr>
+              <tr style="background:#fef3c7;font-weight:700"><td>20-12-2021</td><td>Pmt:2110</td><td>HAFEZ LOAN (অন্য শ্রমিকের ঋণ মারুফের হিসাবে!)</td><td style="text-align:end" class="mono" style="color:#b91c1c">100.000</td><td style="text-align:end">—</td></tr>
+              <tr><td>02-01-2022</td><td>Rct:4608</td><td>Cash / SHAJAHAN 250. BALANCE</td><td style="text-align:end">—</td><td style="text-align:end" class="mono">50.000</td></tr>
+              <tr style="background:#dcfce7;font-weight:700"><td>06-07-2024</td><td>Final Stmt</td><td>চূড়ান্ত ব্যালেন্স: মারুফ কোনো দেনাদার ছিলেন না (+21.80 রিয়াল পেতেন!)</td><td style="text-align:end">—</td><td style="text-align:end" class="mono" style="color:#15803d">+21.800</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- SECTION 7: AI LAB -->
+      <section id="sec-ai-lab" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>🤖 মারুফ এআই জুডিশিয়াল ল্যাব (Gemini / OpenRouter / Groq)</h2>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+            ওমান শ্রম আইনের সুনির্দিষ্ট ধারার উদ্ধৃতিসহ প্রমাণ বিশ্লেষণ ও আদালতের মেমোরেন্ডাম জেনারেটর:
+          </p>
+
+          <div style="margin-bottom:1rem">
+            <textarea id="aiPrompt" rows="3" style="width:100%;padding:.6rem;border:1px solid #ccc;border-radius:8px;font-family:inherit;font-size:.85rem">قم بتحليل النزاع العمالي للعامل حبيب الرحمن (معروف) ضد شركة اليرموك الحديثة للتجارة ش.م.م واستخرج الدفوع القانونية الجوهرية وفق قانون العمل العماني (المرسوم السلطاني 53/2023).</textarea>
+          </div>
+
+          <div style="display:flex;gap:.5rem;flex-wrap:wrap;margin-bottom:1rem">
+            <button onclick="runAiAnalysis()" class="btn gold">⚡ Run Legal Analysis</button>
+            <button onclick="clearAiOutput()" class="btn">Clear</button>
+          </div>
+
+          <div id="aiOutputBox" style="background:#0b1f3a;color:#fef08a;padding:1.2rem;border-radius:10px;font-size:.85rem;line-height:1.7;white-space:pre-wrap;display:none" dir="rtl"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 8: STATUTORY CALCULATOR -->
+      <section id="sec-calculator" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>🧮 রয়্যাল ডিক্রি ৫৩/২০২৩ ভিত্তিক স্বয়ংক্রিয় ক্ষতিপূরণ ক্যালকুলেটর</h2>
+          
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1rem;margin:1rem 0">
+            <div>
+              <label>মূল বেতন (Basic Salary OMR):</label>
+              <input type="number" id="calcWage" value="250" oninput="calcStatutory()" style="width:100%;padding:.5rem;border:1px solid #ccc;border-radius:6px;font-weight:700">
+            </div>
+            <div>
+              <label>চাকরির মেয়াদ (Years):</label>
+              <input type="number" id="calcYears" value="11" oninput="calcStatutory()" style="width:100%;padding:.5rem;border:1px solid #ccc;border-radius:6px;font-weight:700">
+            </div>
+            <div>
+              <label>অনাদায়ী ছুটির দিন (Leave Days):</label>
+              <input type="number" id="calcLeaveDays" value="330" oninput="calcStatutory()" style="width:100%;padding:.5rem;border:1px solid #ccc;border-radius:6px;font-weight:700">
+            </div>
+            <div>
+              <label>অবৈধ কর্তন (Deductions OMR):</label>
+              <input type="number" id="calcDeductions" value="1947.700" step="0.001" oninput="calcStatutory()" style="width:100%;padding:.5rem;border:1px solid #ccc;border-radius:6px;font-weight:700">
+            </div>
+          </div>
+
+          <div style="background:#0b1f3a;color:#fff;padding:1.2rem;border-radius:10px;margin-top:1rem">
+            <div style="font-size:.85rem;color:var(--gold2);margin-bottom:.5rem">হিসাবের ধাপসমূহ (Step-by-Step Breakdown):</div>
+            <div id="calcBreakdown" style="font-size:.85rem;line-height:1.8"></div>
+            <div style="margin-top:1rem;padding-top:.8rem;border-top:1px solid rgba(255,255,255,.2);font-size:1.4rem;font-weight:800;color:var(--gold)" id="calcTotal">
+              Total: 7,072.700 OMR
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- SECTION 9: STRATEGIC LETTERS -->
+      <section id="sec-strategic-letters" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>✉️ কৌশলগত আইনি চিঠি (Strategic Letters)</h2>
+          <div style="margin-bottom:1rem">
+            <button onclick="showLetter('track1')" class="btn primary" id="btnTrack1">Track 1: Formal Legal Appeal</button>
+            <button onclick="showLetter('track2')" class="btn" id="btnTrack2">Track 2: NOC & Release Request</button>
+          </div>
+
+          <div id="letterContent" style="background:#fafaf9;border:1px solid #e7e5e4;padding:1.5rem;border-radius:10px;font-size:.85rem;line-height:1.7;white-space:pre-wrap"></div>
+        </div>
+      </section>
+
+      <!-- SECTION 10: COURT PETITION & COVER (A4 PRINT PAGES) -->
+      <section id="sec-court-petition" class="section-panel" style="display:none">
+        
+        <!-- ================= A4 PAGE 1: ARABIC FOLDER COVER ================= -->
+        <div class="a4-print-page card" dir="rtl" style="font-family:'Amiri','Cairo',serif">
+          <div style="text-align:center;border-bottom:3px double var(--gold);padding-bottom:12px;margin-bottom:16px">
+            <div style="font-size:12pt;font-weight:700;color:var(--navy)">سلطنة عمان — المجلس الأعلى للقضاء</div>
+            <div style="font-size:10pt;color:#555">المحكمة الابتدائية بالسيب / بركاء — الدائرة العمالية</div>
+            <div style="font-size:15pt;font-weight:700;color:var(--navy);margin-top:6px">حافظة مستندات وأدلة قضائية (Master Evidence Cover)</div>
+            <div style="font-size:10pt;color:#333;font-family:monospace;margin-top:4px">
+              الدعوى: CRT2601-3344 / 1005-1215-2026 | الشكوى: REF2603150080
+            </div>
+          </div>
+
+          <div style="background:#fafaf7;border:1px solid #ddd;padding:10px 14px;border-radius:8px;font-size:10.5pt;margin-bottom:14px">
+            <div><b>المدعي (العامل):</b> حبيب الرحمن عبد البارك (معروف) — الرقم المدني: 103352388</div>
+            <div><b>المدعى عليها:</b> شركة اليرموك الحديثة للتجارة ش.م.م (س.ت: 1834525)</div>
+            <div><b>مدة الخدمة:</b> 11 سنة متصلة من يوليو 2015م حتى 2026م (مدير فرع بركاء)</div>
+          </div>
+
+          <h3 style="font-size:12pt;color:var(--navy);border-bottom:1.5px solid var(--gold);padding-bottom:4px;margin-bottom:8px">
+            فهرس محتويات الطيات الأربع المعتمدة (Evidence Index):
+          </h3>
+
+          <div style="font-size:10pt;line-height:1.7">
+            <p><b>[✓] الطيّة الأولى:</b> البطاقة المدنية (103352388)، إثبات احتجاز الجواز الأصلي، إيصال شكوى العمل (REF2603150080)، وتظلم بلاغ الهروب (REFXG20261009001).</p>
+            <p><b>[✓] الطيّة الثانية:</b> كشوفات حساب بنك مسقط (WPS 250 OMR)، كشف حساب القرض الفرعي (اقتطاع 50 ر.ع)، وتكاليف حجر كوفيد (600 ر.ع)، وفاتورة أوريدو (217 ر.ع).</p>
+            <p><b>[✓] الطيّة الثالثة:</b> إثبات صفة مدير الفرع ومبيعات 53,000 ر.ع، كشوفات Focus ERP باسم MARUF، ورخصة القيادة وتوزيع المقاطع.</p>
+            <p><b>[✓] الطيّة الرابعة:</b> إثبات تغيير كلمة سر النظام واصطناع عجز 2,200 ر.ع، الشهادة الطبية 27/01/2026م، وتذاكر الطيران الملغاة.</p>
+          </div>
+
+          <div style="background:var(--gold);color:var(--navy);padding:10px 14px;border-radius:6px;font-weight:700;font-size:11pt;margin:16px 0;display:flex;justify-content:space-between">
+            <span>إجمالي المطالبات الواجبة الأداء:</span>
+            <span class="mono">7,642.000 OMR</span>
+          </div>
+
+          <div style="margin-top:30px;display:flex;justify-content:space-between;border-top:1px dashed #999;padding-top:12px;font-size:10pt">
+            <div>
+              توقيع مقدم الطلب (العامل):<br>
+              <div style="border-bottom:1.5px solid #333;width:160px;margin-top:25px"></div>
+            </div>
+            <div style="text-align:left">
+              التاريخ:<br>
+              <span class="mono">____ / ____ / 2026م</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- ================= A4 PAGE 2: ARABIC COURT PETITION ================= -->
+        <div class="a4-print-page card" dir="rtl" style="font-family:'Amiri','Cairo',serif">
+          <div style="text-align:center;border-bottom:3px double var(--gold);padding-bottom:10px;margin-bottom:14px">
+            <div style="font-size:11pt;font-weight:700;color:var(--navy)">سلطنة عمان — المجلس الأعلى للقضاء</div>
+            <div style="font-size:13pt;font-weight:700;color:var(--navy);margin-top:4px">المحكمة الابتدائية بالسيب — الدائرة العمالية</div>
+            <div style="font-size:9.5pt;color:#444;font-family:monospace">
+              رقم الدعوى: CRT2601-3344 | الشكوى: REF2603150080 / REF2607290085
+            </div>
+          </div>
+
+          <div style="font-size:10pt;font-weight:700;background:#f8f7f3;padding:8px 12px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px">
+            الموضوع: مذكرة دعوى عمالية وبسط وقائع وتفنيد بلاغ الهروب الكيدي (7,642.000 ر.ع)
+          </div>
+
+          <div style="font-size:9.5pt;line-height:1.65">
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin-bottom:4px">أولاً: وقائع الدعوى والتعسف الإداري</div>
+            <p>1. عمل المدعي منذ يوليو 2015م (11 سنة خدمة متصلة) كمدير لفرع بركاء ومبيعات 53,000 ر.ع شهرياً، رغم تسجيل مهنته صورياً كـ "نادل طعام / عامل شحن".</p>
+            <p>2. الراتب الأساسي الثابت بنظام حماية الأجور (WPS) لدى بنك مسقط هو 250 ر.ع، وهو الحجة القاطعة التي تدحض أي عقد صوري بـ 60 ر.ع.</p>
+            <p>3. قامت الشركة بخصم 50 ر.ع شهرياً، و600 ر.ع كوفيد، و217 ر.ع هاتف أوريدو، ليصل صافي ما يستلمه إلى 60–80 ر.ع فقط.</p>
+            <p>4. سجلت الشركة بلاغ هروب كيدي (DCA-20260802114) أثناء وجود شكوى قائمة، وتظلم منه العامل برقم (REFXG 20261009001).</p>
+
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin:8px 0 4px">ثانياً: الأسانيد القانونية (المرسوم السلطاني 53/2023)</div>
+            <p>• المادة (37): مكافأة نهاية الخدمة كاملة عن 11 سنة على أجر 250 ر.ع.</p>
+            <p>• المواد (55، 58، 59): حظر الاستقطاع دون موافقة كتابية أو حكم قضائي.</p>
+            <p>• المادة (66): استحقاق بدل الإجازات السنوية والمرضية المدفوعة.</p>
+            <p>• المادة (114): حق العامل في البقاء بعمان حتى الفصل النهائي بالدعوى.</p>
+
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin:8px 0 4px">ثالثاً: جدول المطالبات المالية التفصيلية</div>
+            <table class="data-table" style="font-size:9pt;margin:4px 0 8px">
+              <thead>
+                <tr><th>البند</th><th>السند القانوني</th><th style="text-align:end">المبلغ (ر.ع)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>مكافأة نهاية الخدمة (EOSB)</td><td>المادة 37 — 11 سنة</td><td style="text-align:end" class="mono">2,125.000</td></tr>
+                <tr><td>متأخرات أجور كورونا</td><td>حماية الأجور — 12 شهراً</td><td style="text-align:end" class="mono">3,000.000</td></tr>
+                <tr><td>رد الخصومات غير القانونية</td><td>المواد 55، 58، 59</td><td style="text-align:end" class="mono">1,417.000</td></tr>
+                <tr><td>بدل الإجازات السنوية المجمعة</td><td>المادة 66 — 11 سنة</td><td style="text-align:end" class="mono">1,100.000</td></tr>
+                <tr class="total-row"><td colspan="2">الإجمالي المطلوب الحكم به فوراً</td><td style="text-align:end" class="mono">7,642.000 OMR</td></tr>
+              </tbody>
+            </table>
+
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin:8px 0 4px">رابعاً: الطلبات الختامية</div>
+            <p>1. إلزام المدعى عليها بدفع 7,642.000 ر.ع. | 2. إلغاء وشطب بلاغ الهروب الكيدي. | 3. تسليم جواز السفر الأصلي فوراً. | 4. منح رخصة نقل الكفالة.</p>
+          </div>
+
+          <div style="margin-top:25px;display:flex;justify-content:space-between;border-top:1px dashed #999;padding-top:10px;font-size:9.5pt">
+            <div>المدعي: حبيب الرحمن عبد البارك (معروف)<br><div style="border-bottom:1.5px solid #333;width:150px;margin-top:20px"></div></div>
+            <div style="text-align:left">التاريخ: <span class="mono">____ / ____ / 2026م</span></div>
+          </div>
+        </div>
+
+        <!-- ================= A4 PAGE 3: ENGLISH OFFICIAL PETITION ================= -->
+        <div class="a4-print-page card" dir="ltr" style="font-family:'Plus Jakarta Sans',sans-serif">
+          <div style="text-align:center;border-bottom:3px double var(--gold);padding-bottom:10px;margin-bottom:14px">
+            <div style="font-size:11pt;font-weight:700;color:var(--navy)">SULTANATE OF OMAN — SUPREME JUDICIAL COUNCIL</div>
+            <div style="font-size:13pt;font-weight:700;color:var(--navy);margin-top:4px">SEEB PRIMARY COURT — LABOUR CIRCUIT</div>
+            <div style="font-size:9.5pt;color:#444;font-family:monospace">
+              Case Ref: CTR2601-3344 | MOL Ref: REF2603150080 / REF2607290085
+            </div>
+          </div>
+
+          <div style="font-size:10pt;font-weight:700;background:#f8f7f3;padding:8px 12px;border:1px solid #ddd;border-radius:6px;margin-bottom:12px">
+            Subject: Statement of Labour Claim & Rebuttal of Malicious Absconding Report (7,642.000 OMR)
+          </div>
+
+          <div style="font-size:9.5pt;line-height:1.65">
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin-bottom:4px">1. Statement of Facts & Employer Breaches</div>
+            <p>1. Claimant continuously served Defendant for 11 years (July 2015–2026) as Barka Branch Manager achieving 53,000 OMR/month sales, despite employer misclassifying his visa title as "Waiter/Loader".</p>
+            <p>2. Contractual basic wage established via Bank Muscat WPS records is 250 OMR/month, overriding the coerced 60 OMR paper contract.</p>
+            <p>3. Employer unlawfully deducted 50 OMR/month, 600 OMR COVID penalty, and 217 OMR Ooredoo line costs, slashing net payouts to 60–80 OMR.</p>
+            <p>4. Employer filed false runaway report (DCA-20260802114) during active labour proceedings.</p>
+
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin:8px 0 4px">2. Statutory Grounds (Royal Decree No. 53/2023)</div>
+            <p>• Article 37: Full End of Service Benefits (EOSB) for 11 years based on proven 250 OMR wage.</p>
+            <p>• Articles 55, 58, 59: Absolute bar on arbitrary deductions and primacy of WPS banking proofs.</p>
+            <p>• Article 66: Statutory payment for accrued annual and certified medical leave.</p>
+            <p>• Article 114: Right of employee to remain lawfully in Oman until final adjudication.</p>
+
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin:8px 0 4px">3. Itemised Financial Claims Breakdown</div>
+            <table class="data-table" style="font-size:9pt;margin:4px 0 8px">
+              <thead>
+                <tr><th>Claim Component</th><th>Statutory Basis</th><th style="text-align:end">Amount (OMR)</th></tr>
+              </thead>
+              <tbody>
+                <tr><td>End of Service Benefits (EOSB)</td><td>Article 37 — 11 unbroken years</td><td style="text-align:end" class="mono">2,125.000</td></tr>
+                <tr><td>Unpaid COVID-19 Period Wages</td><td>Wage Protection — 12 months</td><td style="text-align:end" class="mono">3,000.000</td></tr>
+                <tr><td>Refund of Illegal Deductions</td><td>Articles 55, 58, 59</td><td style="text-align:end" class="mono">1,417.000</td></tr>
+                <tr><td>Accrued Annual Leave Pay</td><td>Article 66 — 11 years</td><td style="text-align:end" class="mono">1,100.000</td></tr>
+                <tr class="total-row"><td colspan="2">TOTAL STATUTORY DEMAND</td><td style="text-align:end" class="mono">7,642.000 OMR</td></tr>
+              </tbody>
+            </table>
+
+            <div style="font-weight:700;color:var(--navy);border-bottom:1px solid var(--gold);margin:8px 0 4px">4. Judicial Prayers</div>
+            <p>1. Order Defendant to pay 7,642.000 OMR. | 2. Quash absconding report DCA-20260802114. | 3. Compel return of original passport. | 4. Grant sponsorship transfer release (NOC).</p>
+          </div>
+
+          <div style="margin-top:25px;display:flex;justify-content:space-between;border-top:1px dashed #999;padding-top:10px;font-size:9.5pt">
+            <div>Claimant: Habibur Rahman Abdul Barak ("Maruf")<br><div style="border-bottom:1.5px solid #333;width:150px;margin-top:20px"></div></div>
+            <div style="text-align:right">Date: <span class="mono">____ / ____ / 2026</span></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- SECTION 11 & 12: SETTINGS & BACKUP -->
+      <section id="sec-settings" class="section-panel" style="display:none">
+        <div class="card">
+          <h2>⚙️ সেটিংস ও লোকাল ব্যাকআপ (Settings & JSON Backup)</h2>
+          <p style="color:var(--muted);font-size:.85rem;margin-bottom:1rem">
+            আপনার সম্পূর্ণ প্রমাণ ও লেজার খতিয়ান অফলাইনে JSON ফাইল আকারে এক্সপোর্ট বা ইমপোর্ট করুন:
+          </p>
+
+          <div style="display:flex;gap:.6rem;flex-wrap:wrap">
+            <button onclick="exportJsonBackup()" class="btn primary">💾 Export JSON Backup</button>
+            <label class="btn" style="cursor:pointer">
+              📥 Import JSON Backup
+              <input type="file" accept=".json" onchange="importJsonBackup(event)" style="display:none">
+            </label>
+          </div>
+        </div>
+      </section>
+
+    </div><!-- /content-area -->
+  </div><!-- /main-wrapper -->
+</div><!-- /app-layout -->
+
+<script>
+/* ==================== STATE & PERSISTENCE ==================== */
+const DEFAULT_LEDGER = [
+  {id:'1', date:'2026-01-28', sales:1420.5, deposit:1420.5, expenses:0, deduction:0, type:'HABIBUR_PERSONAL', note:'Deposit slip #BM-88419 verified Nazar diary', short:0},
+  {id:'2', date:'2026-01-29', sales:250, deposit:80, expenses:0, deduction:170, type:'HABIBUR_PERSONAL', note:'Arbitrary salary transfer error slashed 170 OMR', short:170},
+  {id:'3', date:'2025-12-10', sales:3000, deposit:2800, expenses:200, deduction:0, type:'OWNER_CORPORATE', note:'Aluminium freight paid on behalf of company', short:0}
+];
+
+let state = {
+  lang: localStorage.getItem('maruf_lang') || 'bn',
+  ledger: JSON.parse(localStorage.getItem('marufedge_v1_ledger') || JSON.stringify(DEFAULT_LEDGER))
+};
+
+function saveState(){
+  try{ localStorage.setItem('marufedge_v1_ledger', JSON.stringify(state.ledger)); }catch(e){}
+  renderDualLedger();
+}
+
+/* ==================== NAVIGATION ==================== */
+function showSec(id){
+  document.querySelectorAll('.section-panel').forEach(el=>el.style.display='none');
+  const target = document.getElementById('sec-'+id);
+  if(target) target.style.display='block';
+
+  document.querySelectorAll('.nav-btn').forEach(b=>b.classList.remove('active'));
+  // Mark active button
+  const btns = document.querySelectorAll('.nav-btn');
+  btns.forEach(b=>{
+    if(b.getAttribute('onclick') && b.getAttribute('onclick').includes(id)){
+      b.classList.add('active');
+    }
+  });
+
+  if(window.innerWidth < 900){
+    document.getElementById('appSidebar').classList.remove('open');
+  }
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function toggleSidebar(){
+  document.getElementById('appSidebar').classList.toggle('open');
+}
+
+function setAppLang(lang){
+  state.lang = lang;
+  document.body.dataset.lang = lang;
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+  localStorage.setItem('maruf_lang', lang);
+}
+
+/* ==================== DUAL LEDGER ==================== */
+function renderDualLedger(){
+  const body = document.getElementById('dualLedgerBody');
+  if(!body) return;
+
+  let pDed = 0, cLiab = 0;
+  body.innerHTML = state.ledger.map(row=>{
+    if(row.type === 'HABIBUR_PERSONAL') pDed += (row.deduction||0);
+    else cLiab += ((row.expenses||0) + (row.deduction||0));
+
+    return `<tr>
+      <td class="mono">${row.date}</td>
+      <td><span style="padding:.2rem .4rem;border-radius:4px;font-size:.7rem;font-weight:700;background:${row.type==='HABIBUR_PERSONAL'?'#dbeafe':'#fef3c7'}">${row.type}</span></td>
+      <td class="mono">${row.sales.toFixed(3)}</td>
+      <td class="mono" style="color:#15803d">${row.deposit.toFixed(3)}</td>
+      <td class="mono">${row.expenses.toFixed(3)}</td>
+      <td class="mono" style="color:#dc2626">${row.short.toFixed(3)}</td>
+      <td class="mono" style="color:#b45309">${row.deduction.toFixed(3)}</td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${row.note}</td>
+      <td><button onclick="delLedger('${row.id}')" style="color:#dc2626;border:0;background:none;cursor:pointer">✕</button></td>
+    </tr>`;
+  }).join('');
+
+  document.getElementById('statPersonal').textContent = pDed.toFixed(3) + ' OMR';
+  document.getElementById('statCorporate').textContent = cLiab.toFixed(3) + ' OMR';
+  document.getElementById('statCount').textContent = state.ledger.length;
+}
+
+function addLedgerEntry(){
+  const date = document.getElementById('ledDate').value || new Date().toISOString().split('T')[0];
+  const sales = parseFloat(document.getElementById('ledSales').value) || 0;
+  const deposit = parseFloat(document.getElementById('ledDeposit').value) || 0;
+  const expenses = parseFloat(document.getElementById('ledExp').value) || 0;
+  const deduction = parseFloat(document.getElementById('ledDed').value) || 0;
+  const type = document.getElementById('ledType').value;
+  const note = document.getElementById('ledNote').value || '';
+  const short = Math.max(0, sales - deposit - expenses);
+
+  state.ledger.unshift({
+    id: String(Date.now()),
+    date, sales, deposit, expenses, deduction, type, note, short
+  });
+  saveState();
+
+  document.getElementById('ledNote').value = '';
+}
+
+function delLedger(id){
+  if(!confirm('Delete entry?')) return;
+  state.ledger = state.ledger.filter(x=>x.id !== id);
+  saveState();
+}
+
+/* ==================== CALCULATOR ==================== */
+function calcStatutory(){
+  const wage = parseFloat(document.getElementById('calcWage').value) || 250;
+  const years = parseFloat(document.getElementById('calcYears').value) || 11;
+  const leaveDays = parseFloat(document.getElementById('calcLeaveDays').value) || 330;
+  const deductions = parseFloat(document.getElementById('calcDeductions').value) || 1947.7;
+
+  const y3 = Math.min(years, 3);
+  const yRem = Math.max(0, years - 3);
+  const eosb = (y3 * 0.5 * wage) + (yRem * 1.0 * wage);
+  const leavePay = (leaveDays / 30) * wage;
+  const total = eosb + leavePay + deductions;
+
+  document.getElementById('calcBreakdown').innerHTML = `
+    • <b>EOSB (Article 37):</b> (${y3} yrs × 15 days) + (${yRem} yrs × 30 days) = <b>${eosb.toFixed(3)} OMR</b><br>
+    • <b>Accrued Leave Pay (Article 58):</b> (${leaveDays} days / 30) × ${wage} = <b>${leavePay.toFixed(3)} OMR</b><br>
+    • <b>Documented Deductions:</b> <b>${deductions.toFixed(3)} OMR</b>
+  `;
+  document.getElementById('calcTotal').textContent = `Total Demand: ${total.toFixed(3)} OMR`;
+}
+
+/* ==================== STRATEGIC LETTERS ==================== */
+const LETTERS = {
+  track1: `Subject: Formal Appeal Concerning Unlawful Salary Reductions & Submission of Work Regularisation Terms
+Date: 02/02/2026
+To: The Board of Directors, Al Yarmook Modern Trading LLC, Barka, Sultanate of Oman
+
+Respected Management,
+I, Habibur Rahman Abdul Barak ("Maruf"), Civil ID 103352388, respectfully lodge this formal appeal regarding my continuous 11 years of service since July 2015:
+1. Cap on Monthly Deductions: Under Article 58 (RD 53/2023), cap deductions to maximum 30 OMR/month.
+2. Customer Defaults: The 100 OMR customer default was caused by warehouse dispatch delay.
+3. Sub-Ledger Statement: My account cleared on 06/07/2024 with a credit balance of +21.800 OMR.
+I have a wife and 4 daughters depending on this Halal income. I urge an amicable settlement.
+
+Yours faithfully,
+Habibur Rahman Abdul Barak (Maruf)`,
+
+  track2: `Subject: Request for No Objection Certificate (NOC) and Sponsorship Transfer Release
+Date: 10/02/2026
+To: HR & Legal Affairs, Al Yarmook Modern Trading LLC
+
+Respected Management,
+Having completed eleven (11) continuous years of service (over 5 contract renewals), I formally request an official NOC and release to transfer my work visa to a new sponsor within Oman under Royal Decree No. 53/2023.
+I undertake to execute a comprehensive, transparent handover of all branch keys, records, and inventory.
+
+Yours faithfully,
+Habibur Rahman Abdul Barak (Maruf)`
+};
+
+function showLetter(track){
+  document.getElementById('letterContent').textContent = LETTERS[track];
+  document.getElementById('btnTrack1').className = track==='track1'?'btn primary':'btn';
+  document.getElementById('btnTrack2').className = track==='track2'?'btn primary':'btn';
+}
+
+/* ==================== AI LAB ==================== */
+function runAiAnalysis(){
+  const box = document.getElementById('aiOutputBox');
+  box.style.display = 'block';
+  box.textContent = `[التحليل القضائي المستند للمرسوم السلطاني 53/2023]:\n\n1. بطلان بلاغ ترك العمل (DCA-20260802114):\nالعامل قيد شكواه رسمياً (REF2603150080) قبل 15 يوماً من تاريخ الهروب المزعوم. المادة 114 تمنح العامل حق البقاء القانوني الكامل.\n\n2. الأجر الفعلي وسقوط العقد الصوري (المادة 53):\nتحويلات بنك مسقط (WPS) بواقع 250 ر.ع شهرياً هي البينة القاطعة التي تلغي العقد الورقي بـ 60 ر.ع.\n\n3. التعويضات المستحقة (7,642 ر.ع):\nمكافأة نهاية الخدمة (2,125 ر.ع) + رواتب كورونا (3,000 ر.ع) + رد الخصومات (1,417 ر.ع) + الإجازات (1,100 ر.ع).`;
+}
+function clearAiOutput(){
+  const box = document.getElementById('aiOutputBox');
+  box.style.display = 'none';
+  box.textContent = '';
+}
+
+/* ==================== BACKUP ==================== */
+function exportJsonBackup(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `marufedge-backup-${new Date().toISOString().split('T')[0]}.json`;
+  a.click();
+}
+function importJsonBackup(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev)=>{
+    try{
+      const imported = JSON.parse(ev.target.result);
+      if(imported.ledger) state.ledger = imported.ledger;
+      saveState();
+      alert('Backup imported successfully!');
+    }catch(err){
+      alert('Invalid JSON file.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ==================== INIT ==================== */
+(function init(){
+  setAppLang(state.lang);
+  renderDualLedger();
+  calcStatutory();
+  showLetter('track1');
+  if(window.innerWidth < 900){
+    document.getElementById('closeSidebarBtn').style.display = 'inline-block';
+  }
+})();
+</script>
+
+</body>
+</html>

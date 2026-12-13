@@ -36,6 +36,7 @@ interface PrintablePdfDossierProps {
   veritasEvidence?: VeritasEvidenceItem[];
   researchEntries?: LegalResearchEntry[];
   courtPetitionDraft?: CourtPetitionDraft;
+  driveFolderUrl?: string;
 }
 
 const DEFAULT_SCOPE: ExportScopeOptions = {
@@ -61,6 +62,7 @@ export const PrintablePdfDossier: React.FC<PrintablePdfDossierProps> = ({
   veritasEvidence = DEFAULT_VERITAS_EVIDENCE,
   researchEntries = [],
   courtPetitionDraft,
+  driveFolderUrl,
 }) => {
   const totalClaim = FINANCIAL_CLAIMS.reduce((acc, curr) => acc + curr.amountOMR, 0);
 
@@ -472,7 +474,10 @@ export const PrintablePdfDossier: React.FC<PrintablePdfDossierProps> = ({
               </span>
             </div>
 
-            <DriveEvidenceTablet lang={printLang === 'bn' ? 'bn' : printLang === 'en' ? 'en' : 'ar'} />
+            <DriveEvidenceTablet
+              lang={printLang === 'bn' ? 'bn' : printLang === 'en' ? 'en' : 'ar'}
+              driveFolderUrl={driveFolderUrl}
+            />
           </div>
         )}
 
