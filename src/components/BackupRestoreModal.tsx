@@ -33,6 +33,7 @@ import {
   PersonalCredentialItem,
   PersonalVaultBackupSchema,
 } from '../types/vault';
+import { stripApiKeysFromSettings } from '../utils/aiPayload';
 
 interface BackupRestoreModalProps {
   isOpen: boolean;
@@ -111,7 +112,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       caseMetadata,
       veritasEvidence,
       custodyLog,
-      controlSettings,
+      controlSettings: stripApiKeysFromSettings(controlSettings),
       aiLabRuns,
       researchEntries,
       courtPetitionDraft,

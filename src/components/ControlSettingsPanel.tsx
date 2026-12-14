@@ -15,6 +15,9 @@ import {
   Trash2,
   RefreshCw,
   Activity,
+  KeyRound,
+  Scale,
+  X,
 } from 'lucide-react';
 import {
   AiProviderId,
@@ -28,6 +31,7 @@ import {
   MENU_MODULE_DEFINITIONS,
 } from '../data/controlDefaults';
 import { CASE_METADATA } from '../data/legalCaseData';
+import { buildApiKeyOverrides, getWaiBaseUrlOverride } from '../utils/aiPayload';
 
 interface ControlSettingsPanelProps {
   lang: Language;
@@ -53,16 +57,18 @@ interface ProviderTestResult {
   durationMs?: number;
 }
 
-const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; secretName: string }> = {
+const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; secretName: string; placeholderHint: string }> = {
   'free-local': {
     label: 'Veritas Free Built-In Engine ($0 · Always Ready)',
     models: ['veritas-free-rd53-ocr'],
     secretName: 'NONE ($0 Free Built-In)',
+    placeholderHint: '',
   },
   gemini: {
     label: 'Google Gemini (Free AI Studio Tier)',
-    models: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-neon', 'gemini-4-argon'],
-    secretName: 'GEMINI_API_KEY (Free Tier)',
+    models: ['gemini-4-hydrogen', 'gemini-2.5-flash', 'gemini-3.5-flash-lite', 'gemini-4-neon', 'gemini-4-argon'],
+    secretName: 'GEMINI_API_KEY',
+    placeholderHint: 'AIzaSy...',
   },
   groq: {
     label: 'Groq Vision & Fast OCR (Free Developer Tier)',
@@ -72,7 +78,8 @@ const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; 
       'llama-3.3-70b-versatile',
       'llama-3.1-8b-instant',
     ],
-    secretName: 'GROQ_API_KEY (Free Tier — No Card)',
+    secretName: 'GROQ_API_KEY',
+    placeholderHint: 'gsk_...',
   },
   openrouter: {
     label: 'OpenRouter :free Models Gateway ($0 Free)',
@@ -82,7 +89,8 @@ const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; 
       'google/gemma-3-27b-it:free',
       'deepseek/deepseek-chat-v3-0324:free',
     ],
-    secretName: 'OPENROUTER_API_KEY (Free Models)',
+    secretName: 'OPENROUTER_API_KEY',
+    placeholderHint: 'sk-or-v1-...',
   },
   wai: {
     label: 'WAI Free AI Agent Gateway (Auto Free Fallback)',
@@ -91,17 +99,20 @@ const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; 
       'qwen/qwen2.5-vl-72b-instruct:free',
       'meta-llama/llama-4-scout-17b-16e-instruct',
     ],
-    secretName: 'WAI_API_KEY (or Free Built-In)',
+    secretName: 'WAI_API_KEY',
+    placeholderHint: 'wai-... / sk-or-v1-... / gsk_...',
   },
   deepseek: {
     label: 'DeepSeek Forensic Agent (Optional Key)',
     models: ['deepseek-chat', 'deepseek-reasoner'],
-    secretName: 'DEEPSEEK_API_KEY (Optional)',
+    secretName: 'DEEPSEEK_API_KEY',
+    placeholderHint: 'sk-...',
   },
   openai: {
     label: 'OpenAI Agent (Optional Key)',
     models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
-    secretName: 'OPENAI_API_KEY (Optional)',
+    secretName: 'OPENAI_API_KEY',
+    placeholderHint: 'sk-proj-... / sk-...',
   },
 };
 
@@ -125,6 +136,8 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
   });
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [testResults, setTestResults] = useState<Partial<Record<AiProviderId, ProviderTestResult>>>({});
+  const [revealedKeys, setRevealedKeys] = useState<Partial<Record<AiProviderId, boolean>>>({});
+  const [testingAll, setTestingAll] = useState(false);
   const [savedNotice, setSavedNotice] = useState<string | null>(null);
 
   // New WAI Custom Agent Builder form state
@@ -248,6 +261,38 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
     });
   };
 
+  const changeAiKey = (id: AiProviderId, apiKey: string) => {
+    const current = getProviderCfg(id);
+    const trimmed = apiKey.trim();
+    onUpdateSettings({
+      ...settings,
+      aiProviders: {
+        ...DEFAULT_CONTROL_SETTINGS.aiProviders,
+        ...settings.aiProviders,
+        [id]: {
+          ...current,
+          apiKey,
+          enabled: trimmed ? true : current.enabled,
+        },
+      },
+    });
+  };
+
+  const changeAiEndpoint = (id: AiProviderId, customEndpoint: string) => {
+    const current = getProviderCfg(id);
+    onUpdateSettings({
+      ...settings,
+      aiProviders: {
+        ...DEFAULT_CONTROL_SETTINGS.aiProviders,
+        ...settings.aiProviders,
+        [id]: {
+          ...current,
+          customEndpoint,
+        },
+      },
+    });
+  };
+
   const handleTestProvider = async (id: AiProviderId) => {
     const cfg = getProviderCfg(id);
     setTestResults((prev) => ({
@@ -255,10 +300,17 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
       [id]: { testing: true },
     }));
     try {
+      const apiKeyOverrides = buildApiKeyOverrides(settings);
+      const waiBaseUrl = getWaiBaseUrlOverride(settings);
       const res = await fetch('/api/ai/test', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ provider: id, model: cfg.model }),
+        body: JSON.stringify({
+          provider: id,
+          model: cfg.model,
+          apiKeyOverrides,
+          waiBaseUrl,
+        }),
       });
       const data = (await res.json()) as {
         status: 'ok' | 'missing_key' | 'error';
@@ -288,6 +340,20 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
         },
       }));
     }
+  };
+
+  const handleTestAllActive = async () => {
+    setTestingAll(true);
+    const ids = (Object.keys(AI_MODEL_CHOICES) as AiProviderId[]).filter(
+      (id) => id === 'free-local' || getProviderCfg(id).enabled || Boolean(getProviderCfg(id).apiKey?.trim())
+    );
+    await Promise.all(ids.map((id) => handleTestProvider(id)));
+    setTestingAll(false);
+    flashNotice(
+      lang === 'bn'
+        ? `${ids.length}টি সক্রিয় AI প্রোভাইডার টেস্ট সম্পন্ন হয়েছে।`
+        : `Completed live test for ${ids.length} active AI providers.`
+    );
   };
 
   const customAgents = settings.customAgents || DEFAULT_CONTROL_SETTINGS.customAgents;
@@ -399,6 +465,48 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
             <span>{savedNotice}</span>
           </div>
         )}
+
+        {/* Al Seeb 8:00 AM Hearing Quick Launch & Readiness Strip */}
+        <div className="p-3.5 rounded-xl bg-[#0c2340] text-white flex flex-wrap items-center justify-between gap-3 text-xs">
+          <div className="flex items-center gap-2.5">
+            <Scale className="w-5 h-5 text-[#c6a44b] shrink-0" />
+            <div>
+              <strong className="block text-[#c6a44b]">
+                {lang === 'bn'
+                  ? 'সকাল ৮:০০ আল সিব আদালত শুনানি (2533/1401/2026) — দ্রুত প্রবেশ'
+                  : '8:00 AM Al Seeb Primary Court Hearing (2533/1401/2026) — Quick Prep'}
+              </strong>
+              <span className="text-[11px] text-slate-300">
+                {lang === 'bn'
+                  ? 'সব ম্যানুয়াল API Key ও ফ্রি অফলাইন ইঞ্জিন মেমোরেন্ডাম, ভয়েস কোচ, OCR ও পিটিশনে সরাসরি কাজ করবে।'
+                  : 'Manual API keys pasted below + Free Veritas Built-In Engine immediately power Memo, OCR, Petition & Voices AI.'}
+              </span>
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => onNavigateTab('mol-memo')}
+              className="px-2.5 py-1.5 rounded bg-white/15 hover:bg-white/25 font-bold"
+            >
+              {lang === 'bn' ? '১. MOL পাতা' : '1. MOL Memo'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('defense')}
+              className="px-2.5 py-1.5 rounded bg-white/15 hover:bg-white/25 font-bold"
+            >
+              {lang === 'bn' ? '২. মৌখিক বক্তব্য' : '2. Court Defense'}
+            </button>
+            <button
+              type="button"
+              onClick={() => onNavigateTab('voice-chat')}
+              className="px-2.5 py-1.5 rounded bg-amber-500 hover:bg-amber-400 text-[#0c2340] font-bold"
+            >
+              {lang === 'bn' ? '৩. লাইভ ভয়েস কোচ' : '3. Voices AI Drill'}
+            </button>
+          </div>
+        </div>
       </div>
 
       {/* 1. Menu Module Visibility & Remove System Sections */}
@@ -548,7 +656,7 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
         </div>
       </div>
 
-      {/* 2. Server-Side AI Provider & Agent Configuration (No Raw Key Inputs) */}
+      {/* 2. Manual Settings Panel API Keys + Server Secrets + Agent Configuration */}
       <div className="bg-white rounded-xl border border-stone-200 p-6 shadow-sm space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
           <div>
@@ -556,24 +664,41 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               <Cpu className="w-4 h-4 text-[#0c2340]" />
               <span>
                 {lang === 'bn'
-                  ? '১০০% ফ্রি AI ইঞ্জিন ও WAI গেটওয়ে (কোনো পেইড বা Anthropic Key কিনতে হবে না!)'
-                  : '100% Free AI & WAI Engines (No Paid Keys or Anthropic Purchase Required)'}
+                  ? 'ম্যানুয়াল API Key প্যানেল + ১০০% ফ্রি AI ও WAI ইঞ্জিন'
+                  : 'Manual API Key Panel + 100% Free Built-In & WAI AI Engines'}
               </span>
             </h3>
             <p className="text-xs text-stone-600 mt-0.5">
               {lang === 'bn'
-                ? 'সব কাজ বিল্ট-ইন ফ্রি ভেরিটাস ইঞ্জিন ও ফ্রি অফলাইন Tesseract OCR দিয়ে টাকা ছাড়াই চলবে। চাইলে ফ্রি টায়ার GROQ / OpenRouter (:free) / Gemini কী Secrets-এ যোগ করতে পারেন।'
-                : 'Built-in Veritas Free Engine and Offline Tesseract OCR work at $0 with zero API purchase. Optional free-tier keys (Groq, OpenRouter :free, Gemini) can be added in Settings > Secrets.'}
+                ? 'নিচের প্রতিটি প্রোভাইডারের ঘরে আপনার Gemini, Groq, OpenRouter, WAI, DeepSeek বা OpenAI API Key সরাসরি পেস্ট করে লাইভ টেস্ট ও ব্যবহার করুন। কী না দিলেও ফ্রি ভেরিটাস ইঞ্জিন ($0) চলবে।'
+                : 'Paste your own Gemini, Groq, OpenRouter, WAI, DeepSeek, or OpenAI API keys directly below (saved in your browser and proxied via /api/*), or rely on $0 Free Veritas Built-In Engine anytime.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
+            <button
+              type="button"
+              disabled={testingAll}
+              onClick={handleTestAllActive}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-emerald-700 hover:bg-emerald-600 text-white text-xs font-bold disabled:opacity-60"
+            >
+              <Activity className="w-3.5 h-3.5" />
+              <span>
+                {testingAll
+                  ? lang === 'bn'
+                    ? 'সব টেস্ট হচ্ছে...'
+                    : 'Testing All...'
+                  : lang === 'bn'
+                  ? 'সব সক্রিয় AI টেস্ট করুন'
+                  : 'Test All Active'}
+              </span>
+            </button>
             <button
               type="button"
               onClick={fetchProviderStatus}
               className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-stone-300 bg-stone-50 hover:bg-stone-100 text-xs font-semibold"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${loadingProviders ? 'animate-spin' : ''}`} />
-              <span>{lang === 'bn' ? 'Secrets রিচেক' : 'Recheck Secrets'}</span>
+              <span>{lang === 'bn' ? 'Secrets রিচেক' : 'Recheck Server'}</span>
             </button>
             <span className="text-stone-600 font-semibold">
               {lang === 'bn' ? 'ডিফল্ট আউটপুট ভাষা:' : 'Default Output Lang:'}
@@ -601,30 +726,30 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
           <div className="space-y-1">
             <strong className="block">
               {lang === 'bn'
-                ? '১০০% ফ্রি মোড সক্রিয় ($0): কোনো পেইড API Key (যেমন Anthropic/Claude) কিনতে হবে না!'
-                : '100% Free Mode Active ($0): No paid API key purchase (Anthropic/OpenAI) required'}
+                ? 'ম্যানুয়াল কী + ফ্রি ভেরিটাস ইঞ্জিন ($0) — উভয়ই সক্রিয়'
+                : 'Manual Panel Keys + Veritas Free Built-In Engine ($0 Fallback) Ready'}
             </strong>
             <p className="leading-relaxed">
               {lang === 'bn'
-                ? 'বিল্ট-ইন "Veritas Free Engine" ও "Offline Tesseract OCR" সম্পূর্ণ ফ্রিতে ছবি পড়া, বাংলা গবেষণা, আরবি কোর্ট পিটিশন ও ভয়েস চ্যাট চালাবে। অতিরিক্ত ক্লাউড AI চাইলে কেবল ফ্রি GROQ_API_KEY বা OpenRouter :free ব্যবহার করুন।'
-                : 'Veritas Free Built-In Engine + Offline Tesseract OCR handle document scanning, Bangla research, Arabic court petitions, and Voices AI at $0. Optional free cloud tiers (Groq, OpenRouter :free, Gemini) are also supported.'}
+                ? 'এখানে বসানো API Key শুধু আপনার ব্রাউজারে সেভ থাকে এবং JSON ব্যাকআপ এক্সপোর্টে গোপন থাকে। কোনো কী ভুল বা লিমিট শেষ হলেও স্বয়ংক্রিয়ভাবে ফ্রি ভেরিটাস ইঞ্জিন ও অফলাইন OCR চলবে।'
+                : 'Manual keys pasted here stay in your local browser storage (automatically stripped from exported JSON backups) and work across Crop/OCR Lab, Research & Petition, and Voices AI.'}
             </p>
           </div>
         </div>
 
-        {availability.diagnostics?.geminiPlaceholderDetected && (
+        {availability.diagnostics?.geminiPlaceholderDetected && !getProviderCfg('gemini').apiKey?.trim() && (
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <strong className="block">
                 {lang === 'bn'
-                  ? 'নোট: বর্তমান GEMINI_API_KEY একটি প্লেসহোল্ডার — তবে ফ্রি বিল্ট-ইন ইঞ্জিন স্বয়ংক্রিয়ভাবে কাজ করবে!'
-                  : 'Note: GEMINI_API_KEY is a placeholder — Veritas Free Built-In Engine will run automatically'}
+                  ? 'নোট: সার্ভার GEMINI_API_KEY এখনও সেট করা নেই — নিচের Gemini বক্সে আপনার আসল Key দিন'
+                  : 'Note: Server GEMINI_API_KEY is a placeholder — paste your Gemini key in the Gemini card below'}
               </strong>
               <p className="leading-relaxed">
                 {lang === 'bn'
-                  ? 'ফ্রি ক্লাউড এআই চাইলে Settings > Secrets-এ ফ্রি GROQ_API_KEY, OPENROUTER_API_KEY (:free) বা আসল GEMINI_API_KEY যোগ করুন। কোনো কার্ড বা টাকা লাগবে না।'
-                  : 'For optional free cloud models, add a free GROQ_API_KEY, OPENROUTER_API_KEY (:free), or real GEMINI_API_KEY in Settings > Secrets. No purchase required.'}
+                  ? 'অথবা ফ্রি GROQ / OpenRouter (:free) / Gemini কী পেস্ট করুন, অথবা কিছুই না দিয়ে ফ্রি বিল্ট-ইন ইঞ্জিন ব্যবহার করুন।'
+                  : 'Paste your Gemini, Groq, OpenRouter, or WAI key right below and click Test, or run at $0 with the built-in Free Engine.'}
               </p>
             </div>
           </div>
@@ -634,8 +759,12 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
           {(Object.keys(AI_MODEL_CHOICES) as AiProviderId[]).map((providerId) => {
             const meta = AI_MODEL_CHOICES[providerId];
             const cfg = getProviderCfg(providerId);
-            const isConfigured = availability[providerId];
+            const hasManualKey = Boolean(cfg.apiKey?.trim());
+            const isServerConfigured = availability[providerId];
+            const isReady = providerId === 'free-local' || hasManualKey || isServerConfigured;
             const testState = testResults[providerId];
+            const isRevealed = Boolean(revealedKeys[providerId]);
+            const isCustomModel = !meta.models.includes(cfg.model);
 
             return (
               <div
@@ -646,7 +775,7 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                   <div>
                     <div className="font-bold text-xs text-stone-900">{meta.label}</div>
                     <div className="text-[11px] font-mono text-stone-500 mt-0.5">
-                      Server Secret: {meta.secretName}
+                      Env: {meta.secretName}
                     </div>
                   </div>
                   <label className="inline-flex items-center gap-1.5 text-xs font-bold cursor-pointer">
@@ -661,20 +790,35 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                 </div>
 
                 <div className="flex items-center justify-between gap-2 text-[11px]">
-                  {loadingProviders ? (
+                  {loadingProviders && !hasManualKey ? (
                     <span className="text-stone-500 font-mono">Checking server secret...</span>
-                  ) : isConfigured ? (
+                  ) : hasManualKey ? (
                     <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
                       <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                      <span>{lang === 'bn' ? 'Secrets-এ যুক্ত আছে' : 'Configured in Settings > Secrets'}</span>
+                      <span>
+                        {lang === 'bn' ? 'ম্যানুয়াল প্যানেল Key সক্রিয়' : 'Manual Panel Key Active'}
+                      </span>
+                    </span>
+                  ) : isReady ? (
+                    <span className="inline-flex items-center gap-1 text-emerald-800 font-semibold">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                      <span>
+                        {providerId === 'free-local'
+                          ? lang === 'bn'
+                            ? 'সর্বদা সক্রিয় ($0 ফ্রি)'
+                            : 'Always Active ($0 Free)'
+                          : lang === 'bn'
+                          ? 'Secrets-এ যুক্ত আছে'
+                          : 'Server Secret Active'}
+                      </span>
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1 text-amber-800 font-semibold">
                       <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
                       <span>
                         {lang === 'bn'
-                          ? `Settings > Secrets-এ ${meta.secretName} যোগ করুন`
-                          : `Add ${meta.secretName} in Settings > Secrets`}
+                          ? 'নিচে API Key পেস্ট করুন (নাহলে ফ্রি ফলব্যাক)'
+                          : 'Paste Key Below (Free Fallback Ready)'}
                       </span>
                     </span>
                   )}
@@ -698,6 +842,73 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                   </button>
                 </div>
 
+                {/* Manual API Key Input Box (hidden only for free-local) */}
+                {providerId !== 'free-local' && (
+                  <div className="space-y-1.5">
+                    <label className="flex items-center justify-between text-[11px] font-semibold text-stone-700">
+                      <span className="inline-flex items-center gap-1">
+                        <KeyRound className="w-3 h-3 text-[#0c2340]" />
+                        <span>
+                          {lang === 'bn'
+                            ? 'ম্যানুয়াল API Key (সরাসরি পেস্ট করুন)'
+                            : 'Manual API Key Override'}
+                        </span>
+                      </span>
+                      {hasManualKey && (
+                        <button
+                          type="button"
+                          onClick={() => changeAiKey(providerId, '')}
+                          className="inline-flex items-center gap-0.5 text-[10px] text-rose-700 hover:underline font-bold"
+                        >
+                          <X className="w-3 h-3" />
+                          <span>{lang === 'bn' ? 'মুছুন' : 'Clear'}</span>
+                        </button>
+                      )}
+                    </label>
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type={isRevealed ? 'text' : 'password'}
+                        value={cfg.apiKey || ''}
+                        onChange={(e) => changeAiKey(providerId, e.target.value)}
+                        autoComplete="off"
+                        spellCheck={false}
+                        placeholder={`${meta.placeholderHint} (${meta.secretName})`}
+                        className="flex-1 px-2.5 py-1.5 rounded border border-stone-300 bg-white text-xs font-mono"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setRevealedKeys((prev) => ({
+                            ...prev,
+                            [providerId]: !prev[providerId],
+                          }))
+                        }
+                        className="p-1.5 rounded border border-stone-300 bg-white hover:bg-stone-100 text-stone-600"
+                        title={isRevealed ? 'Hide API Key' : 'Show API Key'}
+                      >
+                        {isRevealed ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                      </button>
+                    </div>
+
+                    {providerId === 'wai' && (
+                      <div className="pt-1">
+                        <label className="block text-[10.5px] font-semibold text-stone-600 mb-0.5">
+                          {lang === 'bn'
+                            ? 'WAI কাস্টম Endpoint URL (ঐচ্ছিক)'
+                            : 'WAI Custom Endpoint URL (Optional)'}
+                        </label>
+                        <input
+                          type="url"
+                          value={cfg.customEndpoint || ''}
+                          onChange={(e) => changeAiEndpoint('wai', e.target.value)}
+                          placeholder="https://openrouter.ai/api/v1/chat/completions"
+                          className="w-full px-2.5 py-1.5 rounded border border-stone-300 bg-white text-[11px] font-mono"
+                        />
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {testState && !testState.testing && testState.message && (
                   <div
                     className={`px-2.5 py-1.5 rounded border text-[11px] font-mono break-words ${
@@ -712,13 +923,17 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                   </div>
                 )}
 
-                <div>
-                  <label className="block text-[11px] font-semibold text-stone-700 mb-1">
+                <div className="space-y-1.5">
+                  <label className="block text-[11px] font-semibold text-stone-700">
                     {lang === 'bn' ? 'সক্রিয় মডেল' : 'Active Model'}
                   </label>
                   <select
-                    value={cfg.model}
-                    onChange={(e) => changeAiModel(providerId, e.target.value)}
+                    value={isCustomModel ? '__custom__' : cfg.model}
+                    onChange={(e) => {
+                      if (e.target.value !== '__custom__') {
+                        changeAiModel(providerId, e.target.value);
+                      }
+                    }}
                     className="w-full px-2.5 py-1.5 rounded border border-stone-300 bg-white text-xs font-mono"
                   >
                     {meta.models.map((m) => (
@@ -726,7 +941,21 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                         {m}
                       </option>
                     ))}
+                    {providerId !== 'free-local' && (
+                      <option value="__custom__">
+                        {isCustomModel ? `Custom: ${cfg.model}` : 'Custom Model ID...'}
+                      </option>
+                    )}
                   </select>
+                  {providerId !== 'free-local' && (
+                    <input
+                      type="text"
+                      value={cfg.model}
+                      onChange={(e) => changeAiModel(providerId, e.target.value)}
+                      placeholder="Custom model ID (optional)"
+                      className="w-full px-2.5 py-1 rounded border border-stone-200 bg-white/80 text-[11px] font-mono text-stone-700"
+                    />
+                  )}
                 </div>
               </div>
             );

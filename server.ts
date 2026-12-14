@@ -16,8 +16,23 @@ dotenv.config();
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const geminiApiKey = process.env.GEMINI_API_KEY?.trim();
-const hasGeminiKey = Boolean(geminiApiKey && geminiApiKey !== 'MY_GEMINI_API_KEY');
+function cleanKey(raw?: string | null): string | undefined {
+  const key = (raw || '').trim();
+  if (!key) return undefined;
+  if (
+    key === 'MY_GEMINI_API_KEY' ||
+    key.startsWith('YOUR_NEW_') ||
+    key.startsWith('YOUR_') ||
+    key.startsWith('__AISTUDIO') ||
+    key === 'PLACEHOLDER'
+  ) {
+    return undefined;
+  }
+  return key;
+}
+
+const geminiApiKey = cleanKey(process.env.GEMINI_API_KEY);
+const hasGeminiKey = Boolean(geminiApiKey);
 
 const sharedGeminiClient = hasGeminiKey
   ? new GoogleGenAI({
@@ -42,19 +57,17 @@ const liveAi = hasGeminiKey
     })
   : null;
 
-function getGeminiKey(): string | undefined {
-  const key = process.env.GEMINI_API_KEY?.trim();
-  if (!key || key === 'MY_GEMINI_API_KEY') return undefined;
-  return key;
+function getGeminiKey(overrideKey?: string): string | undefined {
+  return cleanKey(overrideKey) || cleanKey(process.env.GEMINI_API_KEY);
 }
 
 function isGeminiKeyPlaceholder(): boolean {
   const key = process.env.GEMINI_API_KEY?.trim();
-  return Boolean(key && key.startsWith('__AISTUDIO'));
+  return Boolean(key && (key.startsWith('__AISTUDIO') || key.startsWith('YOUR_')));
 }
 
-function getGeminiClient(): GoogleGenAI | null {
-  const apiKey = getGeminiKey();
+function getGeminiClient(overrideKey?: string): GoogleGenAI | null {
+  const apiKey = getGeminiKey(overrideKey);
   if (!apiKey) return null;
   if (sharedGeminiClient && apiKey === geminiApiKey) return sharedGeminiClient;
   return new GoogleGenAI({
@@ -63,8 +76,8 @@ function getGeminiClient(): GoogleGenAI | null {
   });
 }
 
-function getTtsGeminiClient(): GoogleGenAI | null {
-  const apiKey = getGeminiKey();
+function getTtsGeminiClient(overrideKey?: string): GoogleGenAI | null {
+  const apiKey = getGeminiKey(overrideKey);
   if (!apiKey) return null;
   if (ttsAi && apiKey === geminiApiKey) return ttsAi;
   return new GoogleGenAI({
@@ -74,8 +87,8 @@ function getTtsGeminiClient(): GoogleGenAI | null {
   });
 }
 
-function getLiveGeminiClient(): GoogleGenAI | null {
-  const apiKey = getGeminiKey();
+function getLiveGeminiClient(overrideKey?: string): GoogleGenAI | null {
+  const apiKey = getGeminiKey(overrideKey);
   if (!apiKey) return null;
   if (liveAi && apiKey === geminiApiKey) return liveAi;
   return new GoogleGenAI({
@@ -109,6 +122,8 @@ interface LabRequestBody {
   mode?: LabTaskMode;
   providers?: ProviderId[];
   modelOverrides?: Partial<Record<ProviderId, string>>;
+  apiKeyOverrides?: Partial<Record<ProviderId, string>>;
+  waiBaseUrl?: string;
   customAgents?: CustomAgentInput[];
   imageBase64?: string;
   imageMimeType?: string;
@@ -136,6 +151,8 @@ const VALID_GEMINI_MODELS = new Set([
   'gemini-4-neon',
   'gemini-4-argon',
   'gemini-4-carbon',
+  'gemini-2.5-flash',
+  'gemini-2.5-pro',
 ]);
 
 function buildSystemInstruction(
@@ -212,70 +229,108 @@ async function runGeminiProvider(
   extraSystemPrompt?: string
 ): Promise<ProviderResult> {
   const started = Date.now();
-  const model =
-    requestedModel && VALID_GEMINI_MODELS.has(requestedModel)
-      ? requestedModel
+  const initialModel =
+    requestedModel?.trim() && VALID_GEMINI_MODELS.has(requestedModel.trim())
+      ? requestedModel.trim()
       : 'gemini-4-hydrogen';
 
-  const ai = getGeminiClient();
+  const ai = getGeminiClient(body.apiKeyOverrides?.gemini);
   if (!ai) {
     return {
       provider: 'gemini',
       label: 'Gemini Legal & Vision OCR',
-      model,
+      model: initialModel,
       status: 'missing_key',
       durationMs: Date.now() - started,
       output: '',
-      error: 'GEMINI_API_KEY is not configured in Settings > Secrets.',
+      error: 'No Gemini API key set. Paste your key in Control & Settings or add GEMINI_API_KEY in Settings > Secrets.',
     };
   }
 
-  try {
-    const mode = body.mode || 'ocr';
-    const language = body.language || 'bn';
-    const systemInstruction = buildSystemInstruction(mode, language, extraSystemPrompt);
-    const promptText = buildUserPrompt(body);
+  const mode = body.mode || 'ocr';
+  const language = body.language || 'bn';
+  const systemInstruction = buildSystemInstruction(mode, language, extraSystemPrompt);
+  const promptText = buildUserPrompt(body);
 
-    const parts: Array<
-      | { text: string }
-      | { inlineData: { mimeType: string; data: string } }
-    > = [];
+  const parts: Array<
+    | { text: string }
+    | { inlineData: { mimeType: string; data: string } }
+  > = [];
 
-    if (body.imageBase64) {
-      parts.push({
-        inlineData: {
-          mimeType: body.imageMimeType || 'image/png',
-          data: body.imageBase64,
-        },
-      });
-    }
-    parts.push({ text: promptText });
+  if (body.imageBase64) {
+    parts.push({
+      inlineData: {
+        mimeType: body.imageMimeType || 'image/png',
+        data: body.imageBase64,
+      },
+    });
+  }
+  parts.push({ text: promptText });
 
-    const response = await ai.models.generateContent({
-      model,
+  const invokeGemini = async (chosenModel: string) => {
+    const supportsThinkingLevel = /^gemini-(?:4|3\.5|3)/.test(chosenModel);
+    return ai.models.generateContent({
+      model: chosenModel,
       contents: { parts },
       config: {
         systemInstruction,
-        thinkingConfig: {
-          thinkingLevel: mode === 'ocr' ? ThinkingLevel.LOW : ThinkingLevel.MEDIUM,
-        },
+        ...(supportsThinkingLevel
+          ? {
+              thinkingConfig: {
+                thinkingLevel: mode === 'ocr' ? ThinkingLevel.LOW : ThinkingLevel.MEDIUM,
+              },
+            }
+          : {}),
       },
     });
+  };
 
+  let activeModel = initialModel;
+  try {
+    const response = await invokeGemini(activeModel);
     return {
       provider: 'gemini',
       label: 'Gemini Legal & Vision OCR',
-      model,
+      model: activeModel,
       status: 'ok',
       durationMs: Date.now() - started,
       output: (response.text || '').trim(),
     };
   } catch (err) {
     const rawMsg = err instanceof Error ? err.message : 'Gemini request failed.';
+    // Auto-fallback once if user pasted an external AI Studio key where gemini-4-hydrogen vs gemini-2.5-flash differs
+    if (/not found|404|unsupported|invalid argument/i.test(rawMsg)) {
+      const fallbackModel =
+        activeModel === 'gemini-2.5-flash' ? 'gemini-4-hydrogen' : 'gemini-2.5-flash';
+      try {
+        activeModel = fallbackModel;
+        const retryResp = await invokeGemini(activeModel);
+        return {
+          provider: 'gemini',
+          label: 'Gemini Legal & Vision OCR',
+          model: activeModel,
+          status: 'ok',
+          durationMs: Date.now() - started,
+          output: (retryResp.text || '').trim(),
+        };
+      } catch (retryErr) {
+        const retryMsg = retryErr instanceof Error ? retryErr.message : rawMsg;
+        return {
+          provider: 'gemini',
+          label: 'Gemini Legal & Vision OCR',
+          model: activeModel,
+          status: 'error',
+          durationMs: Date.now() - started,
+          output: '',
+          error: formatGeminiError(retryMsg),
+        };
+      }
+    }
+
     return {
       provider: 'gemini',
       label: 'Gemini Legal & Vision OCR',
-      model,
+      model: activeModel,
       status: 'error',
       durationMs: Date.now() - started,
       output: '',
@@ -302,7 +357,7 @@ function runFreeLocalProvider(
   const refMatches = Array.from(
     new Set(
       combinedText.match(
-        /\b(?:REFXG?\s?\d+|DCA-\d+|CRT\d+-\d+|1005\/1215\/2026|A\d{7,9}|3791415|1834525|10706994|103352388)\b/gi
+        /\b(?:REFXG?\s?\d+|REF\d+|DCA-\d+|CTR-\d+-\d+|2533\/1401\/2026|2026\/1404\/954|1005\/1215\/2026|A\d{7,9}|3791415|1834525|10706994|103352388)\b/gi
       ) || []
     )
   );
@@ -343,58 +398,58 @@ function runFreeLocalProvider(
     if (promptContext.includes('judge') || promptContext.includes('قاضي')) {
       output =
         language === 'ar'
-          ? `أهلاً بك أمام المحكمة الابتدائية ببركاء في الدعوى 1005/1215/2026. أرى أنك تشير إلى "${spoken.slice(0, 80)}". هل لديك أصل إيصال الشكوى REF2603150080 (2026/03/15) وكشوف بنك مسقط (WPS) لإثبات أسبقية الشكوى على بلاغ ترك العمل DCA-20260802114؟`
+          ? `أهلاً بك أمام المحكمة الابتدائية بالسيب (الدائرة فردي عمالي) في الدعوى 2533/1401/2026. أرى أنك تشير إلى "${spoken.slice(0, 80)}". هل لديك أصل إيصال الشكوى REF2603150080 (2026/03/15) والشكوى REF2607290085 وكشوف بنك مسقط (WPS) لإثبات أسبقية الشكوى على بلاغ ترك العمل DCA-20260802114؟`
           : language === 'bn'
-          ? `বারকা আদালতের বিচারক (মক শুনানি): আপনার বক্তব্য "${spoken.slice(0, 70)}" শোনা হলো। এখন বলুন—১৫/০৩/২০২৬ তারিখের অভিযোগ (REF2603150080) ও ব্যাংক মাস্কাট WPS স্টেটমেন্ট কি আপনার কাছে মূল কপিসহ প্রস্তুত আছে, যাতে হুরুপ (DCA-20260802114) বাতিল করা যায়?`
-          : `Barka Court Judge (Practice): Regarding "${spoken.slice(0, 70)}", please confirm whether you have the original MOL receipt REF2603150080 (15/03/2026) and Bank Muscat WPS statements ready to prove prior filing before Huroob DCA-20260802114.`;
+          ? `আল সিব আদালতের বিচারক (মক শুনানি — মামলা 2533/1401/2026): আপনার বক্তব্য "${spoken.slice(0, 70)}" শোনা হলো। এখন বলুন—১৫/০৩/২০২৬ তারিখের অভিযোগ (REF2603150080) ও ব্যাংক মাস্কাট WPS স্টেটমেন্ট কি আপনার কাছে মূল কপিসহ প্রস্তুত আছে, যাতে হুরুপ (DCA-20260802114) বাতিল করা যায়?`
+          : `Al Seeb Court Judge (Practice — Case 2533/1401/2026): Regarding "${spoken.slice(0, 70)}", please confirm whether you have the original MOL receipt REF2603150080 (15/03/2026) and Bank Muscat WPS statements ready to prove prior filing before Huroob DCA-20260802114.`;
     } else if (promptContext.includes('interpreter') || promptContext.includes('ترجم')) {
       output =
-        `فضيلة القاضي، يوضح العامل أن شكواه العمالية رقم REF2603150080 قُيدت بتاريخ 2026/03/15 قبل بلاغ ترك العمل DCA-20260802114، وأن أجره الفعلي عبر WPS هو 250 ر.ع منذ التحاقه في 2015/09/08، ويطلب تسليم جواز سفره A16392355.\n\n` +
+        `فضيلة القاضي، يوضح العامل أن شكواه العمالية رقم REF2603150080 قُيدت بتاريخ 2026/03/15 قبل بلاغ ترك العمل DCA-20260802114 وأن دعواه مقيدة بمحكمة السيب برقم 2533/1401/2026، وأن أجره الفعلي عبر WPS هو 250 ر.ع منذ التحاقه في 2015/09/08، ويطلب تسليم جواز سفره A16392355.\n\n` +
         (language === 'bn'
-          ? `(বাংলা অর্থ: আপনার কথাটি আরবিতে অনুবাদ করা হয়েছে—১৫/০৩/২০২৬-এর মামলা হুরুপের আগের, WPS বেতন ২৫০ রিয়াল এবং পাসপোর্ট A16392355 ফেরতের দাবি।)`
+          ? `(বাংলা অর্থ: আপনার কথাটি আরবিতে অনুবাদ করা হয়েছে—১৫/০৩/২০২৬-এর মামলা হুরুপের আগের, আল সিব মামলা 2533/1401/2026, WPS বেতন ২৫০ রিয়াল এবং পাসপোর্ট A16392355 ফেরতের দাবি।)`
           : `(Translated into formal Omani courtroom Arabic for the judge.)`);
     } else {
       output =
         language === 'ar'
-          ? `بناءً على المرسوم السلطاني 53/2023 (المواد 12/3، 53، 61، 63-68، 82)، موقفك قوي لأن الشكوى REF2603150080 (2026/03/15) والدعوى 1005/1215/2026 سابقتان لبلاغ ترك العمل DCA-20260802114. جهّز أصل كشوف WPS وجواز السفر A16392355 للمطابقة في الجلسة.`
+          ? `بناءً على المرسوم السلطاني 53/2023 (المواد 12/3، 53، 61، 63-68، 82)، موقفك قوي أمام المحكمة الابتدائية بالسيب (الدعوى 2533/1401/2026) لأن الشكوى REF2603150080 (2026/03/15) سابقة لبلاغ ترك العمل DCA-20260802114. جهّز أصل كشوف WPS وجواز السفر A16392355 للمطابقة في الجلسة.`
           : language === 'bn'
-          ? `ফ্রি ভারিটাস উপদেষ্টা (RD 53/2023): আপনার প্রশ্ন "${spoken.slice(0, 65)}" অনুযায়ী মূল আইনি শক্তি হলো—১৫/০৩/২০২৬-এর অভিযোগ (REF2603150080) এবং ২৯/০৬/২০২৬-এর কোর্ট শুনানি (1005/1215/2026) দুটিই ০২/০৮/২০২৬-এর হুরুপ (DCA-20260802114)-এর আগের। তাই ধারা ১২(৩) অনুযায়ী এটি প্রতিশোধমূলক হুরুপ হিসেবে বাতিলযোগ্য এবং ধারা ৬১ অনুযায়ী ০৮/০৯/২০১৫ থেকে ১১ বছরের পূর্ণ গ্র্যাচুইটি প্রযোজ্য।`
-          : `Veritas Free Advisor (RD 53/2023): Under Article 12(3), your March 15, 2026 MOL complaint (REF2603150080) and June 29, 2026 Barka Court Case (1005/1215/2026) predate Huroob DCA-20260802114 (02/08/2026). Keep your WPS bank slips and MOL Worker Form ready to prove the 250 OMR wage and 2015-09-08 start date under Article 61.`;
+          ? `ফ্রি ভারিটাস উপদেষ্টা (RD 53/2023 · আল সিব 2533/1401/2026): আপনার প্রশ্ন "${spoken.slice(0, 65)}" অনুযায়ী মূল আইনি শক্তি হলো—১৫/০৩/২০২৬-এর অভিযোগ (REF2603150080) ও আল সিব শ্রম মামলা (2533/1401/2026) ০২/০৮/২০২৬-এর হুরুপ (DCA-20260802114)-এর আগের। তাই ধারা ১২(৩) অনুযায়ী এটি প্রতিশোধমূলক হুরুপ হিসেবে বাতিলযোগ্য এবং ধারা ৬১ অনুযায়ী ১১ বছরের পূর্ণ গ্র্যাচুইটি প্রযোজ্য।`
+          : `Veritas Free Advisor (RD 53/2023 · Al Seeb 2533/1401/2026): Under Article 12(3), your March 15, 2026 MOL complaint (REF2603150080) and Al Seeb Primary Court Labour Case (2533/1401/2026) predate Huroob DCA-20260802114 (02/08/2026). Keep your WPS bank slips and MOL Worker Form ready to prove the 250 OMR wage and 11-year service under Article 61.`;
     }
   } else if (mode === 'court-petition') {
     output = [
-      'أولاً — مذكرة قانونية مبدئية (صياغة محرك Veritas المجاني — خاضعة لمراجعة الأصل البشري):',
-      `• المحكمة المختصة: المحكمة الابتدائية ببركاء (الدعوى 1005/1215/2026) / محكمة السيب (CRT2601-3344).`,
-      `• المراجع المستخرجة من المدخلات: ${refMatches.length ? refMatches.join(' ، ') : 'REF2603150080 ، DCA-20260802114 ، 1005/1215/2026'}.`,
+      'أولاً — مذكرة قانونية مبدئية (صياغة محرك Veritas المجاني — خاضعة لمراجعة محامٍ عُماني مرخص):',
+      `• المحكمة المختصة: المحكمة الابتدائية بالسيب — الدائرة فردي عمالي (الدعوى رقم 2533/1401/2026؛ المرجع السابق 2026/1404/954 · CTR-2601-3344، مفصولة تماماً عن مدني بركاء 1005/1215/2026).`,
+      `• المراجع المستخرجة من المدخلات: ${refMatches.length ? refMatches.join(' ، ') : 'REF2603150080 ، REF2607290085 ، DCA-20260802114 ، 2533/1401/2026'}.`,
       '• الأسانيد وفق قانون العمل العماني (المرسوم السلطاني 53/2023):',
       '  1. المادة 12(3): بطلان بلاغ ترك العمل (DCA-20260802114) لصدوره كإجراء انتقامي بعد قيد الشكوى العمالية REF2603150080 بتاريخ 2026/03/15 ورفض البلاغ الأول DCA-20260615063 بتاريخ 2026/06/15.',
-      '  2. المادة 53: عدم الاعتداد بالعقد الصوري (60 ر.ع — مهنة عامل شحن 5331015) والاحتكام إلى الأجر الفعلي المحول عبر نظام حماية الأجور WPS وتاريخ الالتحاق الفعلي 2015/09/08.',
+      '  2. المادة 53: عدم الاعتداد بالعقد الصوري (60 ر.ع — مهنة عامل شحن 5331015) والاحتكام إلى الأجر الفعلي المحول عبر نظام حماية الأجور WPS (250 ر.ع) وتاريخ الالتحاق الفعلي 2015/09/08.',
       '  3. المواد 63–68: بطلان الخصومات غير الموثقة (إجمالي 1,947.700 ر.ع المزعومة وعجز الزبائن أو خط Ooredoo) لعدم وجود إخطار كتابي وتحقيق وسماع دفاع، وثبوت رصيد دائن +21.800 ر.ع في كشف MARUF LOAN A/C بتاريخ 2024/07/06.',
-      '  4. المادة 61: استحقاق مكافأة نهاية الخدمة عن كامل مدة الخدمة الفعلية وفق الأجر الأساسي الحقيقي.',
-      '  5. المادة 82: استحقاق أجر الإجازة المرضية الموثقة طبياً وتسليم جواز السفر (A16392355) فوراً.',
+      '  4. المادة 61: استحقاق مكافأة نهاية الخدمة عن كامل مدة الخدمة الفعلية (11 سنة) وفق الأجر الأساسي الحقيقي.',
+      '  5. المادة 82 والمادتان 6 و147: استحقاق أجر الإجازة المرضية الموثقة طبياً وتسليم جواز السفر (A16392355) فوراً.',
     ].join('\n');
   } else if (mode === 'legal-research') {
     output =
       language === 'bn'
         ? [
-            '【১০০% ফ্রি ভেরিটাস আইনি গবেষণা ও অডিট রিপোর্ট — কোনো পেইড API ছাড়া】',
-            `• শনাক্তকৃত রেফারেন্স: ${refMatches.length ? refMatches.join(', ') : 'REF2603150080, DCA-20260802114, 1005/1215/2026'}`,
+            '【১০০% ফ্রি ভেরিটাস আইনি গবেষণা ও অডিট রিপোর্ট — আল সিব আদালত 2533/1401/2026】',
+            `• শনাক্তকৃত রেফারেন্স: ${refMatches.length ? refMatches.join(', ') : 'REF2603150080, REF2607290085, DCA-20260802114, 2533/1401/2026'}`,
             `• শনাক্তকৃত তারিখ: ${dateMatches.length ? dateMatches.join(', ') : '2015-09-08, 2026-03-15, 2026-06-29, 2026-08-02'}`,
             `• শনাক্তকৃত অঙ্ক: ${omrMatches.length ? omrMatches.join(', ') : '60 OMR (চুক্তি) vs 250 OMR (WPS)'}`,
             '',
-            '১. ধারা ১২(৩) (প্রতিশোধমূলক হুরুপ বাতিল): ১৫/০৩/২০২৬-এর অভিযোগ (REF2603150080) ও ২৯/০৬/২০২৬-এর কোর্ট শুনানির পর ০২/০৮/২০২৬-এ হুরুপ (DCA-20260802114) দেওয়ায় তা আইনত প্রতিশোধমূলক পদক্ষেপ হিসেবে বাতিলযোগ্য।',
-            '২. ধারা ৫৩ ও ৬১ (আসল বেতন ও গ্র্যাচুইটি): ০৮/০৯/২০১৫ থেকে ১১+ বছরের সার্ভিসের জন্য ৬০ রিয়াল ভুয়া চুক্তি (#3791415) নয়, বরং ব্যাংক মাস্কাট WPS ২৫০ রিয়াল অনুযায়ী ধারা ৬১-তে গ্র্যাচুইটি প্রাপ্য।',
-            '৩. ধারা ৬৩–৬৮ (অবৈধ বেতন কাটা ও শর্টেজ): লিখিত নোটিশ, তদন্ত ও আত্মপক্ষ সমর্থন ছাড়া ১,৯৪৭.৭০০ রিয়ালের শর্টেজ/কাস্টমার বাকি কাটা অবৈধ; MARUF LOAN A/C লেজারে আপনার পাওনা +২১.৮০০ রিয়াল Credit রয়েছে।',
-            '৪. ধারা ৮২ (চিকিৎসা ছুটি): অনুমোদিত মেডিকেল সার্টিফিকেট অনুযায়ী অসুস্থতাজনিত ছুটির বেতন প্রাপ্য (সঠিক ধারা ৮২, ধারা ৬৬ নয়)।',
+            '১. ধারা ১২(৩) (প্রতিশোধমূলক হুরুপ বাতিল): ১৫/০৩/২০২৬-এর অভিযোগ (REF2603150080) ও আল সিব আদালতের শ্রম মামলার (2533/1401/2026) পর ০২/০৮/২০২৬-এ হুরুপ (DCA-20260802114) দেওয়ায় তা প্রতিশোধমূলক পদক্ষেপ হিসেবে বাতিলযোগ্য। (বারকা সিভিল 1005/1215/2026 সম্পূর্ণ আলাদা।)',
+            '২. ধারা ৫৩ ও ৬১ (আসল বেতন ও গ্র্যাচুইটি): ১১ বছরের সার্ভিসের জন্য ৬০ রিয়াল ভুয়া চুক্তি (#3791415) নয়, বরং ব্যাংক মাস্কাট WPS ২৫০ রিয়াল অনুযায়ী ধারা ৬১-তে পূর্ণ গ্র্যাচুইটি প্রাপ্য।',
+            '৩. ধারা ৬৩–৬৮ (অবৈধ বেতন কাটা ও শর্টেজ): লিখিত নোটিশ, তদন্ত ও আত্মপক্ষ সমর্থন ছাড়া ১,৯৪৭.৭০০ রিয়ালের শর্টেজ/কাস্টমার বাকি/Ooredoo বিল কাটা অবৈধ; MARUF LOAN A/C লেজারে আপনার পাওনা +২১.৮০০ রিয়াল Credit রয়েছে।',
+            '৪. ধারা ৮২ (চিকিৎসা ছুটি): অনুমোদিত মেডিকেল সার্টিফিকেট অনুযায়ী অসুস্থতাজনিত ছুটির বেতন প্রাপ্য।',
             '⚠️ ভেরিটাস নীতি: মূল কাগজ/ব্যাংক স্টেটমেন্ট মানব-যাচাই না হওয়া পর্যন্ত সব তথ্য UNVERIFIED থাকে।',
           ].join('\n')
         : [
-            '[100% Free Veritas RD 53/2023 Legal Research Synthesis — Zero Paid APIs]',
-            `Detected Refs: ${refMatches.join(', ') || 'REF2603150080, DCA-20260802114, 1005/1215/2026'}`,
+            '[100% Free Veritas RD 53/2023 Legal Research Synthesis — Al Seeb Case 2533/1401/2026]',
+            `Detected Refs: ${refMatches.join(', ') || 'REF2603150080, REF2607290085, DCA-20260802114, 2533/1401/2026'}`,
             `Detected Dates: ${dateMatches.join(', ') || '2015-09-08, 2026-03-15, 2026-06-29, 2026-08-02'}`,
-            '• Art. 12(3): Retaliatory desertion filing DCA-20260802114 after active MOL complaint REF2603150080 & Barka Court 1005/1215/2026.',
-            '• Art. 53 & 61: Sham 60 OMR contract (#3791415) vs 250 OMR Bank Muscat WPS; EOSB computed under Art. 61 from 2015-09-08.',
-            '• Art. 63–68: 1,947.700 OMR alleged shortage/customer debts lack written notice & defence record; MARUF LOAN A/C shows +21.800 OMR Credit.',
+            '• Art. 12(3): Retaliatory desertion filing DCA-20260802114 after active MOL complaint REF2603150080 & Al Seeb Labour Case 2533/1401/2026 (kept strictly separate from Barka Civil 1005/1215/2026).',
+            '• Art. 53 & 61: Sham 60 OMR contract (#3791415) vs 250 OMR Bank Muscat WPS; EOSB computed under Art. 61 for 11 years.',
+            '• Art. 63–68: 1,947.700 OMR illegal deductions lack written notice & defence record; MARUF LOAN A/C shows +21.800 OMR Credit.',
             '• Art. 82: Certified medical sick leave pay.',
           ].join('\n');
   } else {
@@ -467,7 +522,9 @@ async function runOpenAiCompatibleProvider(
 ): Promise<ProviderResult> {
   const started = Date.now();
   const waiBaseUrl =
-    process.env.WAI_BASE_URL?.trim() || 'https://openrouter.ai/api/v1/chat/completions';
+    body.waiBaseUrl?.trim() ||
+    process.env.WAI_BASE_URL?.trim() ||
+    'https://openrouter.ai/api/v1/chat/completions';
   const waiDefaultModel =
     process.env.WAI_MODEL?.trim() || 'meta-llama/llama-3.3-70b-instruct:free';
 
@@ -515,20 +572,27 @@ async function runOpenAiCompatibleProvider(
   } as const;
 
   const cfg = configMap[provider];
-  let apiKey = process.env[cfg.envKey]?.trim();
+  let apiKey =
+    cleanKey(body.apiKeyOverrides?.[provider]) || cleanKey(process.env[cfg.envKey]);
   let effectiveUrl: string = cfg.url;
 
-  // Smart key resolution for OpenRouter and WAI so users with OPENROUTER_API_KEY or WAI_API_KEY work seamlessly
+  // Smart key resolution for OpenRouter and WAI from manual panel overrides OR server secrets
   if (!apiKey && provider === 'openrouter') {
-    const maybeOpenAi = process.env.OPENAI_API_KEY?.trim();
+    const maybeOpenAi =
+      cleanKey(body.apiKeyOverrides?.openai) || cleanKey(process.env.OPENAI_API_KEY);
     if (maybeOpenAi?.startsWith('sk-or-v1-')) {
       apiKey = maybeOpenAi;
     }
   }
   if (!apiKey && provider === 'wai') {
-    const fallbackOpenRouter = process.env.OPENROUTER_API_KEY?.trim();
-    const fallbackOpenAi = process.env.OPENAI_API_KEY?.trim();
-    const fallbackGroq = process.env.GROQ_API_KEY?.trim();
+    const fallbackOpenRouter =
+      cleanKey(body.apiKeyOverrides?.openrouter) || cleanKey(process.env.OPENROUTER_API_KEY);
+    const fallbackOpenAi =
+      cleanKey(body.apiKeyOverrides?.openai) || cleanKey(process.env.OPENAI_API_KEY);
+    const fallbackGroq =
+      cleanKey(body.apiKeyOverrides?.groq) || cleanKey(process.env.GROQ_API_KEY);
+    const fallbackDeepseek =
+      cleanKey(body.apiKeyOverrides?.deepseek) || cleanKey(process.env.DEEPSEEK_API_KEY);
     if (fallbackOpenRouter) {
       apiKey = fallbackOpenRouter;
       effectiveUrl = 'https://openrouter.ai/api/v1/chat/completions';
@@ -540,6 +604,9 @@ async function runOpenAiCompatibleProvider(
     } else if (fallbackGroq) {
       apiKey = fallbackGroq;
       effectiveUrl = 'https://api.groq.com/openai/v1/chat/completions';
+    } else if (fallbackDeepseek) {
+      apiKey = fallbackDeepseek;
+      effectiveUrl = 'https://api.deepseek.com/chat/completions';
     }
   }
 
@@ -551,7 +618,7 @@ async function runOpenAiCompatibleProvider(
       status: 'missing_key',
       durationMs: Date.now() - started,
       output: '',
-      error: `Configure ${cfg.envKey} in AI Studio Settings > Secrets to enable ${cfg.label}.`,
+      error: `No API key set for ${cfg.label}. Paste a key in Control & Settings > AI Engines or set ${cfg.envKey} in Settings > Secrets.`,
     };
   }
 
@@ -788,15 +855,15 @@ async function startServer() {
 
   app.get('/api/ai/providers', (_req, res) => {
     const geminiConfigured = Boolean(getGeminiKey());
-    const groqConfigured = Boolean(process.env.GROQ_API_KEY?.trim());
-    const deepseekConfigured = Boolean(process.env.DEEPSEEK_API_KEY?.trim());
-    const openaiConfigured = Boolean(process.env.OPENAI_API_KEY?.trim());
+    const groqConfigured = Boolean(cleanKey(process.env.GROQ_API_KEY));
+    const deepseekConfigured = Boolean(cleanKey(process.env.DEEPSEEK_API_KEY));
+    const openaiConfigured = Boolean(cleanKey(process.env.OPENAI_API_KEY));
     const openrouterConfigured = Boolean(
-      process.env.OPENROUTER_API_KEY?.trim() ||
-        process.env.OPENAI_API_KEY?.trim()?.startsWith('sk-or-v1-')
+      cleanKey(process.env.OPENROUTER_API_KEY) ||
+        cleanKey(process.env.OPENAI_API_KEY)?.startsWith('sk-or-v1-')
     );
     const waiConfigured = Boolean(
-      process.env.WAI_API_KEY?.trim() || openrouterConfigured || openaiConfigured || groqConfigured
+      cleanKey(process.env.WAI_API_KEY) || openrouterConfigured || openaiConfigured || groqConfigured
     );
 
     res.json({
@@ -816,9 +883,11 @@ async function startServer() {
   });
 
   app.post('/api/ai/test', async (req, res) => {
-    const { provider, model } = (req.body || {}) as {
+    const { provider, model, apiKeyOverrides, waiBaseUrl } = (req.body || {}) as {
       provider?: ProviderId;
       model?: string;
+      apiKeyOverrides?: Partial<Record<ProviderId, string>>;
+      waiBaseUrl?: string;
     };
     const target: ProviderId = provider || 'gemini';
     const result = await runSingleProviderDispatch(
@@ -828,6 +897,8 @@ async function startServer() {
         language: 'en',
         ocrText: 'Connection health test. Reply strictly with: OK',
         customPrompt: 'Reply strictly with: OK',
+        apiKeyOverrides,
+        waiBaseUrl,
       },
       model
     );
@@ -881,12 +952,12 @@ async function startServer() {
 
     const roleDirective =
       persona === 'judge'
-        ? 'ROLE: You are the Labour Judge (قاضي الدائرة العمالية) at Barka Primary Court (Case 1005/1215/2026) practicing a realistic hearing with the worker. Ask 1 focused courtroom question at a time or evaluate the worker’s spoken answer politely and suggest a sharper Arabic sentence if needed.'
+        ? 'ROLE: You are the Labour Judge (قاضي الدائرة فردي عمالي) at Al Seeb Primary Court (المحكمة الابتدائية بالسيب — الدائرة فردي عمالي, Case 2533/1401/2026; prior refs 2026/1404/954 & CTR-2601-3344; strictly separate from Barka Civil 1005/1215/2026) practicing a realistic 8:00 AM hearing with the worker. Ask 1 focused courtroom question at a time or evaluate the worker’s spoken answer politely and suggest a sharper Arabic sentence if needed.'
         : persona === 'mol-officer'
-        ? 'ROLE: You are a Ministry of Labour (MOL) Settlement Conciliator reviewing Complaint REF2603150080, Grievance REFXG 20261009001, and Desertion Report DCA-20260802114. Discuss legality calmly and ask clarifying questions.'
+        ? 'ROLE: You are a Ministry of Labour (MOL) Settlement Conciliator reviewing Complaints REF2603150080 & REF2607290085, Grievance REFXG 20261009001, and Desertion Report DCA-20260802114. Discuss legality calmly and ask clarifying questions.'
         : persona === 'interpreter'
-        ? 'ROLE: You are a bilingual Court & MOL Voice Interpreter. Translate what the speaker just said into formal Omani courtroom Arabic FIRST (clearly articulated), followed by a brief 1-sentence confirmation in the requested language.'
-        : 'ROLE: You are a senior Oman Labour Law Voice Advisor helping Muhammad Habibur Rahman (Maruf) prepare for his MOL settlement and Barka Court case under Royal Decree 53/2023 (Art. 12(3), 53, 61, 63-68, 82). Keep replies natural for spoken audio: 2 to 5 concise sentences, direct, reassuring, and never fabricate facts.';
+        ? 'ROLE: You are a bilingual Court & MOL Voice Interpreter for the Al Seeb Primary Court hearing (2533/1401/2026). Translate what the speaker just said into formal Omani courtroom Arabic FIRST (clearly articulated), followed by a brief 1-sentence confirmation in the requested language.'
+        : 'ROLE: You are a senior Oman Labour Law Voice Advisor helping Habibur Rahman Abdul Barak (Maruf) prepare for his Al Seeb Primary Court hearing (Case 2533/1401/2026, prior 2026/1404/954 · CTR-2601-3344) under Royal Decree 53/2023 (Art. 6, 12(3), 53, 61, 63-68, 82, 114, 120, 147). Keep replies natural for spoken audio: 2 to 5 concise sentences, direct, reassuring, and never fabricate facts.';
 
     return [
       roleDirective,
@@ -908,6 +979,8 @@ async function startServer() {
       evidenceContext?: string;
       providers?: ProviderId[];
       modelOverrides?: Partial<Record<ProviderId, string>>;
+      apiKeyOverrides?: Partial<Record<ProviderId, string>>;
+      waiBaseUrl?: string;
     };
 
     const userMessage = (body.message || '').trim();
@@ -954,6 +1027,8 @@ async function startServer() {
         language,
         customPrompt: systemPrompt,
         ocrText: combinedPrompt,
+        apiKeyOverrides: body.apiKeyOverrides,
+        waiBaseUrl: body.waiBaseUrl,
       };
       const result = await runSingleProviderDispatch(
         provider,
@@ -975,10 +1050,11 @@ async function startServer() {
   });
 
   app.post('/api/voice/tts', async (req, res) => {
-    const { text, voiceName = 'Kore', style } = (req.body || {}) as {
+    const { text, voiceName = 'Kore', style, apiKeyOverrides } = (req.body || {}) as {
       text?: string;
       voiceName?: string;
       style?: string;
+      apiKeyOverrides?: Partial<Record<ProviderId, string>>;
     };
 
     if (!text?.trim()) {
@@ -986,7 +1062,7 @@ async function startServer() {
       return;
     }
 
-    const ttsClient = getTtsGeminiClient();
+    const ttsClient = getTtsGeminiClient(apiKeyOverrides?.gemini);
     if (!ttsClient) {
       res.json({
         status: 'unavailable',
@@ -1044,10 +1120,11 @@ async function startServer() {
   });
 
   app.post('/api/voice/transcribe', async (req, res) => {
-    const { audioBase64, mimeType = 'audio/webm', language = 'bn' } = (req.body || {}) as {
+    const { audioBase64, mimeType = 'audio/webm', language = 'bn', apiKeyOverrides } = (req.body || {}) as {
       audioBase64?: string;
       mimeType?: string;
       language?: 'ar' | 'en' | 'bn';
+      apiKeyOverrides?: Partial<Record<ProviderId, string>>;
     };
 
     if (!audioBase64) {
@@ -1056,7 +1133,7 @@ async function startServer() {
     }
 
     // 1. Try Gemini audio transcription if configured
-    const transcribeClient = getGeminiClient();
+    const transcribeClient = getGeminiClient(apiKeyOverrides?.gemini);
     if (transcribeClient) {
       try {
         const response = await transcribeClient.models.generateContent({
@@ -1081,7 +1158,7 @@ async function startServer() {
     }
 
     // 2. Fallback to Groq Whisper transcription if GROQ_API_KEY supports audio
-    const groqKey = process.env.GROQ_API_KEY?.trim();
+    const groqKey = cleanKey(apiKeyOverrides?.groq) || cleanKey(process.env.GROQ_API_KEY);
     if (groqKey) {
       try {
         const buf = Buffer.from(audioBase64, 'base64');
@@ -1144,24 +1221,12 @@ async function startServer() {
   });
 
   wss.on('connection', async (clientWs, req) => {
-    const liveClient = getLiveGeminiClient();
-    if (!liveClient) {
-      clientWs.send(
-        JSON.stringify({
-          error:
-            'Gemini Live API requires an active GEMINI_API_KEY in Settings > Secrets. Switch to Hands-Free Hybrid Voice mode to talk using OpenRouter / WAI / Groq.',
-        })
-      );
-      clientWs.close();
-      return;
-    }
-
     const reqUrl = new URL(req.url || '/api/voice/live', 'http://localhost:3000');
     const langParam = (reqUrl.searchParams.get('lang') || 'bn') as 'ar' | 'en' | 'bn';
     const personaParam = (reqUrl.searchParams.get('persona') || 'counsel') as VoicePersona;
     const voiceName = reqUrl.searchParams.get('voice') || 'Zephyr';
 
-    try {
+    const startLiveBridge = async (liveClient: GoogleGenAI) => {
       const session = await liveClient.live.connect({
         model: 'gemini-4-live',
         config: {
@@ -1210,30 +1275,80 @@ async function startServer() {
         },
       });
 
-      clientWs.send(JSON.stringify({ ready: true }));
+      if (clientWs.readyState === 1) {
+        clientWs.send(JSON.stringify({ ready: true }));
+      }
+      return session;
+    };
 
-      clientWs.on('message', (raw) => {
+    try {
+      let activeSession: Awaited<ReturnType<typeof startLiveBridge>> | null = null;
+      const serverLiveClient = getLiveGeminiClient();
+      if (serverLiveClient) {
+        activeSession = await startLiveBridge(serverLiveClient);
+      }
+
+      clientWs.on('message', async (raw) => {
         try {
-          const parsed = JSON.parse(raw.toString()) as { audio?: string; text?: string };
+          const parsed = JSON.parse(raw.toString()) as {
+            initApiKey?: string;
+            audio?: string;
+            text?: string;
+          };
+          if (!activeSession && parsed.initApiKey) {
+            const manualClient = getLiveGeminiClient(parsed.initApiKey);
+            if (!manualClient) {
+              clientWs.send(
+                JSON.stringify({
+                  error:
+                    'Gemini Live API requires a valid GEMINI_API_KEY (in Control Panel or Settings > Secrets). Switch to Hands-Free AI Voice mode to use OpenRouter / WAI / Groq / Free Engine.',
+                })
+              );
+              clientWs.close();
+              return;
+            }
+            activeSession = await startLiveBridge(manualClient);
+            return;
+          }
+          if (!activeSession) return;
           if (parsed.audio) {
-            session.sendRealtimeInput({
+            activeSession.sendRealtimeInput({
               audio: { data: parsed.audio, mimeType: 'audio/pcm;rate=16000' },
             });
           } else if (parsed.text) {
-            session.sendRealtimeInput({ text: parsed.text });
+            activeSession.sendRealtimeInput({ text: parsed.text });
           }
-        } catch {
-          // Ignore malformed frame
+        } catch (err) {
+          const rawMsg = err instanceof Error ? err.message : 'Gemini Live session error.';
+          if (clientWs.readyState === 1) {
+            clientWs.send(JSON.stringify({ error: formatGeminiError(rawMsg) }));
+            clientWs.close();
+          }
         }
       });
 
       clientWs.on('close', () => {
         try {
-          session.close();
+          activeSession?.close();
         } catch {
           // Ignore close cleanup error
         }
       });
+
+      // If no server key was set, wait briefly for client's { initApiKey } frame; if none comes, close cleanly
+      if (!serverLiveClient) {
+        setTimeout(() => {
+          if (!activeSession && clientWs.readyState === 1) {
+            clientWs.send(
+              JSON.stringify({
+                error:
+                  'Gemini Live API requires an active Gemini API key (paste in Control Panel or Settings > Secrets). Switch to Hands-Free AI Voice mode to talk using OpenRouter / WAI / Groq / Free Built-In.',
+              })
+            );
+            clientWs.close();
+          }
+        }, 2500);
+      }
     } catch (err) {
       const raw = err instanceof Error ? err.message : 'Failed to open Gemini Live session.';
       if (clientWs.readyState === 1) {

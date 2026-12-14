@@ -186,6 +186,8 @@ export type AiLabMode = 'ocr' | 'agent-analysis' | 'legal-research' | 'court-pet
 export interface AiProviderConfig {
   enabled: boolean;
   model: string;
+  apiKey?: string;
+  customEndpoint?: string;
 }
 
 export interface CustomAiAgent {

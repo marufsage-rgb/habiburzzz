@@ -14,15 +14,22 @@ import {
   Loader2,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
-import { Language } from '../types/legal';
+import { ControlSystemSettings, Language } from '../types/legal';
 import { EvidenceClassification7Tier, FourLayerOcrDocument } from '../types/vault';
 import {
   computeSha256Hex,
   extractStructuredForensicTokens,
 } from '../utils/indexedDbVault';
+import {
+  buildApiKeyOverrides,
+  buildModelOverrides,
+  getOrderedEnabledProviders,
+  getWaiBaseUrlOverride,
+} from '../utils/aiPayload';
 
 interface BatchFourLayerOcrPanelProps {
   lang: Language;
+  settings?: ControlSystemSettings;
   documents: FourLayerOcrDocument[];
   onSaveDocument: (doc: FourLayerOcrDocument) => void;
   onDeleteDocument: (id: string) => void;
@@ -81,6 +88,7 @@ const SEVEN_TIER_OPTIONS: {
 
 export const BatchFourLayerOcrPanel: React.FC<BatchFourLayerOcrPanelProps> = ({
   lang,
+  settings,
   documents,
   onSaveDocument,
   onDeleteDocument,
@@ -287,7 +295,12 @@ export const BatchFourLayerOcrPanel: React.FC<BatchFourLayerOcrPanelProps> = ({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           mode: 'ocr',
-          providers: ['free-local'],
+          providers: settings
+            ? getOrderedEnabledProviders(settings)
+            : ['free-local'],
+          modelOverrides: settings ? buildModelOverrides(settings) : undefined,
+          apiKeyOverrides: settings ? buildApiKeyOverrides(settings) : undefined,
+          waiBaseUrl: settings ? getWaiBaseUrlOverride(settings) : undefined,
           ocrText: doc.humanCorrectedText || doc.rawAiOcrOutput,
           customPrompt:
             'Provide concise forensic summary in Bengali, Arabic, and English without altering any dates or 3-decimal OMR amounts. Mark illegible parts as NEEDS_REVIEW.',

@@ -36,6 +36,11 @@ import { VERITAS_DRIVE_FOLDERS } from '../data/veritasEvidenceData';
 import { DEFAULT_CONTROL_SETTINGS } from '../data/controlDefaults';
 import { FourLayerOcrDocument } from '../types/vault';
 import { BatchFourLayerOcrPanel } from './BatchFourLayerOcrPanel';
+import {
+  buildApiKeyOverrides,
+  buildModelOverrides,
+  getWaiBaseUrlOverride,
+} from '../utils/aiPayload';
 
 interface CropOcrAiLabProps {
   lang: Language;
@@ -410,15 +415,9 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           mode,
           providers: providersToRun,
           customAgents: activeCustomAgents,
-          modelOverrides: {
-            'free-local': getP('free-local').model,
-            gemini: getP('gemini').model,
-            wai: getP('wai').model,
-            openrouter: getP('openrouter').model,
-            groq: getP('groq').model,
-            deepseek: getP('deepseek').model,
-            openai: getP('openai').model,
-          },
+          modelOverrides: buildModelOverrides(settings),
+          apiKeyOverrides: buildApiKeyOverrides(settings),
+          waiBaseUrl: getWaiBaseUrlOverride(settings),
           imageBase64: base64Payload,
           imageMimeType: 'image/png',
           ocrText: ocrManualInput,
@@ -1221,6 +1220,7 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
       {onSaveFourLayerDoc && onDeleteFourLayerDoc && (
         <BatchFourLayerOcrPanel
           lang={lang}
+          settings={settings}
           documents={fourLayerDocs}
           onSaveDocument={onSaveFourLayerDoc}
           onDeleteDocument={onDeleteFourLayerDoc}

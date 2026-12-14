@@ -98,7 +98,7 @@ export const SanadGrievanceModal: React.FC<SanadGrievanceModalProps> = ({
               <strong className="text-emerald-700 text-xs">{SANAD_GRIEVANCE_LETTER.labourComplaintRef}</strong>
             </div>
             <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-lg">
-              <span className="text-[10px] text-stone-500 block">رقم الدعوى بمحكمة بركاء</span>
+              <span className="text-[10px] text-stone-500 block">رقم الدعوى بمحكمة السيب</span>
               <strong className="text-blue-700 text-xs">{SANAD_GRIEVANCE_LETTER.courtCaseNo}</strong>
             </div>
             <div className="p-2.5 bg-stone-50 border border-stone-200 rounded-lg">

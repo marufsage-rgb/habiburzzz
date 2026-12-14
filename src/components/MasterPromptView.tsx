@@ -126,12 +126,12 @@ ${phase.steps.en.map((s) => `      - ${s}`).join('\n')}`
     const builderDirective =
       variant === 'html-builder'
         ? `ROLE & OUTPUT SPECIFICATION (FULL MASTER HTML/WEB GENERATOR PROMPT):
-Build a complete, self-contained, crystal-clean light-mode Arabic/English/Bangla legal dossier & interactive HTML5 web application for Oman Ministry of Labour (MOL) and Barka Primary Court color printing.
+Build a complete, self-contained, crystal-clean light-mode Arabic/English/Bangla legal dossier & interactive HTML5 web application for Oman Ministry of Labour (MOL) and Al Seeb Primary Court (Case ${CASE_METADATA.sjcCaseNo}) color printing.
 - Typography: Use Google Fonts 'Amiri' for all official titles, headers, and judicial blockquotes, and 'Cairo' for crisp Arabic body prose, plus monospace tabular numerals for OMR figures and case IDs.
 - Layout: Print-ready A4 portrait CSS (@media print), Backup/Restore JSON state persistence via localStorage, Full Web HTML single-file export, interactive evidence vault, desertion timeline, 16-item court checklist (3 physical sets), and Sanad Grievance modal.
 --------------------------------------------------------------------------------\n\n`
-        : `MASTER CASE STUDY & LEGAL SUBMISSION DOSSIER PROMPT (OMAN MOL & BARKA PRIMARY COURT)
-Purpose: Comprehensive factual, evidentiary, and statutory Master Brief for cancelling malicious absconding (Huroob), disproving fabricated cash shortages, proving actual 250 OMR WPS salary against the sham 60 OMR contract, recovering the illegally withheld passport, and securing NOC/visa transfer + full statutory rights.
+        : `MASTER CASE STUDY & LEGAL SUBMISSION DOSSIER PROMPT (OMAN MOL & AL SEEB PRIMARY COURT — ${CASE_METADATA.sjcCaseNo})
+Purpose: Comprehensive factual, evidentiary, and statutory Master Brief for cancelling malicious absconding (Huroob), disproving fabricated cash shortages, proving actual 250 OMR WPS salary against the sham 60 OMR contract, recovering the illegally withheld passport, and securing NOC/visa transfer + full statutory rights. Keep Barka Civil 1005/1215/2026 strictly separated.
 --------------------------------------------------------------------------------\n\n`;
 
     return `${builderDirective}SECTION 1 — OFFICIAL CASE & PARTY METADATA
@@ -149,8 +149,9 @@ Purpose: Comprehensive factual, evidentiary, and statutory Master Brief for canc
   * Absconding Grievance Confirmation: REFXG 20261009001
   * Next Settlement Hearing: ${CASE_METADATA.molNextHearingDate}
 - Supreme Judicial Council / Court Case:
-  * Court: ${CASE_METADATA.sjcCourtNameAr} (Barka Primary Court)
-  * Case No: ${CASE_METADATA.sjcCaseNo} | Hearing Date: ${CASE_METADATA.sjcHearingDate}
+  * Court: ${CASE_METADATA.sjcCourtNameAr} (Al Seeb Primary Court — Individual Labour Circuit)
+  * Case No: ${CASE_METADATA.sjcCaseNo} (prior ${CASE_METADATA.seebCaseNo}) | Hearing Date: ${CASE_METADATA.sjcHearingDate}
+  * Isolated Reference Civil Docket (DO NOT MERGE): Barka Civil ${CASE_METADATA.barkaCivilRefNo}
 - Desertion / Absconding (Huroob) Records:
   * First Attempt (REJECTED by MOL): DCA-20260615063 (submitted 15/06/2026)
   * Second Attempt (MALICIOUSLY APPROVED): ${CASE_METADATA.desertionRefApproved} (submitted 02/08/2026 with 148.000 OMR deportation ticket, falsely alleging desertion on 30/03/2026 — 15 days AFTER worker's 15/03/2026 MOL complaint!)
@@ -158,7 +159,7 @@ Purpose: Comprehensive factual, evidentiary, and statutory Master Brief for canc
 SECTION 2 — MANDATORY ARABIC LEGAL STATEMENT FOR THE JUDGE / MOL RESEARCHER
 سَعَادَةَ القَاضِي / البَاحِثَ العُمَالِيَّ:
 قَامَ الكَفِيلُ بِتَقْدِيمِ بَلاَغِ هَرُوبٍ كَاذِبٍ برَقْمِ (DCA-20260802114) بِتَارِيخِ 02/08/2026.
-عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ (1005/1215/2026).
+عَلْماً بِأَنَّنِي قُمْتُ بِتَسْجِيلِ شَكْوَى عُمَالِيَّةٍ رَسْمِيَّةٍ برَقْمِ (REF2603150080) بِتَارِيخِ 15/03/2026، وَالدَّعْوَى مُتَدَاوَلَةٌ فِي المَحْكَمَةِ الاِبْتِدَائِيَّةِ بِالسَّيْبِ (${CASE_METADATA.sjcCaseNo}).
 أَطَالِبُ بِإِلْغَاءِ بَلاَغِ الهَرُوبِ لِأَنَّهُ جَاءَ كَيْدِيّاً كَيْ يَتَهَرَّبَ الكَفِيلُ مِنْ دَفْعِ مُسْتَحَقَّاتِي المَالِيَّةِ.
 
 SECTION 3 — OMAN LABOUR LAW (ROYAL DECREE NO. 53/2023 — VERIFIED TEXT)

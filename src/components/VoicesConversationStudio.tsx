@@ -19,12 +19,17 @@ import {
   MessageSquare,
 } from 'lucide-react';
 import {
-  AiProviderId,
   CaseMetadata,
   ControlSystemSettings,
   Language,
   VeritasEvidenceItem,
 } from '../types/legal';
+import {
+  buildApiKeyOverrides,
+  buildModelOverrides,
+  getOrderedEnabledProviders,
+  getWaiBaseUrlOverride,
+} from '../utils/aiPayload';
 
 type VoicePersona = 'counsel' | 'judge' | 'mol-officer' | 'interpreter';
 type VoiceEngineMode = 'hybrid' | 'gemini-live';
@@ -135,12 +140,12 @@ const PERSONA_LIST: Array<{
   },
   {
     id: 'judge',
-    labelAr: 'محاكي قاضي محكمة بركاء',
-    labelBn: 'বারকা আদালতের বিচারক সিমুলেটর',
-    labelEn: 'Barka Court Judge Sim',
-    descBn: 'বিচারক যেমন প্রশ্ন করেন, ঠিক তেমন প্রশ্ন করে আপনার মুখস্থ ও আত্মবিশ্বাস যাচাই করে।',
-    descEn: 'Simulates real Barka Primary Court questions and coaches your oral response.',
-    descAr: 'يحاكي أسئلة قاضي الدائرة العمالية ببركاء لتدريبك على المرافعة الشفهية.',
+    labelAr: 'محاكي قاضي محكمة السيب',
+    labelBn: 'আল সিব আদালতের বিচারক সিমুলেটর',
+    labelEn: 'Al Seeb Court Judge Sim',
+    descBn: 'আল সিব আদালতের (2533/1401/2026) বিচারক যেমন প্রশ্ন করেন, ঠিক তেমন প্রশ্ন করে আপনার শুনানির অনুশীলন করায়।',
+    descEn: 'Simulates real Al Seeb Primary Court (2533/1401/2026) questions and coaches your oral response.',
+    descAr: 'يحاكي أسئلة قاضي الدائرة فردي عمالي بالسيب (2533/1401/2026) لتدريبك على المرافعة الشفهية.',
   },
   {
     id: 'mol-officer',
@@ -322,12 +327,14 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
       // Try Gemini TTS first only if Gemini provider is enabled in settings
       if (settings.aiProviders.gemini.enabled) {
         try {
+          const apiKeyOverrides = buildApiKeyOverrides(settings);
           const ttsRes = await fetch('/api/voice/tts', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               text: cleanText.slice(0, 900),
               voiceName: geminiVoiceName,
+              apiKeyOverrides,
             }),
           });
           if (ttsRes.ok) {
@@ -385,7 +392,7 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
       availableVoices,
       geminiVoiceName,
       selectedBrowserVoiceURI,
-      settings.aiProviders.gemini.enabled,
+      settings,
       speechRate,
       stopAllSpeech,
     ]
@@ -417,27 +424,15 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
 
       setIsThinking(true);
       try {
-        const preferredOrder: AiProviderId[] = [
+        const providersToTry = getOrderedEnabledProviders(settings, [
           'gemini',
           'wai',
           'openrouter',
           'groq',
           'free-local',
-          'openai',
-          'deepseek',
-        ];
-        const enabledProviders = preferredOrder.filter(
-          (p) => settings.aiProviders[p]?.enabled
-        );
-        const baseProviders: AiProviderId[] =
-          enabledProviders.length > 0
-            ? enabledProviders
-            : ['wai', 'openrouter', 'groq', 'free-local'];
-        const providersToTry: AiProviderId[] = baseProviders.includes('free-local')
-          ? baseProviders
-          : [...baseProviders, 'free-local'];
+        ]);
 
-        const caseSummary = `Worker: ${caseMetadata.workerNameAr} (${caseMetadata.workerNameEn}), Civil ID: ${caseMetadata.civilId}, Joining: ${caseMetadata.employmentStartDate} (${caseMetadata.serviceYears} yrs), Employer: ${caseMetadata.employerNameAr} (CR ${caseMetadata.commercialRegNo}), Court Case: ${caseMetadata.sjcCaseNo}, MOL Complaints: ${caseMetadata.molComplaintRef} (15/03/2026) & REF2607290085, Huroob: ${caseMetadata.desertionRefApproved} (submitted 02/08/2026 after rejected DCA-20260615063), WPS Salary: ${caseMetadata.actualMonthlySalaryOMR} OMR vs Contract: ${caseMetadata.contractRegisteredSalaryOMR} OMR, Passport A16392355 retained.`;
+        const caseSummary = `Worker: ${caseMetadata.workerNameAr} (${caseMetadata.workerNameEn}), Civil ID: ${caseMetadata.civilId}, Joining: ${caseMetadata.employmentStartDate} (${caseMetadata.serviceYears} yrs), Employer: ${caseMetadata.employerNameAr} (CR ${caseMetadata.commercialRegNo}), Court: ${caseMetadata.sjcCourtNameAr} Case ${caseMetadata.sjcCaseNo} (prior ${caseMetadata.seebCaseNo || '2026/1404/954 · CTR-2601-3344'}; isolated from Barka Civil 1005/1215/2026), MOL Complaints: ${caseMetadata.molComplaintRef} (15/03/2026) & REF2607290085, Huroob: ${caseMetadata.desertionRefApproved} (submitted 02/08/2026 after rejected DCA-20260615063), WPS Salary: ${caseMetadata.actualMonthlySalaryOMR} OMR vs Contract: ${caseMetadata.contractRegisteredSalaryOMR} OMR, Passport A16392355 retained.`;
 
         const evidenceContext = evidenceItems
           .slice(0, 18)
@@ -458,15 +453,9 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
             caseSummary,
             evidenceContext,
             providers: providersToTry,
-            modelOverrides: {
-              'free-local': settings.aiProviders['free-local']?.model,
-              gemini: settings.aiProviders.gemini?.model,
-              wai: settings.aiProviders.wai?.model,
-              openrouter: settings.aiProviders.openrouter?.model,
-              groq: settings.aiProviders.groq?.model,
-              deepseek: settings.aiProviders.deepseek?.model,
-              openai: settings.aiProviders.openai?.model,
-            },
+            modelOverrides: buildModelOverrides(settings),
+            apiKeyOverrides: buildApiKeyOverrides(settings),
+            waiBaseUrl: getWaiBaseUrlOverride(settings),
           }),
         });
 
@@ -516,7 +505,7 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
       autoSpeak,
       caseMetadata,
       evidenceItems,
-      settings.aiProviders,
+      settings,
       speakText,
       stopAllSpeech,
       stopListening,
@@ -553,6 +542,7 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
                 audioBase64: base64,
                 mimeType: recorder.mimeType || 'audio/webm',
                 language: voiceLangRef.current,
+                apiKeyOverrides: buildApiKeyOverrides(settings),
               }),
             });
             const trData = (await trRes.json()) as {
@@ -707,6 +697,10 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
       inputAudioCtxRef.current = inCtx;
 
       ws.onopen = () => {
+        const manualGeminiKey = settings.aiProviders?.gemini?.apiKey?.trim();
+        if (manualGeminiKey) {
+          ws.send(JSON.stringify({ initApiKey: manualGeminiKey }));
+        }
         const source = inCtx.createMediaStreamSource(stream);
         const processor = inCtx.createScriptProcessor(4096, 1, 1);
         source.connect(processor);
@@ -788,7 +782,7 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
       setStatusError(err instanceof Error ? err.message : 'Microphone or Live Audio failed.');
       disconnectGeminiLive();
     }
-  }, [disconnectGeminiLive, geminiVoiceName, persona, voiceLang]);
+  }, [disconnectGeminiLive, geminiVoiceName, persona, settings.aiProviders, voiceLang]);
 
   useEffect(() => {
     return () => {
@@ -868,10 +862,10 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
               </h2>
               <p className="text-xs text-stone-300 mt-0.5 max-w-3xl">
                 {lang === 'bn'
-                  ? 'বাংলা, আরবি বা ইংরেজিতে মাইক্রোফোনে কথা বলুন। AI আপনার মামলার সব প্রমাণ (WPS, হুরুপ, ৬০ রিয়াল চুক্তি) জেনে সরাসরি কণ্ঠে উত্তর দেবে এবং আদালতের শুনানির অনুশীলন করাবে।'
+                  ? 'বাংলা, আরবি বা ইংরেজিতে মাইক্রোফোনে কথা বলুন। AI আপনার আল সিব মামলার (2533/1401/2026) সব প্রমাণ (WPS, হুরুপ, ৬০ রিয়াল চুক্তি) জেনে সরাসরি কণ্ঠে উত্তর দেবে।'
                   : lang === 'ar'
-                  ? 'تحدث بالصوت مع المستشار القانوني أو محاكي القاضي أو المترجم الفوري بالاعتماد على بيانات الدعوى 1005/1215/2026 وقانون العمل 53/2023.'
-                  : 'Have natural two-way voice conversations in Bangla, Arabic, or English with your Legal Advisor, Barka Judge Simulator, or Interpreter.'}
+                  ? 'تحدث بالصوت مع المستشار القانوني أو محاكي قاضي محكمة السيب أو المترجم الفوري بالاعتماد على بيانات الدعوى 2533/1401/2026 وقانون العمل 53/2023.'
+                  : 'Have natural two-way voice conversations in Bangla, Arabic, or English with your Legal Advisor, Al Seeb Judge Simulator, or Interpreter.'}
               </p>
             </div>
           </div>

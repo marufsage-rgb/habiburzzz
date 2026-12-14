@@ -24,6 +24,12 @@ import {
 } from '../types/legal';
 import { buildCourtPetitionDraft } from '../data/controlDefaults';
 import { BANGLA_LEGAL_RESEARCH } from '../data/banglaResearchData';
+import {
+  buildApiKeyOverrides,
+  buildModelOverrides,
+  getOrderedEnabledProviders,
+  getWaiBaseUrlOverride,
+} from '../utils/aiPayload';
 
 interface ResearchCourtPetitionStudioProps {
   lang: Language;
@@ -150,25 +156,7 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
     setAiBusy(kind);
     setAiNotice(null);
 
-    const enabledProviders = (Object.keys(settings.aiProviders) as AiProviderId[]).filter(
-      (id) => settings.aiProviders[id]?.enabled
-    );
-    const priorityOrder: AiProviderId[] = [
-      'gemini',
-      'wai',
-      'openrouter',
-      'groq',
-      'free-local',
-      'openai',
-      'deepseek',
-    ];
-    const baseProviders: AiProviderId[] =
-      enabledProviders.length > 0
-        ? priorityOrder.filter((p) => enabledProviders.includes(p))
-        : ['gemini', 'wai', 'openrouter', 'groq', 'free-local'];
-    const orderedProviders: AiProviderId[] = baseProviders.includes('free-local')
-      ? baseProviders
-      : [...baseProviders, 'free-local'];
+    const orderedProviders: AiProviderId[] = getOrderedEnabledProviders(settings);
 
     try {
       const evidenceContext = evidenceItems
@@ -186,15 +174,9 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
         body: JSON.stringify({
           mode: kind === 'research' ? 'legal-research' : 'court-petition',
           providers: orderedProviders,
-          modelOverrides: {
-            'free-local': settings.aiProviders['free-local']?.model,
-            gemini: settings.aiProviders.gemini?.model,
-            wai: settings.aiProviders.wai?.model,
-            openrouter: settings.aiProviders.openrouter?.model,
-            groq: settings.aiProviders.groq?.model,
-            deepseek: settings.aiProviders.deepseek?.model,
-            openai: settings.aiProviders.openai?.model,
-          },
+          modelOverrides: buildModelOverrides(settings),
+          apiKeyOverrides: buildApiKeyOverrides(settings),
+          waiBaseUrl: getWaiBaseUrlOverride(settings),
           caseSummary,
           evidenceContext,
           ocrText: researchEntries.map((r) => `${pickTitle(r)}: ${pickSummary(r)}`).join('\n'),

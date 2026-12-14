@@ -35,14 +35,18 @@ export const CourtChecklistView: React.FC<CourtChecklistViewProps> = ({
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="px-2.5 py-0.5 rounded bg-blue-100 text-blue-900 border border-blue-300 text-xs font-bold font-mono">
-              Barka Primary Court | Case 1005/1215/2026
+              Al Seeb Primary Court | Case {CASE_METADATA.sjcCaseNo}
             </span>
             <span className="text-xs text-stone-500 font-mono">
               MOL Ref: {CASE_METADATA.molComplaintRef}
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-stone-900 font-arabic-heading">
-            {lang === 'ar' ? 'قائمة المستندات والوثائق المعتمدة لجلسة المحكمة' : 'Barka Primary Court — Evidence Checklist'}
+            {lang === 'ar'
+              ? 'قائمة المستندات والوثائق المعتمدة لجلسة محكمة السيب (2533/1401/2026)'
+              : lang === 'bn'
+              ? 'আল সিব প্রাথমিক আদালত — প্রমাণপত্র চেকলিস্ট (2533/1401/2026)'
+              : 'Al Seeb Primary Court — Evidence Checklist (2533/1401/2026)'}
           </h2>
           <p className="text-stone-600 text-xs sm:text-sm">
             {lang === 'ar'

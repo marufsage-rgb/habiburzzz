@@ -169,10 +169,10 @@ export const LegalMemorandumPage: React.FC<LegalMemorandumPageProps> = ({
           <div>
             <h3 className="font-bold text-sm text-stone-900 font-arabic-heading">
               {lang === 'ar'
-                ? 'صحيفة وزارة العمل ومحكمة بركاء — نظام التحقق البشري (Veritas Control Plane)'
+                ? 'صحيفة وزارة العمل ومحكمة السيب الابتدائية — نظام التحقق البشري (Veritas Control Plane)'
                 : lang === 'bn'
-                ? 'শ্রম মন্ত্রণালয় ও আদালত মেমোরেন্ডাম (ভেরিটাস কন্ট্রোল প্লেন)'
-                : 'Oman Labour Court Evidence & Legal Dossier — Veritas Control Plane'}
+                ? 'শ্রম মন্ত্রণালয় ও আল সিব আদালত মেমোরেন্ডাম (ভেরিটাস কন্ট্রোল প্লেন)'
+                : 'Al Seeb Labour Court Evidence & Legal Dossier — Veritas Control Plane'}
             </h3>
             <p className="text-xs text-stone-500">
               Royal Decree 53/2023 (mol.gov.om/Laborlaw) · {verifiedCount} Verified ·{' '}

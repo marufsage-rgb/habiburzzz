@@ -41,7 +41,7 @@ export const DriveEvidenceTablet: React.FC<DriveEvidenceTabletProps> = ({
             EVIDENCE ARCHIVE: MARUF VS AL YARMOOK TRADING LLC
           </h2>
           <div className="flex flex-wrap items-center justify-center gap-4 text-xs font-bold text-slate-700 pt-1 font-mono">
-            <span>Barka Court Case No: <strong className="text-blue-900 font-bold">{CASE_METADATA.sjcCaseNo}</strong></span>
+            <span>Al Seeb Court Case No: <strong className="text-blue-900 font-bold">{CASE_METADATA.sjcCaseNo}</strong></span>
             <span>·</span>
             <span>MOL Complaint Ref: <strong className="text-blue-900 font-bold">{CASE_METADATA.molComplaintRef}</strong></span>
           </div>
@@ -168,8 +168,8 @@ export const DriveEvidenceTablet: React.FC<DriveEvidenceTabletProps> = ({
 
         {/* Footer info in tablet */}
         <div className="pt-3 border-t border-stone-200 flex flex-wrap items-center justify-between text-[11px] text-stone-500 font-mono">
-          <span>Date of Evidence Filing: September 2026</span>
-          <span className="text-blue-900 font-bold">Barka Primary Court — Judicial Council of Oman</span>
+          <span>Date of Evidence Filing: 2026 · Prior Refs: {CASE_METADATA.seebCaseNo}</span>
+          <span className="text-blue-900 font-bold">Al Seeb Primary Court — Judicial Council of Oman</span>
         </div>
       </div>
     </div>

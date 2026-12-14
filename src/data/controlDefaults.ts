@@ -42,9 +42,9 @@ export const MENU_MODULE_DEFINITIONS: MenuModuleDefinition[] = [
     labelAr: 'البحث وعريضة المحكمة',
     labelEn: 'Research & Petition',
     labelBn: 'গবেষণা ও চূড়ান্ত পিটিশন',
-    description: 'Verified RD 53/2023 legal research synthesis and final editable Barka Primary Court Petition generator',
-    descriptionBn: 'রাজকীয় ডিক্রি ৫৩/২০২৩ ভিত্তিক আইনি গবেষণা ও বারকা আদালতের চূড়ান্ত সম্পাদনাযোগ্য পিটিশন তৈরি',
-    descriptionAr: 'البحث القانوني المعتمد وفق المرسوم 53/2023 وصياغة عريضة المحكمة النهائية القابلة للتعديل',
+    description: 'Verified RD 53/2023 legal research synthesis and final editable Al Seeb Primary Court Petition generator (Case 2533/1401/2026)',
+    descriptionBn: 'রাজকীয় ডিক্রি ৫৩/২০২৩ ভিত্তিক আইনি গবেষণা ও আল সিব আদালতের চূড়ান্ত সম্পাদনাযোগ্য পিটিশন তৈরি (2533/1401/2026)',
+    descriptionAr: 'البحث القانوني المعتمد وفق المرسوم 53/2023 وصياغة عريضة محكمة السيب الابتدائية (2533/1401/2026) القابلة للتعديل',
   },
   {
     id: 'evidence',
