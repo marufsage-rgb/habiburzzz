@@ -21,7 +21,6 @@ import {
   X,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
-import { createWorker } from 'tesseract.js';
 import {
   AiLabMode,
   AiLabRunRecord,
@@ -460,59 +459,6 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
       setLabError(err instanceof Error ? err.message : 'Failed to run AI Lab');
     } finally {
       setRunningLab(false);
-    }
-  };
-
-  const handleRunFreeOfflineOcr = async () => {
-    const imgSrc = croppedDataUrl || sourceUrl;
-    if (!imgSrc) return;
-    setOfflineOcrRunning(true);
-    setOfflineOcrProgress(0);
-    setLabError(null);
-    const started = Date.now();
-    try {
-      const worker = await createWorker(['eng', 'ara'], 1, {
-        logger: (m) => {
-          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
-            setOfflineOcrProgress(Math.round(m.progress * 100));
-          }
-        },
-      });
-      const {
-        data: { text },
-      } = await worker.recognize(imgSrc);
-      await worker.terminate();
-
-      const cleaned = (text || '').trim();
-      if (cleaned) {
-        setOcrManualInput(cleaned);
-        const freeOcrCard: AiProviderResultItem = {
-          provider: 'tesseract-offline',
-          label: 'Offline Tesseract OCR (Arabic + English · $0 Free)',
-          model: 'tesseract.js eng+ara (local browser)',
-          status: 'ok',
-          durationMs: Date.now() - started,
-          output: cleaned,
-        };
-        setActiveResults((prev) => [
-          freeOcrCard,
-          ...prev.filter((r) => r.provider !== 'tesseract-offline'),
-        ]);
-      } else {
-        setLabError(
-          lang === 'bn'
-            ? 'অফলাইন OCR কোনো স্পষ্ট লেখা পায়নি; ছবির অংশটি জুম/কনট্রাস্ট বাড়িয়ে আবার চেষ্টা করুন।'
-            : 'Offline OCR did not detect clear text. Adjust crop or boost contrast and retry.'
-        );
-      }
-    } catch (err) {
-      setLabError(
-        err instanceof Error
-          ? err.message
-          : 'Offline browser OCR failed to load language data.'
-      );
-    } finally {
-      setOfflineOcrRunning(false);
     }
   };
 

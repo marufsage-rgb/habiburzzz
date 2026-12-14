@@ -33,6 +33,9 @@ import { ControlSettingsPanel } from './components/ControlSettingsPanel';
 import { ResearchCourtPetitionStudio } from './components/ResearchCourtPetitionStudio';
 import { ExportPrintCenterModal } from './components/ExportPrintCenterModal';
 import { AllInOneForensicSuite } from './components/AllInOneForensicSuite';
+import { PersonalVaultView } from './components/PersonalVaultView';
+import { BarkaCivilReferenceView } from './components/BarkaCivilReferenceView';
+import { CompanyReconciliationErpView } from './components/CompanyReconciliationErpView';
 import { CASE_METADATA, FINANCIAL_CLAIMS } from './data/legalCaseData';
 import { COURT_CHECKLIST_ITEMS } from './data/grievanceData';
 import { DEFAULT_VERITAS_EVIDENCE } from './data/veritasEvidenceData';
@@ -62,6 +65,21 @@ import {
   VeritasEvidenceItem,
 } from './types/legal';
 import { generateFullWebHtml } from './utils/fullHtmlExporter';
+import {
+  AuditLogEntry,
+  CompanyReconciliationRecord,
+  FourLayerOcrDocument,
+  PersonalCredentialItem,
+} from './types/vault';
+import {
+  DEFAULT_COMPANY_ERP_SEED,
+  DEFAULT_PERSONAL_VAULT_SEED,
+  createAuditLogEntry,
+  idbDelete,
+  idbGetAll,
+  idbPut,
+  idbReplaceAll,
+} from './utils/indexedDbVault';
 
 import courtDossierImg from './assets/images/oman_court_dossier_seal_1791183072126.jpg';
 
@@ -119,9 +137,21 @@ export default function App() {
   const [customNotes, setCustomNotes] = useState<CustomCaseNote[]>(() =>
     readStoredJson<CustomCaseNote[]>('customNotes', [])
   );
-  const [caseMetadata, setCaseMetadata] = useState<CaseMetadata>(() =>
-    readStoredJson<CaseMetadata>('caseMetadata', CASE_METADATA)
-  );
+  const [caseMetadata, setCaseMetadata] = useState<CaseMetadata>(() => {
+    const stored = readStoredJson<CaseMetadata>('caseMetadata', CASE_METADATA);
+    const alreadyMigrated = readStoredJson<boolean>('seebDocketMigratedV3', false);
+    if (!alreadyMigrated && stored.sjcCaseNo === '1005/1215/2026') {
+      return {
+        ...stored,
+        sjcCaseNo: CASE_METADATA.sjcCaseNo,
+        seebCaseNo: CASE_METADATA.seebCaseNo,
+        sjcCourtNameAr: CASE_METADATA.sjcCourtNameAr,
+        barkaCivilRefNo: CASE_METADATA.barkaCivilRefNo,
+        barkaCivilClaimant: CASE_METADATA.barkaCivilClaimant,
+      };
+    }
+    return stored;
+  });
   const [veritasEvidence, setVeritasEvidence] = useState<VeritasEvidenceItem[]>(() =>
     readStoredJson<VeritasEvidenceItem[]>('veritasEvidence', DEFAULT_VERITAS_EVIDENCE)
   );
@@ -157,16 +187,25 @@ export default function App() {
   const [researchEntries, setResearchEntries] = useState<LegalResearchEntry[]>(() =>
     readStoredJson<LegalResearchEntry[]>('researchEntries', DEFAULT_LEGAL_RESEARCH_ENTRIES)
   );
-  const [courtPetitionDraft, setCourtPetitionDraft] = useState<CourtPetitionDraft>(() =>
-    readStoredJson<CourtPetitionDraft>(
+  const [courtPetitionDraft, setCourtPetitionDraft] = useState<CourtPetitionDraft>(() => {
+    const storedDraft = readStoredJson<CourtPetitionDraft>(
       'courtPetitionDraft',
       buildCourtPetitionDraft(
         CASE_METADATA,
         DEFAULT_VERITAS_EVIDENCE,
         DEFAULT_LEGAL_RESEARCH_ENTRIES
       )
-    )
-  );
+    );
+    const alreadyMigrated = readStoredJson<boolean>('seebDocketMigratedV3', false);
+    if (!alreadyMigrated && storedDraft.caseNumber === '1005/1215/2026') {
+      return buildCourtPetitionDraft(
+        CASE_METADATA,
+        DEFAULT_VERITAS_EVIDENCE,
+        DEFAULT_LEGAL_RESEARCH_ENTRIES
+      );
+    }
+    return storedDraft;
+  });
 
   const [showPdfPreview, setShowPdfPreview] = useState<boolean>(false);
   const [showSanadModal, setShowSanadModal] = useState<boolean>(false);
@@ -187,6 +226,48 @@ export default function App() {
   );
   const [forwardedAiDirective, setForwardedAiDirective] = useState<string>('');
 
+  // IndexedDB-backed isolated stores (Personal Vault, Company ERP, 4-Layer OCR, Immutable Audit Log)
+  const [personalVault, setPersonalVault] = useState<PersonalCredentialItem[]>(
+    DEFAULT_PERSONAL_VAULT_SEED
+  );
+  const [companyErpRecords, setCompanyErpRecords] = useState<CompanyReconciliationRecord[]>(
+    DEFAULT_COMPANY_ERP_SEED
+  );
+  const [fourLayerOcrDocs, setFourLayerOcrDocs] = useState<FourLayerOcrDocument[]>([]);
+  const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      const [pv, erp, ocr4, logs] = await Promise.all([
+        idbGetAll<PersonalCredentialItem>('personalVault'),
+        idbGetAll<CompanyReconciliationRecord>('companyErpRecords'),
+        idbGetAll<FourLayerOcrDocument>('ocrDocuments'),
+        idbGetAll<AuditLogEntry>('auditLogs'),
+      ]);
+      if (!active) return;
+      if (pv.length > 0) {
+        setPersonalVault(pv);
+      } else {
+        await idbReplaceAll('personalVault', DEFAULT_PERSONAL_VAULT_SEED);
+      }
+      if (erp.length > 0) {
+        setCompanyErpRecords(erp);
+      } else {
+        await idbReplaceAll('companyErpRecords', DEFAULT_COMPANY_ERP_SEED);
+      }
+      if (ocr4.length > 0) {
+        setFourLayerOcrDocs(ocr4);
+      }
+      if (logs.length > 0) {
+        setAuditLogs(logs.sort((a, b) => b.timestamp.localeCompare(a.timestamp)));
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, []);
+
   // Auto-save to localStorage
   useEffect(() => {
     try {
@@ -194,6 +275,7 @@ export default function App() {
         STORAGE_KEY,
         JSON.stringify({
           banglaDefaultV3Applied: true,
+          seebDocketMigratedV3: true,
           currentTab,
           lang,
           exportLang,
@@ -435,6 +517,112 @@ export default function App() {
 
   const handleDeleteLedgerEntry = (id: string) => {
     setDualLedger((prev) => prev.filter((item) => item.id !== id));
+  };
+
+  // IndexedDB Handlers for Personal Vault, Company ERP, 4-Layer OCR & Audit Logs
+  const appendAudit = (
+    actor: AuditLogEntry['actor'],
+    action: AuditLogEntry['action'],
+    targetId: string,
+    summary: string
+  ) => {
+    const entry = createAuditLogEntry(actor, action, targetId, summary);
+    setAuditLogs((prev) => [entry, ...prev].slice(0, 200));
+    void idbPut('auditLogs', entry);
+  };
+
+  const handleAddPersonalCredential = (
+    item: Omit<PersonalCredentialItem, 'id' | 'updatedAt'>
+  ) => {
+    const created: PersonalCredentialItem = {
+      ...item,
+      id: `pv-${Date.now()}`,
+      updatedAt: new Date().toISOString(),
+    };
+    setPersonalVault((prev) => [created, ...prev]);
+    void idbPut('personalVault', created);
+  };
+
+  const handleUpdatePersonalCredential = (updated: PersonalCredentialItem) => {
+    setPersonalVault((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
+    void idbPut('personalVault', updated);
+  };
+
+  const handleDeletePersonalCredential = (id: string) => {
+    setPersonalVault((prev) => prev.filter((c) => c.id !== id));
+    void idbDelete('personalVault', id);
+  };
+
+  const handleRestorePersonalVault = (creds: PersonalCredentialItem[]) => {
+    setPersonalVault(creds);
+    void idbReplaceAll('personalVault', creds);
+    appendAudit('Human Reviewer', 'IMPORT', 'personalVault', `Restored ${creds.length} isolated Personal Vault records`);
+  };
+
+  const handleAddErpRecord = (rec: Omit<CompanyReconciliationRecord, 'id' | 'createdAt'>) => {
+    const created: CompanyReconciliationRecord = {
+      ...rec,
+      id: `erp-${Date.now()}`,
+      createdAt: new Date().toISOString(),
+    };
+    setCompanyErpRecords((prev) => [created, ...prev]);
+    void idbPut('companyErpRecords', created);
+    appendAudit('Human Reviewer', 'CREATE', created.id, `Added ERP record ${created.voucherRef} (${created.dailySalesOMR.toFixed(3)} OMR)`);
+  };
+
+  const handleImportErpRecords = (
+    recs: Omit<CompanyReconciliationRecord, 'id' | 'createdAt'>[]
+  ) => {
+    const now = Date.now();
+    const createdList: CompanyReconciliationRecord[] = recs.map((r, i) => ({
+      ...r,
+      id: `erp-imp-${now}-${i}`,
+      createdAt: new Date().toISOString(),
+    }));
+    setCompanyErpRecords((prev) => [...createdList, ...prev]);
+    createdList.forEach((item) => void idbPut('companyErpRecords', item));
+    appendAudit('System Import', 'IMPORT', 'companyErpRecords', `Imported ${createdList.length} Focus Soft rows (pending human review)`);
+  };
+
+  const handleToggleErpVerified = (id: string) => {
+    setCompanyErpRecords((prev) =>
+      prev.map((rec) => {
+        if (rec.id !== id) return rec;
+        const next: CompanyReconciliationRecord = {
+          ...rec,
+          humanVerified: !rec.humanVerified,
+          classification: !rec.humanVerified ? 'INDEPENDENTLY_VERIFIED' : rec.classification,
+        };
+        void idbPut('companyErpRecords', next);
+        appendAudit(
+          'Human Reviewer',
+          'VERIFY',
+          id,
+          `${next.humanVerified ? 'Approved' : 'Unmarked'} ERP record ${next.voucherRef}`
+        );
+        return next;
+      })
+    );
+  };
+
+  const handleDeleteErpRecord = (id: string) => {
+    setCompanyErpRecords((prev) => prev.filter((r) => r.id !== id));
+    void idbDelete('companyErpRecords', id);
+    appendAudit('Human Reviewer', 'DELETE', id, `Removed ERP record ${id}`);
+  };
+
+  const handleSaveFourLayerDoc = (doc: FourLayerOcrDocument) => {
+    setFourLayerOcrDocs((prev) => {
+      const exists = prev.some((d) => d.id === doc.id);
+      return exists ? prev.map((d) => (d.id === doc.id ? doc : d)) : [doc, ...prev];
+    });
+    void idbPut('ocrDocuments', doc);
+  };
+
+  const handleDeleteFourLayerDoc = (id: string) => {
+    setFourLayerOcrDocs((prev) => prev.filter((d) => d.id !== id));
+    void idbDelete('ocrDocuments', id);
+    appendAudit('Human Reviewer', 'DELETE', id, `Removed 4-layer OCR document ${id}`);
   };
 
   const handleRestoreBackup = (data: CaseBackupData) => {
@@ -839,6 +1027,9 @@ export default function App() {
               onAddCustomAgent={handleAddCustomAgent}
               initialDirective={forwardedAiDirective}
               onClearInitialDirective={() => setForwardedAiDirective('')}
+              fourLayerDocs={fourLayerOcrDocs}
+              onSaveFourLayerDoc={handleSaveFourLayerDoc}
+              onDeleteFourLayerDoc={handleDeleteFourLayerDoc}
             />
           )}
 
@@ -974,6 +1165,37 @@ export default function App() {
             />
           )}
 
+          {currentTab === 'company-erp' && (
+            <CompanyReconciliationErpView
+              lang={lang}
+              records={companyErpRecords}
+              auditLogs={auditLogs}
+              onAddRecord={handleAddErpRecord}
+              onImportRecords={handleImportErpRecords}
+              onToggleHumanVerified={handleToggleErpVerified}
+              onDeleteRecord={handleDeleteErpRecord}
+            />
+          )}
+
+          {currentTab === 'barka-civil' && (
+            <BarkaCivilReferenceView
+              lang={lang}
+              caseMetadata={caseMetadata}
+              onUpdateCaseMetadata={setCaseMetadata}
+              onNavigateAlSeebDossier={() => setCurrentTab('mol-memo')}
+            />
+          )}
+
+          {currentTab === 'personal-vault' && (
+            <PersonalVaultView
+              lang={lang}
+              credentials={personalVault}
+              onAddCredential={handleAddPersonalCredential}
+              onUpdateCredential={handleUpdatePersonalCredential}
+              onDeleteCredential={handleDeletePersonalCredential}
+            />
+          )}
+
           {currentTab === 'bangla-hub' && (
             <BanglaResearchBenefitsHub
               lang={lang}
@@ -1102,7 +1324,10 @@ export default function App() {
         courtPetitionDraft={courtPetitionDraft}
         driveConnection={driveConnection}
         dualLedger={dualLedger}
+        personalVault={personalVault}
+        companyErpRecords={companyErpRecords}
         onRestoreBackup={handleRestoreBackup}
+        onRestorePersonalVault={handleRestorePersonalVault}
         onResetDefaults={handleResetDefaults}
         onAddNote={handleAddNote}
         onDeleteNote={handleDeleteNote}

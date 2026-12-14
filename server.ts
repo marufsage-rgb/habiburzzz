@@ -164,7 +164,7 @@ function buildSystemInstruction(
     return `${veritasGuard} Output Language: ${langLabel}. Conduct Oman Labour Law (Royal Decree 53/2023) legal research correlating the provided case records, OCR text, timeline chronology, and active evidence matrix. Flag gaps requiring original physical proof.${customBlock}`;
   }
   if (mode === 'court-petition') {
-    return `${veritasGuard} Draft a formal Arabic court pleading / memorandum section (مع ملخص موجز عند الحاجة) ready for Barka Primary Court (المحكمة الابتدائية ببركاء), citing verified evidence IDs (E-01..) and verified Royal Decree 53/2023 articles.${customBlock}`;
+    return `${veritasGuard} Draft a formal Arabic court pleading / memorandum section (مع ملخص موجز عند الحاجة) ready for Al Seeb Primary Court Individual Labour Circuit (المحكمة الابتدائية بالسيب - الدائرة فردي عمالي، رقم الدعوى 2533/1401/2026، مفصولة عن مدني بركاء 1005/1215/2026), citing verified evidence IDs (E-01..) and verified Royal Decree 53/2023 articles.${customBlock}`;
   }
   return `${veritasGuard} Output Language: ${langLabel}. Audit the provided document/OCR text for evidentiary value, timeline contradictions (e.g., complaint before desertion notice), wage discrepancies (WPS vs registered 60 OMR contract), and recommended physical folder placement.${customBlock}`;
 }
