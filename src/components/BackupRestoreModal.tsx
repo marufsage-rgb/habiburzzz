@@ -28,6 +28,11 @@ import {
 } from '../types/legal';
 import { CASE_METADATA } from '../data/legalCaseData';
 import { generateFullWebHtml } from '../utils/fullHtmlExporter';
+import {
+  CompanyReconciliationRecord,
+  PersonalCredentialItem,
+  PersonalVaultBackupSchema,
+} from '../types/vault';
 
 interface BackupRestoreModalProps {
   isOpen: boolean;
@@ -46,7 +51,10 @@ interface BackupRestoreModalProps {
   courtPetitionDraft?: CourtPetitionDraft;
   driveConnection?: DriveConnectionConfig;
   dualLedger?: DualLedgerEntry[];
+  personalVault?: PersonalCredentialItem[];
+  companyErpRecords?: CompanyReconciliationRecord[];
   onRestoreBackup: (data: CaseBackupData) => void;
+  onRestorePersonalVault?: (creds: PersonalCredentialItem[]) => void;
   onResetDefaults: () => void;
   onAddNote: (note: Omit<CustomCaseNote, 'id' | 'createdAt'>) => void;
   onDeleteNote: (id: string) => void;
@@ -69,7 +77,9 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   courtPetitionDraft,
   driveConnection,
   dualLedger,
+  personalVault = [],
   onRestoreBackup,
+  onRestorePersonalVault,
   onResetDefaults,
   onAddNote,
   onDeleteNote,
@@ -77,6 +87,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [statusMessage, setStatusMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
   const [pendingRestore, setPendingRestore] = useState<CaseBackupData | null>(null);
+  const [pendingVaultRestore, setPendingVaultRestore] = useState<PersonalCredentialItem[] | null>(null);
   const [confirmReset, setConfirmReset] = useState<boolean>(false);
 
   // New note form state
@@ -114,7 +125,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `maruf_court_dossier_backup_${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `marufedge-case-backup-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -124,10 +135,38 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
       type: 'success',
       text:
         lang === 'ar'
-          ? 'تم تنزيل ملف النسخ الاحتياطي (JSON) بنجاح.'
+          ? 'تم تنزيل ملف النسخ الاحتياطي للقضية (JSON) بمعزل تام عن الخزنة الشخصية.'
           : lang === 'bn'
-          ? 'ব্যাকআপ ফাইল (JSON) সফলভাবে ডাউনলোড হয়েছে।'
-          : 'JSON backup file downloaded successfully.',
+          ? 'আইনি মামলার ব্যাকআপ (JSON) ডাউনলোড হয়েছে (পার্সোনাল ভল্ট সম্পূর্ণ আলাদা রাখা হয়েছে)।'
+          : 'Legal Case JSON backup downloaded (Personal Vault isolated and excluded).',
+    });
+  };
+
+  const handleDownloadPersonalVaultJson = () => {
+    const payload: PersonalVaultBackupSchema = {
+      vaultOwner: 'Muhammad Habibur Rahman (Maruf)',
+      schemaVersion: '3.0-isolated-personal-vault',
+      exportedAt: new Date().toISOString(),
+      credentials: personalVault,
+    };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
+      type: 'application/json;charset=utf-8',
+    });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `Habibur_Rahman_Maruf_Vault_Backup_${new Date().toISOString().slice(0, 10)}.json`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+
+    setStatusMessage({
+      type: 'success',
+      text:
+        lang === 'bn'
+          ? `পার্সোনাল ভল্ট JSON (${personalVault.length}টি রেকর্ড) ডাউনলোড হয়েছে।`
+          : `Personal Vault JSON (${personalVault.length} entries) downloaded safely.`,
     });
   };
 
@@ -171,20 +210,88 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
     const reader = new FileReader();
     reader.onload = (event) => {
       try {
-        const parsed = JSON.parse(String(event.target?.result || '')) as CaseBackupData;
-        if (!parsed || typeof parsed !== 'object' || !parsed.checkedChecklistIds) {
-          throw new Error('Invalid backup structure');
+        const rawParsed = JSON.parse(String(event.target?.result || '')) as Record<string, unknown>;
+        if (!rawParsed || typeof rawParsed !== 'object') {
+          throw new Error('Invalid JSON structure');
         }
-        setPendingRestore(parsed);
+
+        // Schema 1: Personal Vault Backup (Array.isArray(data.credentials))
+        if (Array.isArray(rawParsed.credentials)) {
+          setPendingVaultRestore(rawParsed.credentials as PersonalCredentialItem[]);
+          setPendingRestore(null);
+          setStatusMessage(null);
+          return;
+        }
+
+        // Schema 2: Legal Dossier Backup (scannedEvidence || ledger || profile || veritasEvidence || checkedChecklistIds)
+        const hasLegalFields = Boolean(
+          rawParsed.scannedEvidence ||
+            rawParsed.ledger ||
+            rawParsed.profile ||
+            rawParsed.veritasEvidence ||
+            rawParsed.checkedChecklistIds ||
+            rawParsed.dualLedger
+        );
+        if (!hasLegalFields) {
+          throw new Error('Unrecognized backup schema');
+        }
+
+        const normalized: CaseBackupData = {
+          version: String(rawParsed.version || '3.0'),
+          exportedAt: String(rawParsed.exportedAt || new Date().toISOString()),
+          lang: (rawParsed.lang as Language) || lang,
+          currentTab: String(rawParsed.currentTab || currentTab),
+          molNoAmountsMode:
+            typeof rawParsed.molNoAmountsMode === 'boolean'
+              ? rawParsed.molNoAmountsMode
+              : molNoAmountsMode,
+          checkedChecklistIds:
+            (rawParsed.checkedChecklistIds as Record<string, boolean>) || checkedChecklistIds,
+          customNotes: Array.isArray(rawParsed.customNotes)
+            ? (rawParsed.customNotes as CustomCaseNote[])
+            : customNotes,
+          caseMetadata:
+            (rawParsed.caseMetadata as CaseMetadata) ||
+            (rawParsed.profile as CaseMetadata) ||
+            caseMetadata,
+          veritasEvidence: Array.isArray(rawParsed.veritasEvidence)
+            ? (rawParsed.veritasEvidence as VeritasEvidenceItem[])
+            : Array.isArray(rawParsed.scannedEvidence)
+            ? (rawParsed.scannedEvidence as VeritasEvidenceItem[])
+            : veritasEvidence,
+          custodyLog: Array.isArray(rawParsed.custodyLog)
+            ? (rawParsed.custodyLog as ChainOfCustodyEntry[])
+            : custodyLog,
+          controlSettings:
+            (rawParsed.controlSettings as ControlSystemSettings) || controlSettings,
+          aiLabRuns: Array.isArray(rawParsed.aiLabRuns)
+            ? (rawParsed.aiLabRuns as AiLabRunRecord[])
+            : aiLabRuns,
+          researchEntries: Array.isArray(rawParsed.researchEntries)
+            ? (rawParsed.researchEntries as LegalResearchEntry[])
+            : researchEntries,
+          courtPetitionDraft:
+            (rawParsed.courtPetitionDraft as CourtPetitionDraft) || courtPetitionDraft,
+          driveConnection: (rawParsed.driveConnection as DriveConnectionConfig) || driveConnection,
+          dualLedger: Array.isArray(rawParsed.dualLedger)
+            ? (rawParsed.dualLedger as DualLedgerEntry[])
+            : Array.isArray(rawParsed.ledger)
+            ? (rawParsed.ledger as DualLedgerEntry[])
+            : dualLedger,
+        };
+
+        setPendingRestore(normalized);
+        setPendingVaultRestore(null);
         setStatusMessage(null);
       } catch {
         setPendingRestore(null);
+        setPendingVaultRestore(null);
         setStatusMessage({
           type: 'error',
           text:
             lang === 'ar'
               ? 'ملف النسخة الاحتياطية غير صالح. يرجى اختيار ملف JSON صحيح تم تصديره من هذا النظام.'
-              : 'Invalid backup file. Please select a valid JSON backup exported from this dossier.',
+              : 'Invalid backup file. Please select a valid Legal Dossier JSON or Personal Vault JSON.',
         });
       }
     };
@@ -193,6 +300,18 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
   };
 
   const handleConfirmRestore = () => {
+    if (pendingVaultRestore && onRestorePersonalVault) {
+      onRestorePersonalVault(pendingVaultRestore);
+      setPendingVaultRestore(null);
+      setStatusMessage({
+        type: 'success',
+        text:
+          lang === 'bn'
+            ? 'পার্সোনাল ভল্ট ডেটা সফলভাবে আলাদাভাবে রিস্টোর হয়েছে!'
+            : 'Personal Vault restored strictly into Personal Vault store!',
+      });
+      return;
+    }
     if (!pendingRestore) return;
     onRestoreBackup(pendingRestore);
     setPendingRestore(null);
@@ -202,8 +321,8 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
         lang === 'ar'
           ? 'تمت استعادة جميع البيانات والملاحظات وقائمة المحكمة بنجاح!'
           : lang === 'bn'
-          ? 'সব তথ্য ও চেকলিস্ট সফলভাবে রিস্টোর করা হয়েছে!'
-          : 'Backup data restored successfully!',
+          ? 'সব আইনি তথ্য ও চেকলিস্ট সফলভাবে রিস্টোর করা হয়েছে!'
+          : 'Legal dossier backup restored successfully!',
     });
   };
 
@@ -314,39 +433,48 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
               </div>
             </div>
 
-            {/* 2. Export JSON Backup */}
+            {/* 2. Isolated JSON Exports (Legal Case vs Personal Vault) */}
             <div className="p-4 rounded-xl border border-stone-200 bg-stone-50 flex flex-col justify-between space-y-3">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-stone-900 font-bold text-sm">
                   <Save className="w-4 h-4 text-amber-700" />
-                  <span>{lang === 'ar' ? 'حفظ نسخة احتياطية (JSON)' : 'Backup Case Data (JSON)'}</span>
+                  <span>{lang === 'ar' ? 'تصدير JSON منفصل' : 'Isolated JSON Exports'}</span>
                 </div>
                 <p className="text-xs text-stone-600 leading-relaxed">
                   {lang === 'ar'
-                    ? `يحفظ حالة قائمة المحكمة (${checkedCount}/16)، وإعدادات وزارة العمل، و(${customNotes.length}) ملاحظة مخصصة.`
-                    : `Saves checklist status (${checkedCount}/16), MOL settings, and ${customNotes.length} custom case notes.`}
+                    ? `تصدير ملف القضية (${checkedCount}/16) بمعزل تام عن خزنة البيانات الشخصية (${personalVault.length}).`
+                    : `Export Legal Case (${checkedCount}/16, ${customNotes.length} notes) strictly separated from Personal Vault (${personalVault.length} items).`}
                 </p>
               </div>
-              <button
-                onClick={handleDownloadJsonBackup}
-                className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
-              >
-                <Download className="w-4 h-4 text-amber-400" />
-                <span>{lang === 'ar' ? 'تصدير نسخة JSON' : 'Download Backup JSON'}</span>
-              </button>
+              <div className="space-y-2">
+                <button
+                  onClick={handleDownloadJsonBackup}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-stone-900 hover:bg-stone-800 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                >
+                  <Download className="w-4 h-4 text-amber-400" />
+                  <span>Export Legal Case JSON</span>
+                </button>
+                <button
+                  onClick={handleDownloadPersonalVaultJson}
+                  className="w-full inline-flex items-center justify-center gap-2 px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
+                >
+                  <Download className="w-4 h-4 text-amber-200" />
+                  <span>Export Personal Vault JSON</span>
+                </button>
+              </div>
             </div>
 
-            {/* 3. Restore JSON Backup */}
+            {/* 3. Universal Auto-Detect JSON Import */}
             <div className="p-4 rounded-xl border border-stone-200 bg-stone-50 flex flex-col justify-between space-y-3">
               <div className="space-y-1.5">
                 <div className="flex items-center gap-2 text-stone-900 font-bold text-sm">
                   <Upload className="w-4 h-4 text-blue-700" />
-                  <span>{lang === 'ar' ? 'استعادة نسخة احتياطية' : 'Restore from Backup'}</span>
+                  <span>{lang === 'ar' ? 'استيراد تلقائي (JSON)' : 'Universal Import (Auto-Detect JSON)'}</span>
                 </div>
                 <p className="text-xs text-stone-600 leading-relaxed">
                   {lang === 'ar'
-                    ? 'اختر ملف (.json) تم حفظه مسبقاً لاستعادة حالة الملف والملاحظات فوراً.'
-                    : 'Upload a previously exported .json file to restore your checklist and notes immediately.'}
+                    ? 'يكتشف النظام تلقائياً ما إذا كان الملف خاصاً بالخزنة الشخصية أو بملف القضية.'
+                    : 'Auto-detects Schema 1 (Personal Vault credentials) vs Schema 2 (Legal Dossier / ERP) and routes cleanly.'}
                 </p>
               </div>
               <input
@@ -361,16 +489,43 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                 className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-700 hover:bg-blue-600 text-white rounded-lg text-xs font-bold transition-colors shadow-sm"
               >
                 <Upload className="w-4 h-4" />
-                <span>{lang === 'ar' ? 'استيراد ملف JSON' : 'Choose Backup File'}</span>
+                <span>{lang === 'ar' ? 'اختيار ملف JSON' : 'Universal Import JSON'}</span>
               </button>
             </div>
           </div>
 
-          {/* Pending Restore Confirmation Box */}
+          {/* Pending Restore Confirmation Box (Schema 1 Vault OR Schema 2 Legal Dossier) */}
+          {pendingVaultRestore && (
+            <div className="p-4 rounded-xl border-2 border-amber-500 bg-amber-50 space-y-3 text-xs">
+              <div className="font-bold text-amber-950 text-sm">
+                Auto-Detected Schema 1: Personal &amp; Study Credentials Vault ({pendingVaultRestore.length} entries)
+              </div>
+              <p className="text-amber-900">
+                This file will restore exclusively into your PIN-protected Personal Vault without touching Al Seeb Court or MOL records.
+              </p>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={handleConfirmRestore}
+                  className="px-4 py-2 bg-amber-700 hover:bg-amber-600 text-white rounded-lg font-bold"
+                >
+                  Restore Into Personal Vault
+                </button>
+                <button
+                  onClick={() => setPendingVaultRestore(null)}
+                  className="px-4 py-2 bg-white border border-amber-300 text-amber-900 rounded-lg font-medium"
+                >
+                  Cancel
+                </button>
+              </div>
+            </div>
+          )}
+
           {pendingRestore && (
             <div className="p-4 rounded-xl border-2 border-blue-500 bg-blue-50 space-y-3 text-xs">
               <div className="font-bold text-blue-950 text-sm">
-                {lang === 'ar' ? 'تأكيد استعادة النسخة الاحتياطية:' : 'Confirm Backup Restoration:'}
+                {lang === 'ar'
+                  ? 'تم اكتشاف ملف القضية القانونية (Schema 2) — تأكيد الاستعادة:'
+                  : 'Auto-Detected Schema 2: Legal Dossier Backup — Confirm Restoration:'}
               </div>
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 font-mono text-[11px] text-blue-900">
                 <div>تاريخ النسخة: {pendingRestore.exportedAt.slice(0, 10)}</div>
@@ -382,7 +537,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                   onClick={handleConfirmRestore}
                   className="px-4 py-2 bg-blue-700 hover:bg-blue-600 text-white rounded-lg font-bold"
                 >
-                  {lang === 'ar' ? 'تأكيد الاستعادة الآن' : 'Apply Restore'}
+                  {lang === 'ar' ? 'تأكيد الاستعادة الآن' : 'Apply Legal Dossier Restore'}
                 </button>
                 <button
                   onClick={() => setPendingRestore(null)}
@@ -424,7 +579,7 @@ export const BackupRestoreModal: React.FC<BackupRestoreModalProps> = ({
                   className="w-full px-3 py-2 text-xs bg-white border border-stone-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-amber-500"
                 >
                   <option value="mol">وزارة العمل (MOL)</option>
-                  <option value="court">محكمة بركاء (Court)</option>
+                  <option value="court">محكمة السيب العمالية (Al Seeb Court)</option>
                   <option value="sanad">تظلم سند (Sanad)</option>
                   <option value="evidence">دليل إضافي (Evidence)</option>
                 </select>

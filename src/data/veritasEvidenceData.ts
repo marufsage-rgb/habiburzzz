@@ -77,12 +77,12 @@ export const DEFAULT_VERITAS_EVIDENCE: VeritasEvidenceItem[] = [
   },
   {
     id: 'E-07',
-    title: 'Barka Primary Court Case 1005/1215/2026',
-    titleAr: 'قيد دعوى المحكمة الابتدائية ببركاء 1005/1215/2026',
+    title: 'Al Seeb Primary Court Labour Case 2533/1401/2026 (CTR-2601-3344)',
+    titleAr: 'قيد الدعوى العمالية بالمحكمة الابتدائية بالسيب 2533/1401/2026 (مفصول عن بركاء 1005/1215/2026)',
     category: 'Court',
     driveFolder: '03_COURT',
     status: 'UNVERIFIED',
-    source: 'SJC / Court registration record',
+    source: 'SJC / Al Seeb Labour Circuit registration',
     date: '2026-06-29',
   },
   {

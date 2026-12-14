@@ -35,9 +35,9 @@ export const TAB_EXPLAINERS: Record<string, TabExplainedText> = {
   memo: {
     tabId: 'memo',
     title: {
-      ar: 'المذكرة القضائية الشاملة للمحكمة الابتدائية ببركاء',
-      en: 'Complete Primary Court Legal Brief (Barka Case 1005/1215/2026)',
-      bn: 'বারকা প্রাথমিক আদালতের পূর্ণাঙ্গ আইনি আবেদনপত্র',
+      ar: 'المذكرة القضائية الشاملة للمحكمة الابتدائية بالسيب (2533/1401/2026)',
+      en: 'Complete Primary Court Legal Brief (Al Seeb Case 2533/1401/2026)',
+      bn: 'আল সিব প্রাথমিক আদালতের পূর্ণাঙ্গ আইনি আবেদনপত্র (2533/1401/2026)',
     },
     howItWorks: {
       ar: 'تدمج المرافعة الكاملة بالوقائع الزمنية، والأجور المصرفية (WPS)، وتفاصيل إدارة فرع بركاء، مع تفنيد العجز المصطنع بالربط مع نصوص القانون العماني.',
@@ -329,6 +329,75 @@ export const TAB_EXPLAINERS: Record<string, TabExplainedText> = {
       ar: 'المستقبل: سجّل أي إيصالات أو اقتطاعات جديدة في دفتر الأستاذ المزدوج وصدّر الحسابات مباشرة إلى عريضة المحكمة قبل الجلسة.',
       en: 'Future Action: Keep daily sales/deduction slips updated in the Dual-Ledger Tracker, export CSV backups, and insert verified statutory totals into your Court Petition.',
       bn: 'ভবিষ্যৎ করণীয়: নতুন কোনো রসিদ বা কর্তনের হিসাব ডুয়াল-লেজারে সংরক্ষণ করুন এবং হিসাবকৃত বকেয়া সরাসরি চূড়ান্ত পিটিশনে যুক্ত করুন।',
+    },
+  },
+  'company-erp': {
+    tabId: 'company-erp',
+    title: {
+      ar: 'حسابات الشركة والمطابقة الثلاثية (ERP معزول)',
+      en: 'Company Accounts & 3-Way Reconciliation ERP (Workspace 2)',
+      bn: 'কোম্পানি অ্যাকাউন্টস ও ৩-ওয়ে রিকনসিলিয়েশন ERP (ওয়ার্কস্পেস ২)',
+    },
+    howItWorks: {
+      ar: 'يسجل المبيعات اليومية وإغلاق الصندوق وإيصالات الإيداع البنكي ويطابقها مع دفتر نظر الخطي (مثل مطابقة 6,016.550 ر.ع بصفر عجز).',
+      en: 'Tracks Daily Sales, Cash Closing, Bank Muscat/NBO Deposit Slips, and Nazar Handwritten Diary entries with 3-Way Reconciliation, Focus Soft CSV import, and an immutable Audit Log.',
+      bn: 'দৈনিক সেলস, ক্যাশ ক্লোজিং, ব্যাংক ডিপোজিট স্লিপ ও নজর ডায়েরির সাথে ৩-মুখী মিল যাচাই (যেমন ৬,০১৬.৫৫০ রিয়াল জমা = ০.০০০ ঘাটতি) এবং Focus Soft CSV ইমপোর্ট সুবিধা।',
+    },
+    caseBenefit: {
+      ar: 'يفصل حسابات الشركة عن المطالبات الشخصية ويثبت عدم وجود أي عجز مالي بالفرع.',
+      en: 'Keeps corporate sales/cash logs strictly separate from personal labour claims while mathematically disproving false shortage charges.',
+      bn: 'কোম্পানির প্রতিদিনের সেলস ও ব্যাংকের হিসাব আলাদাভাবে সংরক্ষণ করে ভুয়া শর্টেজ অভিযোগ গণিতিকভাবে মিথ্যা প্রমাণ করে।',
+    },
+    futureAction: {
+      ar: 'المستقبل: استورد ملفات Focus Soft CSV أو أدخل إيصالات الإيداع اليومية لحفظها في IndexedDB وتصديرها.',
+      en: 'Future Action: Import Focus Soft CSV logs or daily deposit slips into IndexedDB offline storage and export clean backups.',
+      bn: 'ভবিষ্যৎ করণীয়: Focus Soft CSV বা ব্যাংক জমা স্লিপ আপলোড করে অফলাইন IndexedDB-তে সংরক্ষণ করুন।',
+    },
+  },
+  'barka-civil': {
+    tabId: 'barka-civil',
+    title: {
+      ar: 'مرجع الدعوى المدنية ببركاء (1005/1215/2026) — معزول تماماً',
+      en: 'Isolated Barka Civil Reference Docket (1005/1215/2026)',
+      bn: 'পৃথক বারকা সিভিল রেফারেন্স ডকেট (1005/1215/2026)',
+    },
+    howItWorks: {
+      ar: 'يعرض تفاصيل القضية المدنية المرجعية ببركاء (1005/1215/2026 — السائق بشار الراشدي) في نافذة مستقلة مع تنبيه صارم بعدم خلطها بدعوى السيب العمالية (2533/1401/2026).',
+      en: 'Displays the separate Barka Primary Court Single Civil claim (1005/1215/2026 — Driver Bashar Al Rashidi) with strict separation guardrails so it never contaminates Al Seeb Labour Court filings.',
+      bn: 'ড্রাইভার বাশার আল রাশিদির পৃথক বারকা সিভিল মামলা (1005/1215/2026) আলাদাভাবে সংরক্ষণ করে যাতে এটি মূল আল সিব শ্রম মামলার (2533/1401/2026) সাথে মিশে না যায়।',
+    },
+    caseBenefit: {
+      ar: 'يمنع التداخل القانوني أمام القضاة ويوضح الفارق بين القضية العمالية والمطالبة المدنية الناشئة عن حجز الرواتب.',
+      en: 'Prevents fatal docket confusion before judges while documenting how employer wage withholding triggered third-party civil friction.',
+      bn: 'আদালতে ভুল নম্বর দেওয়ার ঝুঁকি দূর করে এবং দুই মামলার আইনি সীমানা পরিষ্কার রাখে।',
+    },
+    futureAction: {
+      ar: 'المستقبل: استخدم رقم 2533/1401/2026 حصرياً في عرائض محكمة السيب العمالية.',
+      en: 'Future Action: Keep 2533/1401/2026 exclusively for Al Seeb Labour petitions and inspect 1005/1215/2026 only as an external reference.',
+      bn: 'ভবিষ্যৎ করণীয়: আল সিব শ্রম আদালতের সব আবেদনে শুধুমাত্র 2533/1401/2026 নম্বর ব্যবহার করুন।',
+    },
+  },
+  'personal-vault': {
+    tabId: 'personal-vault',
+    title: {
+      ar: 'الخزنة الشخصية والدراسية المحمية برمز PIN',
+      en: 'PIN-Protected Personal & Study Credentials Vault',
+      bn: 'PIN সুরক্ষিত ব্যক্তিগত ও পড়াশোনার সিকিউরিটি ভল্ট',
+    },
+    howItWorks: {
+      ar: 'تحمي أرقام الهوية والحسابات البنكية والبريد الإلكتروني والدراسة والروابط برمز PIN (الافتراضي 2026) مع إخفاء تلقائي لكلمات المرور بعد 15 ثانية.',
+      en: 'Requires a 4–6 digit PIN before revealing stored IDs, passwords, study portals, phone contacts, and Drive links, with automatic 15-second password re-masking and isolated JSON export.',
+      bn: '৪–৬ ডিজিটের PIN ছাড়া কোনো ব্যক্তিগত তথ্য খুলবে না; পাসওয়ার্ড দেখানোর ১৫ সেকেন্ড পর স্বয়ংক্রিয়ভাবে মাস্ক হয়ে যায় এবং আলাদা ব্যাকআপ এক্সপোর্ট করা যায়।',
+    },
+    caseBenefit: {
+      ar: 'يحفظ بياناتك الشخصية والدراسية بأمان تام بمعزل عن ملفات المحكمة وقضايا الشركة.',
+      en: 'Keeps sensitive personal logins, phone records, and study credentials securely isolated from shared court printouts and legal case exports.',
+      bn: 'আদালতের প্রিন্ট বা ফাইল শেয়ারিং থেকে আপনার ব্যক্তিগত পাসওয়ার্ড ও পড়াশোনার অ্যাকাউন্ট সম্পূর্ণ আলাদা ও নিরাপদ রাখে।',
+    },
+    futureAction: {
+      ar: 'المستقبل: غيّر رمز PIN الافتراضي (2026) وصدّر نسخة خزنة شخصية مستقلة إلى مجلد النسخ الاحتياطي.',
+      en: 'Future Action: Customize your PIN from the default 2026 and export isolated Personal Vault JSON backups safely.',
+      bn: 'ভবিষ্যৎ করণীয়: ডিফল্ট PIN (2026) পরিবর্তন করে নিন এবং আলাদা Personal Vault JSON ব্যাকআপ সংরক্ষণ করুন।',
     },
   },
 };

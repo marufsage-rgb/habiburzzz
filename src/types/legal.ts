@@ -22,6 +22,8 @@ export interface CaseMetadata {
   molNextHearingDate: string;
   sjcCaseNo: string;
   seebCaseNo?: string;
+  barkaCivilRefNo?: string;
+  barkaCivilClaimant?: string;
   sjcCourtNameAr: string;
   sjcHearingDate: string;
   desertionRefApproved: string;

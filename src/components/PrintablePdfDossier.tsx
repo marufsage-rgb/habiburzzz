@@ -182,6 +182,15 @@ export const PrintablePdfDossier: React.FC<PrintablePdfDossierProps> = ({
 
       {/* Main Printable Document Sheet */}
       <div className="max-w-[210mm] mx-auto bg-white text-stone-900 p-8 sm:p-12 shadow-2xl rounded-none text-xs leading-relaxed space-y-10 font-arabic-heading print:p-0 print:shadow-none">
+        {/* Mandatory A4 Legal Draft Stamp */}
+        <div
+          dir="rtl"
+          className="border-2 border-amber-700 bg-amber-50/80 text-amber-950 px-4 py-2 rounded-lg flex flex-wrap items-center justify-between gap-2 text-[10.5px] font-bold"
+        >
+          <span>مسودة أولية مُعدة آلياً — تخضع لمراجعة محامٍ عُماني مرخص</span>
+          <span className="font-mono">AI-Generated Draft — Pending Review by Licensed Omani Lawyer</span>
+        </div>
+
         {/* ================= SECTION 1: FORMAL MOL & COURT LEGAL MEMORANDUM ================= */}
         <div className="avoid-break space-y-5 border-b-2 border-emerald-900 pb-8" dir="rtl">
           <div className="text-center border-b-2 border-emerald-900 pb-4 space-y-1.5">
@@ -414,10 +423,10 @@ export const PrintablePdfDossier: React.FC<PrintablePdfDossierProps> = ({
             <div className="flex justify-between items-center border-b-2 border-stone-800 pb-2">
               <div>
                 <h2 className="text-lg font-bold text-stone-950 font-arabic-calligraphy">
-                  قائمة المستندات والوثائق المعتمدة لجلسة المحكمة الابتدائية ببركاء
+                  قائمة المستندات والوثائق المعتمدة لجلسة المحكمة الابتدائية بالسيب
                 </h2>
                 {printLang !== 'ar' && (
-                  <p className="text-[10px] text-stone-500 font-mono">Barka Primary Court — Master Evidence Checklist</p>
+                  <p className="text-[10px] text-stone-500 font-mono">Al Seeb Primary Court — Master Evidence Checklist</p>
                 )}
               </div>
               <span className="font-mono text-[10px] bg-stone-100 px-2 py-1 rounded border">
@@ -606,6 +615,14 @@ export const PrintablePdfDossier: React.FC<PrintablePdfDossierProps> = ({
               <span className="font-arabic-calligraphy text-base font-bold text-stone-900">حبيب الرحمن</span>
               <span className="block text-[9px] text-stone-400 font-mono mt-1">تاريخ الملف: {new Date().toISOString().slice(0, 10)}</span>
             </div>
+          </div>
+
+          <div
+            dir="rtl"
+            className="border border-amber-700/60 bg-amber-50/50 text-amber-950 px-3 py-1.5 rounded text-[10px] font-bold flex flex-wrap items-center justify-between gap-2"
+          >
+            <span>مسودة أولية — تخضع لمراجعة محامٍ عُماني مرخص</span>
+            <span className="font-mono">AI-Generated Draft — Pending Review by Licensed Omani Lawyer</span>
           </div>
         </div>
       </div>

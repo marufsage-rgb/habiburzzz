@@ -129,6 +129,7 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
     <div class="head">
       <h1>صحيفة الدعوى والمذكرة الختامية — ${petitionDraft.courtName}</h1>
       <div>رقم الدعوى: ${petitionDraft.caseNumber} · المدعي: ${caseMetadata.workerNameAr} (${caseMetadata.civilId})</div>
+      <div style="margin-top:8px;padding:4px 10px;background:rgba(198,164,75,0.2);border:1px solid #c6a44b;border-radius:4px;font-size:11px;font-weight:700;">AI-Generated Draft — Pending Review by Licensed Omani Lawyer | مسودة أولية — تخضع لمراجعة محامٍ عُماني مرخص</div>
     </div>
     <div class="body">${escaped}</div>
   </div>
@@ -202,7 +203,7 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
               ? lang === 'bn'
                 ? 'ওমান শ্রম আইন (Royal Decree 53/2023)-এর ধারা 12(3), 53, 61, 63-68 এবং 82 অনুযায়ী আপলোড করা ওয়ার্কার ডেটা ফর্ম (যোগদান 2015-09-08, চুক্তি 3791415) ও সব প্রমাণ মিলিয়ে স্পষ্ট বাংলায় আইনি গবেষণার ফলাফল তৈরি করুন।'
                 : 'Synthesize a concise Oman Labour Law RD 53/2023 research brief covering Art. 12(3), 53, 61, 63-68, and 82 based on all verified and extracted evidence including MOL Worker Data Form (2015-09-08, Contract 3791415).'
-              : 'Draft an authoritative, formal Arabic judicial pleading section integrating the current evidence matrix and statutory grounds for Barka Primary Court.',
+              : 'Draft an authoritative, formal Arabic judicial pleading section integrating the current evidence matrix and statutory grounds for Al Seeb Primary Court Individual Labour Case 2533/1401/2026 (strictly isolated from Barka Civil 1005/1215/2026).',
           language: kind === 'research' ? lang : 'ar',
         }),
       });
@@ -556,14 +557,19 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
           </div>
         </div>
 
-        {lang === 'bn' && (
-          <div
-            dir="ltr"
-            className="px-6 py-3 bg-amber-50 border-b border-amber-200 text-amber-950 text-xs font-semibold"
-          >
-            গুরুত্বপূর্ণ: ওমানের আদালতে পিটিশন আরবিতে জমা দিতে হয় বলে নিচের ফর্মের লেখা আরবিতে রাখা হয়েছে। আপনি চাইলে যেকোনো অংশ এডিট করতে পারেন এবং উপরের "প্রিন্ট ও এক্সপোর্ট" বাটনে গিয়ে বাংলা, আরবি ও ইংরেজিতে PDF, Excel, CSV, Text বা HTML প্রিন্ট করতে পারবেন।
-          </div>
-        )}
+        <div
+          dir="ltr"
+          className="px-6 py-2.5 bg-amber-50 border-b border-amber-200 text-amber-950 text-xs font-semibold flex flex-wrap items-center justify-between gap-2"
+        >
+          <span>
+            {lang === 'bn'
+              ? 'গুরুত্বপূর্ণ: ওমানের আদালতে পিটিশন আরবিতে জমা দিতে হয় বলে নিচের ফর্মের লেখা আরবিতে রাখা হয়েছে।'
+              : 'Official Court Petition Builder (Arabic Legal Text).'}
+          </span>
+          <span className="px-2.5 py-0.5 rounded bg-amber-200/70 text-amber-950 font-mono text-[11px] font-bold">
+            AI-Generated Draft — Pending Review by Licensed Omani Lawyer
+          </span>
+        </div>
 
         <div className="p-6 space-y-5 text-xs sm:text-sm">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

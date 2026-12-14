@@ -2,7 +2,7 @@
 
 @layer base {
   body {
-    font-family: 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Hind Siliguri', 'Cairo', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   }
 
   .font-arabic-calligraphy {
@@ -10,14 +10,18 @@
   }
 
   .font-arabic-heading {
-    font-family: 'Cairo', sans-serif;
+    font-family: 'Hind Siliguri', 'Cairo', 'Plus Jakarta Sans', sans-serif;
+  }
+
+  .font-mono {
+    font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   }
 }
 
 @media print {
   @page {
     size: A4 portrait;
-    margin: 12mm 15mm 15mm 15mm;
+    margin: 0;
   }
 
   body {
@@ -25,6 +29,7 @@
     color: #111827 !important;
     font-size: 11pt;
     line-height: 1.5;
+    padding: 12mm 14mm !important;
   }
 
   .no-print {

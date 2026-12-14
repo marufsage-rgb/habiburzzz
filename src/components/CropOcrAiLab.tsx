@@ -21,6 +21,7 @@ import {
   X,
 } from 'lucide-react';
 import { createWorker } from 'tesseract.js';
+import { createWorker } from 'tesseract.js';
 import {
   AiLabMode,
   AiLabRunRecord,
@@ -34,6 +35,8 @@ import {
 } from '../types/legal';
 import { VERITAS_DRIVE_FOLDERS } from '../data/veritasEvidenceData';
 import { DEFAULT_CONTROL_SETTINGS } from '../data/controlDefaults';
+import { FourLayerOcrDocument } from '../types/vault';
+import { BatchFourLayerOcrPanel } from './BatchFourLayerOcrPanel';
 
 interface CropOcrAiLabProps {
   lang: Language;
@@ -59,6 +62,9 @@ interface CropOcrAiLabProps {
   onAddCustomAgent?: (agent: CustomAiAgent) => void;
   initialDirective?: string;
   onClearInitialDirective?: () => void;
+  fourLayerDocs?: FourLayerOcrDocument[];
+  onSaveFourLayerDoc?: (doc: FourLayerOcrDocument) => void;
+  onDeleteFourLayerDoc?: (id: string) => void;
 }
 
 interface CropRect {
@@ -93,6 +99,9 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
   onAddCustomAgent,
   initialDirective,
   onClearInitialDirective,
+  fourLayerDocs = [],
+  onSaveFourLayerDoc,
+  onDeleteFourLayerDoc,
 }) => {
   const [sourceUrl, setSourceUrl] = useState<string>(SAMPLE_MOL_FORM_URL);
   const [sourceName, setSourceName] = useState<string>('20261212_182303_0f76be17.jpg');
@@ -451,6 +460,59 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
       setLabError(err instanceof Error ? err.message : 'Failed to run AI Lab');
     } finally {
       setRunningLab(false);
+    }
+  };
+
+  const handleRunFreeOfflineOcr = async () => {
+    const imgSrc = croppedDataUrl || sourceUrl;
+    if (!imgSrc) return;
+    setOfflineOcrRunning(true);
+    setOfflineOcrProgress(0);
+    setLabError(null);
+    const started = Date.now();
+    try {
+      const worker = await createWorker(['eng', 'ara'], 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            setOfflineOcrProgress(Math.round(m.progress * 100));
+          }
+        },
+      });
+      const {
+        data: { text },
+      } = await worker.recognize(imgSrc);
+      await worker.terminate();
+
+      const cleaned = (text || '').trim();
+      if (cleaned) {
+        setOcrManualInput(cleaned);
+        const freeOcrCard: AiProviderResultItem = {
+          provider: 'tesseract-offline',
+          label: 'Offline Tesseract OCR (Arabic + English · $0 Free)',
+          model: 'tesseract.js eng+ara (local browser)',
+          status: 'ok',
+          durationMs: Date.now() - started,
+          output: cleaned,
+        };
+        setActiveResults((prev) => [
+          freeOcrCard,
+          ...prev.filter((r) => r.provider !== 'tesseract-offline'),
+        ]);
+      } else {
+        setLabError(
+          lang === 'bn'
+            ? 'অফলাইন OCR কোনো স্পষ্ট লেখা পায়নি; ছবির অংশটি জুম/কনট্রাস্ট বাড়িয়ে আবার চেষ্টা করুন।'
+            : 'Offline OCR did not detect clear text. Adjust crop or boost contrast and retry.'
+        );
+      }
+    } catch (err) {
+      setLabError(
+        err instanceof Error
+          ? err.message
+          : 'Offline browser OCR failed to load language data.'
+      );
+    } finally {
+      setOfflineOcrRunning(false);
     }
   };
 
@@ -1208,6 +1270,29 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           </div>
         )}
       </div>
+
+      {/* 4. Batch Multimodal 4-Layer OCR & Side-by-Side Split Viewer */}
+      {onSaveFourLayerDoc && onDeleteFourLayerDoc && (
+        <BatchFourLayerOcrPanel
+          lang={lang}
+          documents={fourLayerDocs}
+          onSaveDocument={onSaveFourLayerDoc}
+          onDeleteDocument={onDeleteFourLayerDoc}
+          onPushToEvidenceMatrix={(doc) => {
+            onAttachCroppedEvidence({
+              targetEvidenceId: 'NEW',
+              newTitle: doc.originalFile.fileName,
+              newTitleAr: doc.translations.ar || doc.originalFile.fileName,
+              newCategory: doc.classification,
+              driveFolder: '02_MOL_FILINGS',
+              fileName: doc.originalFile.fileName,
+              sha256: doc.originalFile.sha256,
+              croppedImageUrl: doc.originalFile.dataUrl || '',
+              ocrText: doc.humanCorrectedText || doc.rawAiOcrOutput,
+            });
+          }}
+        />
+      )}
 
       {/* Live Camera Document Scanner Modal */}
       {showCameraModal && (

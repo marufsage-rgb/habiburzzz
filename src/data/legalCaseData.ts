@@ -1,12 +1,12 @@
 import { CaseMetadata, EvidenceDocument, FinancialClaim, DesertionTimelinePoint, CourtSpokenPhrase } from '../types/legal';
 
 export const CASE_METADATA: CaseMetadata = {
-  workerNameAr: "حبيب الرحمن عبد البارك",
-  workerNameEn: "Habibur Rahman Abdul Barak",
+  workerNameAr: "حبيب الرحمن عبد البارك (معروف)",
+  workerNameEn: "Habibur Rahman Abdul Barak (Maruf)",
   workerNickname: "معروف (Maruf)",
   civilId: "103352388",
   workPermitNo: "10706994",
-  passportStatus: "محتجز لدى صاحب العمل بصفة غير قانونية منذ الوصول",
+  passportStatus: "محتجز لدى صاحب العمل بصفة غير قانونية منذ الوصول (جواز A16392355)",
   nationalityAr: "بنجلاديشي",
   nationalityEn: "Bangladeshi",
   employerNameAr: "شركة اليرموك الحديثة للتجارة ش.م.م",
@@ -20,9 +20,11 @@ export const CASE_METADATA: CaseMetadata = {
   molComplaintRef: "REF2603150080",
   molComplaintDate: "2026-03-15",
   molNextHearingDate: "2026-09-14",
-  sjcCaseNo: "1005/1215/2026",
-  seebCaseNo: "CRT2601-3344",
-  sjcCourtNameAr: "المحكمة الابتدائية ببركاء - الدائرة فردي مدني",
+  sjcCaseNo: "2533/1401/2026",
+  seebCaseNo: "2026/1404/954 · CTR-2601-3344",
+  barkaCivilRefNo: "1005/1215/2026",
+  barkaCivilClaimant: "بشار الراشدي (Bashar Al Rashidi — Driver)",
+  sjcCourtNameAr: "المحكمة الابتدائية بالسيب - الدائرة فردي عمالي",
   sjcHearingDate: "2026-06-29",
   desertionRefApproved: "DCA-20260802114",
   desertionSubmitDate: "2026-08-02",
@@ -138,20 +140,20 @@ export const EVIDENCE_DOCUMENTS: EvidenceDocument[] = [
   {
     id: "exhibit-6-court-summons",
     exhibitNumber: 6,
-    titleAr: "إشعار وقيد الدعوى العمالية بالمحكمة الابتدائية ببركاء",
-    titleEn: "Barka Preliminary Court Case Registration & Notice",
+    titleAr: "إشعار وقيد الدعوى العمالية بالمحكمة الابتدائية بالسيب (الدائرة فردي عمالي)",
+    titleEn: "Al Seeb Primary Court Labour Circuit Case Registration & Notice",
     category: "court",
     categoryLabelAr: "الإجراءات القضائية الرسمية بمجلس القضاء الأعلى",
     documentDate: "2026-06-29 و 2026-07-27",
-    referenceCode: "1005/1215/2026",
-    summaryAr: "إشعار رسمي من المجلس الأعلى للقضاء بقيد الطلب رقم 1005/1215/2026 لدى الدائرة فردي مدني بمحكمة بركاء لنظر النزاع بعد تعذر التسوية الودية، وتأكيد حق العامل في مباشرة دعواه أمام القضاء العادل.",
+    referenceCode: "2533/1401/2026 (CTR-2601-3344)",
+    summaryAr: "إشعار رسمي من المجلس الأعلى للقضاء بقيد الدعوى العمالية رقم 2533/1401/2026 (والمراجع السابقة 2026/1404/954 و CTR-2601-3344) لدى الدائرة فردي عمالي بالمحكمة الابتدائية بالسيب ضد شركة اليرموك الحديثة للتجارة، مع فصلها تماماً عن الدعوى المدنية المرجعية ببركاء 1005/1215/2026 (بشار الراشدي).",
     shortageRebuttalAr: "لجوء العامل للقضاء وتثبيت حقه ينفي تماماً فرية الهروب؛ فالشخص موجود في سلطنة عمان ويتابع جلساته القضائية بشجاعة وأمانة مطالباً بحقه بعد 11 سنة خدمة.",
     legalArgumentAr: "حق التقاضي مكفول بموجب النظام الأساسي للدولة وقانون العمل، وتعتبر أي محاولة لإخراج العامل من البلاد قسراً أثناء تداول الدعوى بمثابة تعطيل لمجرى العدالة.",
-    legalArticles: ["المادة 7 من قانون العمل - كفالة حق الشكوى والتقاضي", "المادة 120 - استمرار الإقامة لحين الفصل في الدعوى"],
+    legalArticles: ["المادة 114 - البقاء القانوني في السلطنة حتى الفصل النهائي", "المادة 120 - الإعفاء الكامل للعمال من الرسوم القضائية"],
     keyFigures: [
-      { label: "رقم الدعوى القضائية", value: "1005/1215/2026", isHighlighted: true },
-      { label: "المحكمة المختصة", value: "المحكمة الابتدائية ببركاء" },
-      { label: "الدائرة", value: "فردي مدني / عمالي" }
+      { label: "رقم الدعوى العمالية (السيب)", value: "2533/1401/2026", isHighlighted: true },
+      { label: "المحكمة المختصة", value: "المحكمة الابتدائية بالسيب" },
+      { label: "الدائرة", value: "فردي عمالي (مفصول عن مدني بركاء 1005/1215/2026)" }
     ],
     visualType: "court"
   }
@@ -259,11 +261,11 @@ export const DESERTION_TIMELINE: DesertionTimelinePoint[] = [
   },
   {
     date: "29 يونيو 2026",
-    titleAr: "جلسة المحكمة الابتدائية ببركاء (الدعوى 1005/1215/2026)",
+    titleAr: "قيد وجلسة الدعوى العمالية بالمحكمة الابتدائية بالسيب (2533/1401/2026)",
     actor: "authority",
-    descriptionAr: "انعقاد جلسة قضائية للنظر في مطالبات العامل العمالية بعد إحالة ملف النزاع من وزارة العمل إلى المجلس الأعلى للقضاء.",
-    legalImpactAr: "تأكيد اختصاص المحكمة وسريان ولايتها القضائية على أطراف النزاع.",
-    proofBadge: "جلسة قضائية رسمية"
+    descriptionAr: "انعقاد الجلسة القضائية بالمحكمة الابتدائية بالسيب (الدائرة فردي عمالي — رقم 2533/1401/2026؛ مراجع سابقة CTR-2601-3344 / 2026/1404/954) للنظر في مطالبات العامل ضد شركة اليرموك الحديثة للتجارة.",
+    legalImpactAr: "تأكيد اختصاص محكمة السيب وسريان الحماية القانونية بموجب المادة 114 حتى الفصل النهائي (دون خلط مع القضية المدنية المنفصلة ببركاء 1005/1215/2026).",
+    proofBadge: "محكمة السيب 2533/1401/2026"
   },
   {
     date: "02 أغسطس 2026",
