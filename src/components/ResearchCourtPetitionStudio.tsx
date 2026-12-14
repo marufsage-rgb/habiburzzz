@@ -156,15 +156,18 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
       'gemini',
       'wai',
       'openrouter',
-      'openai',
       'groq',
+      'free-local',
+      'openai',
       'deepseek',
-      'anthropic',
     ];
-    const orderedProviders: AiProviderId[] =
+    const baseProviders: AiProviderId[] =
       enabledProviders.length > 0
         ? priorityOrder.filter((p) => enabledProviders.includes(p))
-        : ['gemini', 'wai', 'openrouter', 'openai', 'groq'];
+        : ['gemini', 'wai', 'openrouter', 'groq', 'free-local'];
+    const orderedProviders: AiProviderId[] = baseProviders.includes('free-local')
+      ? baseProviders
+      : [...baseProviders, 'free-local'];
 
     try {
       const evidenceContext = evidenceItems
@@ -183,13 +186,13 @@ ${petitionDraft.prayersList.map((p, i) => `${i + 1}. ${p}`).join('\n')}
           mode: kind === 'research' ? 'legal-research' : 'court-petition',
           providers: orderedProviders,
           modelOverrides: {
+            'free-local': settings.aiProviders['free-local']?.model,
             gemini: settings.aiProviders.gemini?.model,
             wai: settings.aiProviders.wai?.model,
             openrouter: settings.aiProviders.openrouter?.model,
             groq: settings.aiProviders.groq?.model,
             deepseek: settings.aiProviders.deepseek?.model,
             openai: settings.aiProviders.openai?.model,
-            anthropic: settings.aiProviders.anthropic?.model,
           },
           caseSummary,
           evidenceContext,

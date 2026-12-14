@@ -164,13 +164,13 @@ export const BANGLA_FEATURE_GUIDES: BanglaFeatureGuide[] = [
     id: 'feat-camera-ocr-lab',
     targetTab: 'ocr-lab',
     actionType: 'tab',
-    titleBn: '১২. ক্যামেরা ডকুমেন্ট স্ক্যানার, ক্রপ OCR ও ৭-ইঞ্জিন AI + WAI এজেন্ট ল্যাব',
-    subtitleEn: 'Live Camera Legal Scan, Crop Studio, SHA-256 & Separated Multi-AI Lab',
+    titleBn: '১২. ক্যামেরা ডকুমেন্ট স্ক্যানার, ১০০% ফ্রি অফলাইন OCR ও মাল্টি-AI ল্যাব',
+    subtitleEn: 'Live Camera Scan, Free Offline Tesseract OCR ($0), & Free-Tier Multi-AI Agents',
     howItWorksBn:
-      'সরাসরি ক্যামেরায় ছবি তুলে বা ফাইল আপলোড করে নির্দিষ্ট অংশ ক্রপ ও সাদা-কালো OCR কন্ট্রাস্ট বাড়িয়ে SHA-256 হ্যাশসহ প্রমাণ ভল্টে সেভ করুন এবং Gemini, WAI, OpenRouter, Groq, DeepSeek ও OpenAI থেকে আলাদা ফলাফল দেখুন।',
+      'সরাসরি ক্যামেরায় ছবি তুলে বা ফাইল আপলোড করে ক্রপ করুন, কোনো পেইড API Key ছাড়াই বিল্ট-ইন ১০০% ফ্রি অফলাইন Tesseract OCR (আরবি+ইংরেজি) ও ফ্রি ভেরিটাস আইনি ইঞ্জিন চালান — পাশাপাশি চাইলে ফ্রি Gemini, Groq বা OpenRouter (:free) ব্যবহার করুন।',
     benefitBn:
-      'যেকোনো কাগজের রসিদ বা সরকারি ফর্ম মুহূর্তেই আদালত-সম্মত ডিজিটাল প্রমাণ ও আরবি-বাংলা আইনি যুক্তিতে রূপান্তরিত হয়।',
-    buttonLabelBn: 'ক্যামেরা ও AI OCR ল্যাব খুলুন',
+      'এক টাকাও খরচ না করেই যেকোনো কাগজের রসিদ বা সরকারি ফর্ম মুহূর্তেই আদালত-সম্মত ডিজিটাল প্রমাণ ও আরবি-বাংলা আইনি যুক্তিতে রূপান্তরিত হয়।',
+    buttonLabelBn: 'ফ্রি ক্যামেরা ও OCR ল্যাব খুলুন',
   },
 ];
 

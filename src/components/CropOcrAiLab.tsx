@@ -20,6 +20,7 @@ import {
   Camera,
   X,
 } from 'lucide-react';
+import { createWorker } from 'tesseract.js';
 import {
   AiLabMode,
   AiLabRunRecord,
@@ -114,13 +115,13 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
   // Separated AI Lab state
   const [mode, setMode] = useState<AiLabMode>('ocr');
   const [selectedProviders, setSelectedProviders] = useState<Record<AiProviderId, boolean>>({
+    'free-local': getP('free-local').enabled,
     gemini: getP('gemini').enabled,
     wai: getP('wai').enabled,
     openrouter: getP('openrouter').enabled,
     groq: getP('groq').enabled,
     deepseek: getP('deepseek').enabled,
     openai: getP('openai').enabled,
-    anthropic: getP('anthropic').enabled,
   });
   const [selectedAgentIds, setSelectedAgentIds] = useState<Record<string, boolean>>(() =>
     customAgentsList.reduce<Record<string, boolean>>((acc, a) => {
@@ -140,6 +141,8 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
     'Extract all Arabic & English details verbatim, identify timeline/salary contradictions against Royal Decree 53/2023, and draft evidence points.'
   );
   const [runningLab, setRunningLab] = useState<boolean>(false);
+  const [offlineOcrRunning, setOfflineOcrRunning] = useState<boolean>(false);
+  const [offlineOcrProgress, setOfflineOcrProgress] = useState<number>(0);
   const [labError, setLabError] = useState<string | null>(null);
   const [activeResults, setActiveResults] = useState<AiProviderResultItem[]>(
     labRuns[0]?.results || []
@@ -400,13 +403,13 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           providers: providersToRun,
           customAgents: activeCustomAgents,
           modelOverrides: {
+            'free-local': getP('free-local').model,
             gemini: getP('gemini').model,
             wai: getP('wai').model,
             openrouter: getP('openrouter').model,
             groq: getP('groq').model,
             deepseek: getP('deepseek').model,
             openai: getP('openai').model,
-            anthropic: getP('anthropic').model,
           },
           imageBase64: base64Payload,
           imageMimeType: 'image/png',
@@ -448,6 +451,59 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
       setLabError(err instanceof Error ? err.message : 'Failed to run AI Lab');
     } finally {
       setRunningLab(false);
+    }
+  };
+
+  const handleRunFreeOfflineOcr = async () => {
+    const imgSrc = croppedDataUrl || sourceUrl;
+    if (!imgSrc) return;
+    setOfflineOcrRunning(true);
+    setOfflineOcrProgress(0);
+    setLabError(null);
+    const started = Date.now();
+    try {
+      const worker = await createWorker(['eng', 'ara'], 1, {
+        logger: (m) => {
+          if (m.status === 'recognizing text' && typeof m.progress === 'number') {
+            setOfflineOcrProgress(Math.round(m.progress * 100));
+          }
+        },
+      });
+      const {
+        data: { text },
+      } = await worker.recognize(imgSrc);
+      await worker.terminate();
+
+      const cleaned = (text || '').trim();
+      if (cleaned) {
+        setOcrManualInput(cleaned);
+        const freeOcrCard: AiProviderResultItem = {
+          provider: 'tesseract-offline',
+          label: 'Offline Tesseract OCR (Arabic + English · $0 Free)',
+          model: 'tesseract.js eng+ara (local browser)',
+          status: 'ok',
+          durationMs: Date.now() - started,
+          output: cleaned,
+        };
+        setActiveResults((prev) => [
+          freeOcrCard,
+          ...prev.filter((r) => r.provider !== 'tesseract-offline'),
+        ]);
+      } else {
+        setLabError(
+          lang === 'bn'
+            ? 'অফলাইন OCR কোনো স্পষ্ট লেখা পায়নি; ছবির অংশটি জুম/কনট্রাস্ট বাড়িয়ে আবার চেষ্টা করুন।'
+            : 'Offline OCR did not detect clear text. Adjust crop or boost contrast and retry.'
+        );
+      }
+    } catch (err) {
+      setLabError(
+        err instanceof Error
+          ? err.message
+          : 'Offline browser OCR failed to load language data.'
+      );
+    } finally {
+      setOfflineOcrRunning(false);
     }
   };
 
@@ -816,12 +872,33 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
             </h3>
             <p className="text-xs text-stone-500 mt-0.5">
               {lang === 'bn'
-                ? 'Gemini, Groq, DeepSeek এবং OpenAI একসাথে বা আলাদাভাবে চালিয়ে OCR এক্সট্রাকশন, প্রমাণ যাচাই, বাংলা/আরবি গবেষণা ও পিটিশন তৈরি করুন।'
-                : 'Run OCR extraction, factual audit, legal research, or court petition drafting across Gemini, Groq, DeepSeek, and OpenAI simultaneously with separated per-agent outputs.'}
+                ? 'কোনো পেইড API ছাড়াই ১০০% ফ্রি অফলাইন Tesseract OCR ও ফ্রি ভেরিটাস ইঞ্জিন চালান — পাশাপাশি ফ্রি-টায়ার Gemini, Groq ও OpenRouter (:free) আলাদাভাবে দেখুন।'
+                : 'Run 100% free Offline Tesseract OCR ($0) & Veritas Free Engine, plus optional free-tier Gemini, Groq, and OpenRouter (:free) agents with separated outputs.'}
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-1.5 text-xs">
+            <button
+              type="button"
+              onClick={handleRunFreeOfflineOcr}
+              disabled={offlineOcrRunning}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-700 hover:bg-emerald-600 text-white font-bold shadow-sm disabled:opacity-60"
+            >
+              {offlineOcrRunning ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <ScanText className="w-3.5 h-3.5" />
+              )}
+              <span>
+                {offlineOcrRunning
+                  ? lang === 'bn'
+                    ? `ফ্রি অফলাইন OCR (${offlineOcrProgress}%)`
+                    : `Free Offline OCR (${offlineOcrProgress}%)`
+                  : lang === 'bn'
+                  ? '০ টাকা ফ্রি অফলাইন OCR (আরবি+ইংরেজি)'
+                  : 'Free Offline OCR (AR+EN · $0)'}
+              </span>
+            </button>
             {(
               [
                 { id: 'ocr', label: lang === 'bn' ? '১. OCR লেখা বের করুন' : '1. OCR Extract' },
@@ -893,13 +970,13 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {(
               [
-                { id: 'gemini', title: `Gemini (${getP('gemini').model})` },
-                { id: 'wai', title: `WAI Gateway (${getP('wai').model})` },
+                { id: 'free-local', title: 'Veritas Free Engine ($0 · Always On)' },
+                { id: 'gemini', title: `Gemini Free (${getP('gemini').model})` },
+                { id: 'wai', title: `WAI Free (${getP('wai').model})` },
                 { id: 'openrouter', title: `OpenRouter (${getP('openrouter').model})` },
-                { id: 'groq', title: `Groq OCR (${getP('groq').model})` },
-                { id: 'deepseek', title: `DeepSeek (${getP('deepseek').model})` },
-                { id: 'openai', title: `OpenAI (${getP('openai').model})` },
-                { id: 'anthropic', title: `Claude (${getP('anthropic').model})` },
+                { id: 'groq', title: `Groq Free (${getP('groq').model})` },
+                { id: 'deepseek', title: `DeepSeek Optional (${getP('deepseek').model})` },
+                { id: 'openai', title: `OpenAI Optional (${getP('openai').model})` },
               ] as { id: AiProviderId; title: string }[]
             ).map((p) => (
               <label
@@ -998,12 +1075,13 @@ export const CropOcrAiLab: React.FC<CropOcrAiLabProps> = ({
                 }
                 className="px-2.5 py-1.5 rounded border border-stone-300 font-mono"
               >
-                <option value="auto">Auto Engine</option>
-                <option value="wai">WAI Gateway</option>
-                <option value="openrouter">OpenRouter</option>
-                <option value="groq">Groq</option>
-                <option value="openai">OpenAI</option>
-                <option value="gemini">Gemini</option>
+                <option value="auto">Auto Free Engine</option>
+                <option value="free-local">Veritas Free Built-In ($0)</option>
+                <option value="wai">WAI Free Gateway</option>
+                <option value="openrouter">OpenRouter (:free)</option>
+                <option value="groq">Groq (Free Tier)</option>
+                <option value="gemini">Gemini (Free Tier)</option>
+                <option value="openai">OpenAI (Optional)</option>
               </select>
               <input
                 type="text"

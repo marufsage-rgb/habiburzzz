@@ -54,45 +54,54 @@ interface ProviderTestResult {
 }
 
 const AI_MODEL_CHOICES: Record<AiProviderId, { label: string; models: string[]; secretName: string }> = {
+  'free-local': {
+    label: 'Veritas Free Built-In Engine ($0 · Always Ready)',
+    models: ['veritas-free-rd53-ocr'],
+    secretName: 'NONE ($0 Free Built-In)',
+  },
   gemini: {
-    label: 'Google Gemini (OCR & Legal Research)',
+    label: 'Google Gemini (Free AI Studio Tier)',
     models: ['gemini-4-hydrogen', 'gemini-3.5-flash-lite', 'gemini-4-neon', 'gemini-4-argon'],
-    secretName: 'GEMINI_API_KEY',
-  },
-  wai: {
-    label: 'WAI Custom AI Agent Gateway (Auto / Multi-Route)',
-    models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash', 'meta-llama/llama-4-scout-17b-16e-instruct', 'gpt-4o-mini'],
-    secretName: 'WAI_API_KEY (or OpenRouter/OpenAI/Groq)',
-  },
-  openrouter: {
-    label: 'OpenRouter Multi-Model Gateway',
-    models: ['openai/gpt-4o-mini', 'google/gemini-2.5-flash', 'anthropic/claude-3.5-sonnet', 'deepseek/deepseek-chat'],
-    secretName: 'OPENROUTER_API_KEY',
+    secretName: 'GEMINI_API_KEY (Free Tier)',
   },
   groq: {
-    label: 'Groq Vision & Fast OCR Agent',
+    label: 'Groq Vision & Fast OCR (Free Developer Tier)',
     models: [
       'meta-llama/llama-4-scout-17b-16e-instruct',
       'qwen/qwen3.8-27b',
       'llama-3.3-70b-versatile',
       'llama-3.1-8b-instant',
     ],
-    secretName: 'GROQ_API_KEY',
+    secretName: 'GROQ_API_KEY (Free Tier — No Card)',
+  },
+  openrouter: {
+    label: 'OpenRouter :free Models Gateway ($0 Free)',
+    models: [
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'qwen/qwen2.5-vl-72b-instruct:free',
+      'google/gemma-3-27b-it:free',
+      'deepseek/deepseek-chat-v3-0324:free',
+    ],
+    secretName: 'OPENROUTER_API_KEY (Free Models)',
+  },
+  wai: {
+    label: 'WAI Free AI Agent Gateway (Auto Free Fallback)',
+    models: [
+      'meta-llama/llama-3.3-70b-instruct:free',
+      'qwen/qwen2.5-vl-72b-instruct:free',
+      'meta-llama/llama-4-scout-17b-16e-instruct',
+    ],
+    secretName: 'WAI_API_KEY (or Free Built-In)',
   },
   deepseek: {
-    label: 'DeepSeek Forensic Audit Agent',
+    label: 'DeepSeek Forensic Agent (Optional Key)',
     models: ['deepseek-chat', 'deepseek-reasoner'],
-    secretName: 'DEEPSEEK_API_KEY',
+    secretName: 'DEEPSEEK_API_KEY (Optional)',
   },
   openai: {
-    label: 'OpenAI Pleading Agent',
+    label: 'OpenAI Agent (Optional Key)',
     models: ['gpt-4o-mini', 'gpt-4o', 'gpt-4.1-mini'],
-    secretName: 'OPENAI_API_KEY',
-  },
-  anthropic: {
-    label: 'Anthropic Claude Legal Analyst',
-    models: ['claude-3-5-sonnet-latest', 'claude-3-5-haiku-latest'],
-    secretName: 'ANTHROPIC_API_KEY',
+    secretName: 'OPENAI_API_KEY (Optional)',
   },
 };
 
@@ -106,13 +115,13 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
   onNavigateTab,
 }) => {
   const [availability, setAvailability] = useState<ProviderAvailability>({
+    'free-local': true,
     gemini: false,
     groq: false,
     deepseek: false,
     openai: false,
     openrouter: false,
     wai: false,
-    anthropic: false,
   });
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [testResults, setTestResults] = useState<Partial<Record<AiProviderId, ProviderTestResult>>>({});
@@ -547,14 +556,14 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
               <Cpu className="w-4 h-4 text-[#0c2340]" />
               <span>
                 {lang === 'bn'
-                  ? 'মাল্টি-AI ইঞ্জিন ও নতুন WAI গেটওয়ে (Gemini · WAI · OpenRouter · Groq · DeepSeek · OpenAI · Claude)'
-                  : 'Multi-AI Lab Engines (Gemini · WAI · OpenRouter · Groq · DeepSeek · OpenAI · Claude)'}
+                  ? '১০০% ফ্রি AI ইঞ্জিন ও WAI গেটওয়ে (কোনো পেইড বা Anthropic Key কিনতে হবে না!)'
+                  : '100% Free AI & WAI Engines (No Paid Keys or Anthropic Purchase Required)'}
               </span>
             </h3>
             <p className="text-xs text-stone-600 mt-0.5">
               {lang === 'bn'
-                ? 'সব API কী নিরাপদ সার্ভারে থাকে। নতুন কোনো API Key যোগ বা পরিবর্তন করতে AI Studio-এর Settings > Secrets প্যানেলে যুক্ত করে "Recheck Secrets" চাপুন।'
-                : 'All AI keys are managed securely via server secrets. Add or update provider secrets in AI Studio Settings > Secrets, then click Recheck Secrets or Test Connection.'}
+                ? 'সব কাজ বিল্ট-ইন ফ্রি ভেরিটাস ইঞ্জিন ও ফ্রি অফলাইন Tesseract OCR দিয়ে টাকা ছাড়াই চলবে। চাইলে ফ্রি টায়ার GROQ / OpenRouter (:free) / Gemini কী Secrets-এ যোগ করতে পারেন।'
+                : 'Built-in Veritas Free Engine and Offline Tesseract OCR work at $0 with zero API purchase. Optional free-tier keys (Groq, OpenRouter :free, Gemini) can be added in Settings > Secrets.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -587,19 +596,35 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
         </div>
 
         {/* Live Secret Diagnostics Banner */}
+        <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs flex items-start gap-2.5">
+          <CheckCircle2 className="w-4 h-4 text-emerald-700 shrink-0 mt-0.5" />
+          <div className="space-y-1">
+            <strong className="block">
+              {lang === 'bn'
+                ? '১০০% ফ্রি মোড সক্রিয় ($0): কোনো পেইড API Key (যেমন Anthropic/Claude) কিনতে হবে না!'
+                : '100% Free Mode Active ($0): No paid API key purchase (Anthropic/OpenAI) required'}
+            </strong>
+            <p className="leading-relaxed">
+              {lang === 'bn'
+                ? 'বিল্ট-ইন "Veritas Free Engine" ও "Offline Tesseract OCR" সম্পূর্ণ ফ্রিতে ছবি পড়া, বাংলা গবেষণা, আরবি কোর্ট পিটিশন ও ভয়েস চ্যাট চালাবে। অতিরিক্ত ক্লাউড AI চাইলে কেবল ফ্রি GROQ_API_KEY বা OpenRouter :free ব্যবহার করুন।'
+                : 'Veritas Free Built-In Engine + Offline Tesseract OCR handle document scanning, Bangla research, Arabic court petitions, and Voices AI at $0. Optional free cloud tiers (Groq, OpenRouter :free, Gemini) are also supported.'}
+            </p>
+          </div>
+        </div>
+
         {availability.diagnostics?.geminiPlaceholderDetected && (
           <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-amber-950 text-xs flex items-start gap-2.5">
             <AlertTriangle className="w-4 h-4 text-amber-700 shrink-0 mt-0.5" />
             <div className="space-y-1">
               <strong className="block">
                 {lang === 'bn'
-                  ? 'জরুরি শনাক্তকরণ: বর্তমান GEMINI_API_KEY টি একটি প্লেসহোল্ডার টোকেন!'
-                  : 'Secret Diagnostic: Current GEMINI_API_KEY is a placeholder token'}
+                  ? 'নোট: বর্তমান GEMINI_API_KEY একটি প্লেসহোল্ডার — তবে ফ্রি বিল্ট-ইন ইঞ্জিন স্বয়ংক্রিয়ভাবে কাজ করবে!'
+                  : 'Note: GEMINI_API_KEY is a placeholder — Veritas Free Built-In Engine will run automatically'}
               </strong>
               <p className="leading-relaxed">
                 {lang === 'bn'
-                  ? 'এই কারণেই পুরনো AI কাজ করছিল না। AI Studio-এর Settings > Secrets-এ আপনার আসল GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, WAI_API_KEY বা OPENAI_API_KEY সেট করুন এবং নিচের "Test" বাটনে ক্লিক করে যাচাই করুন।'
-                  : 'That is why previous AI calls failed. Set a real GEMINI_API_KEY, GROQ_API_KEY, OPENROUTER_API_KEY, WAI_API_KEY, or OPENAI_API_KEY in AI Studio Settings > Secrets, then click Test Connection on any card below.'}
+                  ? 'ফ্রি ক্লাউড এআই চাইলে Settings > Secrets-এ ফ্রি GROQ_API_KEY, OPENROUTER_API_KEY (:free) বা আসল GEMINI_API_KEY যোগ করুন। কোনো কার্ড বা টাকা লাগবে না।'
+                  : 'For optional free cloud models, add a free GROQ_API_KEY, OPENROUTER_API_KEY (:free), or real GEMINI_API_KEY in Settings > Secrets. No purchase required.'}
               </p>
             </div>
           </div>
@@ -777,14 +802,14 @@ export const ControlSettingsPanel: React.FC<ControlSettingsPanelProps> = ({
                 }
                 className="px-2.5 py-2 rounded-lg border border-stone-300 bg-white font-mono"
               >
-                <option value="auto">Auto (Best Working Engine)</option>
-                <option value="wai">WAI Gateway</option>
-                <option value="openrouter">OpenRouter</option>
-                <option value="groq">Groq</option>
-                <option value="openai">OpenAI</option>
-                <option value="gemini">Gemini</option>
-                <option value="deepseek">DeepSeek</option>
-                <option value="anthropic">Claude (Anthropic)</option>
+                <option value="auto">Auto (Best Free Working Engine)</option>
+                <option value="free-local">Veritas Free Built-In ($0)</option>
+                <option value="wai">WAI Free Gateway</option>
+                <option value="openrouter">OpenRouter (:free)</option>
+                <option value="groq">Groq (Free Tier)</option>
+                <option value="gemini">Gemini (Free Tier)</option>
+                <option value="openai">OpenAI (Optional)</option>
+                <option value="deepseek">DeepSeek (Optional)</option>
               </select>
               <input
                 type="text"

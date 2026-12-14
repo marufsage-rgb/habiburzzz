@@ -171,13 +171,13 @@ export interface ChainOfCustodyEntry {
 }
 
 export type AiProviderId =
+  | 'free-local'
   | 'gemini'
   | 'groq'
-  | 'deepseek'
-  | 'openai'
   | 'openrouter'
   | 'wai'
-  | 'anthropic';
+  | 'deepseek'
+  | 'openai';
 
 export type AiLabMode = 'ocr' | 'agent-analysis' | 'legal-research' | 'court-petition';
 

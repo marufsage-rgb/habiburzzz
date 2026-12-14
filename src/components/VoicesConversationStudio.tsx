@@ -421,18 +421,21 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
           'gemini',
           'wai',
           'openrouter',
-          'openai',
           'groq',
+          'free-local',
+          'openai',
           'deepseek',
-          'anthropic',
         ];
         const enabledProviders = preferredOrder.filter(
           (p) => settings.aiProviders[p]?.enabled
         );
-        const providersToTry: AiProviderId[] =
+        const baseProviders: AiProviderId[] =
           enabledProviders.length > 0
             ? enabledProviders
-            : ['wai', 'openrouter', 'openai', 'groq'];
+            : ['wai', 'openrouter', 'groq', 'free-local'];
+        const providersToTry: AiProviderId[] = baseProviders.includes('free-local')
+          ? baseProviders
+          : [...baseProviders, 'free-local'];
 
         const caseSummary = `Worker: ${caseMetadata.workerNameAr} (${caseMetadata.workerNameEn}), Civil ID: ${caseMetadata.civilId}, Joining: ${caseMetadata.employmentStartDate} (${caseMetadata.serviceYears} yrs), Employer: ${caseMetadata.employerNameAr} (CR ${caseMetadata.commercialRegNo}), Court Case: ${caseMetadata.sjcCaseNo}, MOL Complaints: ${caseMetadata.molComplaintRef} (15/03/2026) & REF2607290085, Huroob: ${caseMetadata.desertionRefApproved} (submitted 02/08/2026 after rejected DCA-20260615063), WPS Salary: ${caseMetadata.actualMonthlySalaryOMR} OMR vs Contract: ${caseMetadata.contractRegisteredSalaryOMR} OMR, Passport A16392355 retained.`;
 
@@ -456,13 +459,13 @@ export const VoicesConversationStudio: React.FC<VoicesConversationStudioProps> =
             evidenceContext,
             providers: providersToTry,
             modelOverrides: {
+              'free-local': settings.aiProviders['free-local']?.model,
               gemini: settings.aiProviders.gemini?.model,
               wai: settings.aiProviders.wai?.model,
               openrouter: settings.aiProviders.openrouter?.model,
               groq: settings.aiProviders.groq?.model,
               deepseek: settings.aiProviders.deepseek?.model,
               openai: settings.aiProviders.openai?.model,
-              anthropic: settings.aiProviders.anthropic?.model,
             },
           }),
         });
