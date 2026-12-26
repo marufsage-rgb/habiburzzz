@@ -106,7 +106,7 @@ export const AllInOneForensicSuite: React.FC<AllInOneForensicSuiteProps> = ({
             : `#${d.itemNumber} ${d.label.en.slice(0, 16)}..`,
         fullName: d.label[lang],
         amount: d.amountOMR,
-        ref: d.statutoryRef,
+        statutoryRef: d.statutoryRef,
       })),
     [lang]
   );
